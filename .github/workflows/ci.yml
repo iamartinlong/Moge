@@ -1,0 +1,155 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (Go test / vet / build / smoke)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+
+      - name: Download Go modules
+        run: go mod download
+
+      - name: Run Go tests
+        run: go test ./...
+
+      - name: Run go vet
+        run: go vet ./...
+
+      - name: Build backend
+        run: go build -trimpath -ldflags "-s -w -X main.version=ci" -o bin/weditor ./cmd/weditor
+
+      - name: Run API smoke test
+        env:
+          WEDITOR_BIN: ${{ github.workspace }}/server/bin/weditor
+        run: bash scripts/smoke.sh
+
+  frontend:
+    name: Frontend (typecheck / build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Build
+        run: pnpm build
+
+      - name: Upload web dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: web/dist
+          retention-days: 7
+
+  package:
+    name: Package embedded single binary
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+
+      - name: Download web dist artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: web/dist
+
+      - name: Copy frontend into embed directory
+        run: |
+          rm -rf server/internal/webapp/dist
+          mkdir -p server/internal/webapp/dist
+          cp -a web/dist/. server/internal/webapp/dist/
+          touch server/internal/webapp/dist/.gitkeep
+
+      - name: Build Windows embedded binary
+        working-directory: server
+        run: |
+          mkdir -p bin
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 \
+            go build -trimpath -ldflags "-s -w -X main.version=ci" \
+            -o bin/weditor-windows-amd64.exe ./cmd/weditor
+
+      - name: Build Linux embedded binary
+        working-directory: server
+        run: |
+          mkdir -p bin
+          GOOS=linux GOARCH=amd64 CGO_ENABLED=0 \
+            go build -trimpath -ldflags "-s -w -X main.version=ci" \
+            -o bin/weditor-linux-amd64 ./cmd/weditor
+
+      - name: Verify embedded SPA health
+        run: |
+          chmod +x server/bin/weditor-linux-amd64
+          server/bin/weditor-linux-amd64 -addr 127.0.0.1:18099 -data /tmp/moge-ci-data > /tmp/moge-ci.log 2>&1 &
+          PID=$!
+          trap 'kill $PID 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18099/api/health > /tmp/moge-health.json 2>/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          cat /tmp/moge-health.json
+          grep -q '"spa_served":true' /tmp/moge-health.json
+          curl -fsS http://127.0.0.1:18099/ | grep -q '墨格 MOGE'
+
+      - name: Upload packaged binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: moge-ci-binaries
+          path: |
+            server/bin/weditor-windows-amd64.exe
+            server/bin/weditor-linux-amd64
+          retention-days: 7

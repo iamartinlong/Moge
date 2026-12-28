@@ -14,8 +14,17 @@ rm -rf "$D"; mkdir -p "$D"
 DATA="$D/data"
 PORT="${PORT:-18085}"
 B="${1:-http://127.0.0.1:$PORT/api}"
+wpath() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
+npath() { if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else printf '%s' "$1"; fi; }
+zip_list() {
+  if command -v unzip >/dev/null 2>&1; then unzip -l "$1" 2>/dev/null
+  elif command -v python3 >/dev/null 2>&1; then python3 -m zipfile -l "$1" 2>/dev/null
+  elif command -v python >/dev/null 2>&1; then python -m zipfile -l "$1" 2>/dev/null
+  fi
+}
+
 if [ $# -eq 0 ]; then
-  "$BIN" -addr "127.0.0.1:$PORT" -data "$DATA" >"$D/server.log" 2>&1 &
+  "$BIN" -addr "127.0.0.1:$PORT" -data "$(npath "$DATA")" >"$D/server.log" 2>&1 &
   SRV=$!
   trap 'kill $SRV 2>/dev/null' EXIT
   for i in $(seq 1 30); do curl -s -m 2 "$B/health" >/dev/null 2>&1 && break; sleep 1; done
@@ -24,8 +33,6 @@ pass=0; fail=0
 ok()  { echo "PASS  $1"; pass=$((pass+1)); }
 bad() { echo "FAIL  $1"; echo "      $2"; fail=$((fail+1)); }
 has() { case "$2" in *"$1"*) ok "$3";; *) bad "$3" "缺少片段: $1 — 实际: $(printf '%s' "${2:0:200}" | cat -v)";; esac; }
-
-wpath() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
 
 j() { printf '%s' "$2" > "$D/$1"; }            # j <名字> <内容> -> 写 JSON 载荷文件
 post() { curl -sS -X POST "$B$1" -H 'Content-Type: application/json' --data-binary "@$(wpath "$D/$2")"; }
@@ -69,7 +76,7 @@ has '西瓜皮' "$(curl -s "$B/articles/$ID")" "正文已覆盖"
 
 # 磁盘文件是真相源：md 里应能直接 grep 到中文与 front matter
 if [ -n "$DATA_DIR" ]; then
-  MD="$DATA_DIR/articles/$ID.md"
+  MD="$DATA_DIR/accounts/default/articles/$ID.md"
   if [ -f "$MD" ]; then
     grep -q 'title: 改过的标题' "$MD" && ok "磁盘 md 含 front matter 标题" || bad "磁盘 md 标题" "$(head -8 "$MD" | cat -v)"
     grep -q '西瓜皮' "$MD" && ok "磁盘 md 含正文" || bad "磁盘 md 正文" "$(head -8 "$MD" | cat -v)"
@@ -133,13 +140,13 @@ has '"size":"17px"' "$(curl -s "$B/settings")" "全局设置读回"
 
 BK="$D/bk.zip"
 curl -s -o "$BK" "$B/backup"
-unzip -l "$BK" 2>/dev/null | grep -q "$ID.md" && ok "backup 含文章文件" || bad "backup" "没有 $ID.md：$(unzip -l "$BK" 2>&1 | head -4)"
-unzip -l "$BK" 2>/dev/null | grep -q 'snapshot.json' && ok "backup 含 snapshot.json" || bad "backup snapshot" "$(unzip -l "$BK" 2>&1 | head -4)"
+zip_list "$BK" | grep -q "$ID.md" && ok "backup 含文章文件" || bad "backup" "没有 $ID.md：$(zip_list "$BK" | head -4)"
+zip_list "$BK" | grep -q 'snapshot.json' && ok "backup 含 snapshot.json" || bad "backup snapshot" "$(zip_list "$BK" | head -4)"
 
 curl -s -X DELETE "$B/articles/$ID" >/dev/null
 has '"total":0' "$(qsearch '西瓜皮')" "删除后检索不到"
 # 包里有几篇就该还原几篇：写死篇数会让前面新增的用例把这个断言带崩
-EXPECT=$(unzip -l "$BK" | grep -c 'articles/.*\.md')
+EXPECT=$(zip_list "$BK" | grep -c 'articles/.*\.md')
 IMP=$(curl -sS -X POST "$B/import" -F "archive=@$(wpath "$BK")")
 case "$IMP" in
   *"\"imported_articles\":$EXPECT"*) ok "import 还原包内全部 $EXPECT 篇";;
@@ -179,13 +186,13 @@ if [ -n "$DATA_DIR" ]; then
   HEAL="$D/heal"
   rm -rf "$HEAL"; mkdir -p "$HEAL"
   cp -r "$DATA_DIR/." "$HEAL/" 2>/dev/null
-  rm -f "$HEAL/index.db" "$HEAL/index.db-wal" "$HEAL/index.db-shm"
+  rm -f "$HEAL/accounts/default/index.db" "$HEAL/accounts/default/index.db-wal" "$HEAL/accounts/default/index.db-shm"
   HB=http://127.0.0.1:18082/api
-  nohup "$BIN" -addr 127.0.0.1:18082 -data "$HEAL" >"$D/heal.log" 2>&1 &
+  nohup "$BIN" -addr 127.0.0.1:18082 -data "$(npath "$HEAL")" >"$D/heal.log" 2>&1 &
   HPID=$!
   for i in $(seq 1 30); do curl -s -m 2 "$HB/health" >/dev/null 2>&1 && break; sleep 1; done
   HL=$(curl -s "$HB/articles?limit=10")
-  EXPECTED=$(ls "$HEAL/articles"/*.md 2>/dev/null | wc -l | tr -d ' ')
+  EXPECTED=$(ls "$HEAL/accounts/default/articles"/*.md 2>/dev/null | wc -l | tr -d ' ')
   TOTAL=$(printf '%s' "$HL" | sed -nE 's/.*"total":([0-9]+).*/\1/p')
   [ -n "$TOTAL" ] && [ "$TOTAL" = "$EXPECTED" ] && ok "删除索引后凭 md 文件自愈（$EXPECTED 篇全回）" || bad "自愈" "期望 $EXPECTED 篇，实际: ${HL:0:200}"
   kill $HPID 2>/dev/null

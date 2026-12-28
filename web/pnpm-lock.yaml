@@ -50,6 +50,9 @@ importers:
       codemirror:
         specifier: ^5.65.18
         version: 5.65.18
+      csstype:
+        specifier: ^3.2.4
+        version: 3.2.4
       dompurify:
         specifier: ^3.5.2
         version: 3.5.2
