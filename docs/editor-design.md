@@ -1,0 +1,86 @@
+# 排版工作台（编辑器）设计
+
+## 1. 整体布局
+
+- 独立全屏路由 `/design`、`/design/:id`，不套 AppShell
+- 顶栏：返回文章库、标题输入（最多 64 字）、当前公众号指示、元信息按钮、保存状态按钮、预览/代码切换、手机/PC 预览、复制、导出、更多菜单
+- 主体可拖拽分栏（默认 48%，范围 28%-72%，持久化 `weditor-editor-split`）：
+  - 左侧：CodeMirror 5 Markdown 编辑器（工具栏、组件面板、Markdown 编辑器）
+  - 右侧：实时预览区（手机预览宽度可选 320/360/375/390/414/430/480，默认 375，持久化 `weditor-mobile-width`；PC 预览铺满）
+- 右侧样式面板（`StylePanel`）：主题、主色、字体/字号、图注、引用、代码块主题、背景、推荐阅读、自定义 CSS 方案等
+
+## 2. 渲染管线
+
+```text
+Markdown (CodeMirror)
+  └─ marked.parse + MDKatex + markedAlert + 自定义 renderer
+       ├─ 主题/CSS：css2json → customCssWithTemplate → buildTheme
+       ├─ 代码块：highlight.js（代码主题通过 <link id="hljs"> 切换）
+       ├─ Mermaid：动态 import('mermaid') 后 mermaid.run()
+       ├─ 排版组件：packages 中 46 个纯函数 render（Card/Heading/Border/Timeline/Mermaid 等）
+       └─ 脚注/附加 <style>
+  └─ DOMPurify 净化（允许 style 标签与安全 SVG/MathML，清理脚本/事件/危险样式）
+  └─ 包装为 <section data-tools="stylelish-editor">... 写入 store.output
+  └─ 预览区 dangerouslySetInnerHTML（仅接收净化后 HTML）
+```
+
+安全要求：
+
+- 正文可能来自 MCP 或导入备份，**禁止移除 DOMPurify 净化**
+- 如新增允许的 HTML 标签/属性，须评估 XSS 风险并同步安全文档
+- 不要在 `index.html` 增加内联脚本（会被 CSP 拦截）；新增全局配置脚本应放 `web/public/assets/` 并外链
+
+## 3. 状态与自动保存（`web/src/stores/editor.ts`）
+
+- 当前文章 `current: ArticleDetail | null`、正文 `editorContent`（CodeMirror 实时同步）、预览输出 `output`
+- 样式状态：`primaryColor/theme/fontSize/fontFamily/isUseIndent/legend/isCiteStatus/isMacCodeBlock/codeBlockTheme/background/readmore`
+- 样式方案：`presets`、`activePresetId`、`cssConfig`（各方案 CSS 标签页）；`loadPresets` 首次加载全局方案，若为空自动创建「默认方案」；编辑 CSS 防抖保存
+- `setEditorContent`：更新正文 → `refreshPreview()` → `scheduleSave()`（防抖自动保存）
+- `updateMeta` / 样式修改同样触发防抖保存；空的新稿（无标题/正文）不落库
+- `saveNow(final?, skipRouteRewrite?)`：
+  - 常规路径走 `apiCreateArticle` / `apiSaveArticle`（`apiFetch` 自动带 `X-Account-Id`）
+  - `final=true` 走原生 `fetch(..., keepalive: true)` 用于 `beforeunload`，**必须手动带 `X-Account-Id`**
+  - 新稿创建后把 URL 改为 `/design/<id>`（`routeRewriteFn`，`skipRouteRewrite` 可抑制）
+- 切篇/离开保护：`flushBeforeSwitch()` 保存上一次文章；`goBack()` 保存失败时二次确认；`beforeunload` 触发最终保存
+- 状态：`saveState`（idle/dirty/saving/saved/error）、`lastSavedAt`、`lastError`、`offline`
+- 文章加载：`open(id)` 先保存旧稿再读取新稿，使用 `suspendSeq` 挂起序号避免切换竞态；`startDraft(template?)` 初始化空白草稿
+- 已知技术债：模块级可变状态（`saveTimer`、`presetsLoaded`、`suspendSeq` 等）不易单元测试；后续应封装为可重置的编辑器会话对象
+
+## 4. 复制到公众号 / 导出
+
+`utils/markdown/index.ts`：
+
+- `toWeChatHtml`：`juice` 内联 CSS、处理 li 嵌套列表、适配微信不支持的 position/变量/节点
+- `solveForWeChat`：图片宽高内联 → `toWeChatHtml` → 顶部补零高度空段（纯 SVG 内容复制兼容）→ Mermaid `.nodeLabel` 外层补 xmlns
+- 复制流程（`Editor.tsx`）：`inlineLocalImages` 把正文中 `/uploads/...` 图片转 data URL → 先写入隐藏容器 → `solveForWeChat` → `document.execCommand('copy')`
+- 导出 HTML 使用同一 `solveForWeChat` 链路，保证粘贴/导出结果一致
+- 导出 Markdown 直接下载正文；导出 HTML 下载完整文档
+- `inlineLocalImages` 对 `/uploads/` 开头的图片执行同源 `fetch`；图片路径已包含账号 ID，天然隔离
+
+## 5. 样式方案
+
+- 全局共享，存 `app.db.presets`；前端 `PresetsPage` 可新建/编辑/删除（内置方案不可删）
+- 编辑工作台内可切换方案、编辑 CSS；样式修改防抖写回对应预设
+- 预设样式 JSON 记录颜色/字号/字体/主题等；`preset_id` 保存到文章 front matter
+- 自定义 CSS 由 `css2json` 解析为渲染器 style 映射；使用 `customCssWithTemplate` 合并主题
+
+## 6. 图片库弹窗
+
+- `ImageLibraryModal` 复用 `ImageLibraryManager`，传入 `onInsert`
+- 点击图片：插入 `![alt](url)` 到光标位置后关闭弹窗；alt 取 `display_name` 去掉扩展名
+- 搜索/分组/批量操作与图片库页一致；选中浮动条吸底显示
+- 插入的本地图片在复制/导出时自动内嵌为 data URL
+
+## 7. 模板与组件
+
+- `ARTICLE_TEMPLATES`（`web/src/lib/articleTemplates.ts`）：6 套场景模板（编辑手记、实战教程、活动预告、人物专访、周报盘点、节日散文），`/templates` 页面可预览与用模板新建
+- `packages/`：按分类组织（Charts/Mermaid、Decorates/Cards/Borders/Timelines/Scrolls、Heading/Common/Recommand/Mores）；`findComponent(lang)` 按代码块语言查找并渲染
+- `TemplateModal` 模板快速插入；`ComponentPanel` 组件面板；`TableModal`、`ReadmoreModal`、`CssEditorModal` 等弹窗
+- 模板预览同样通过 `renderMarkdown`（已净化）
+
+## 8. 已知限制与演进方向
+
+- 预览在每次正文变更时同步渲染（含 CSS 解析、marked 扩展注册、highlight.js）；长文输入性能可通过渲染防抖、CSS 解析缓存、Web Worker 进一步优化
+- Mermaid/远端代码高亮主题依赖网络（代码高亮主题 URL）；离线场景需本地化主题资源
+- 编辑器状态模块级单例，后续可拆分为多实例会话、补充单元测试
+- `packages` 与 `utils/markdown` 为迁移自旧版 Vue 编辑器的复用代码，存在 `any` 与旧拼写（如 `babckgroundTexture`），改动时保持兼容并逐步类型化

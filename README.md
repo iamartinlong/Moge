@@ -53,6 +53,11 @@ make build
 
 首次打开 `http://localhost:5174`（或单二进制运行后的 `http://127.0.0.1:8199`）会进入「首次使用，设置管理员密码」页面，创建管理员账号后即可登录。
 
+## 文档
+
+- 架构、数据模型、API、MCP、前端、编辑器、安全、开发与审计文档见 [docs/README.md](docs/README.md)
+- 面向贡献者与 AI 编码代理的项目规范见 [AGENTS.md](AGENTS.md)
+
 ## 数据与安全
 
 - `data/app.db`：公众号注册表（名称、简介、颜色、头像）、全局样式方案、全局设置
@@ -112,7 +117,8 @@ server/                    Go 后端（API、认证、MCP、内嵌前端）
   internal/store/          文章/样式方案存储（md + SQLite 索引）
   internal/webapp/         内嵌前端产物与 SPA 回落
 scripts/                   dev.sh / build.sh
-docs/                      产品与迁移计划
+docs/                      架构、接口、安全与开发文档（入口 docs/README.md）
+AGENTS.md                  项目开发规范（贡献者与 AI 编码代理）
 data/                      本地运行数据（不入库）
 ```
 

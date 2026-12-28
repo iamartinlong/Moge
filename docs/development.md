@@ -1,0 +1,131 @@
+# 本地开发与构建指南
+
+## 1. 环境要求
+
+- Node.js 18+（推荐 20+）与 pnpm
+- Go 1.27+
+- Git Bash / bash（`scripts/*.sh` 与 `Makefile` 基于 bash；Windows 可使用 Git Bash）
+- 现代浏览器（Chrome/Edge/Firefox/Safari）
+
+## 2. 启动开发环境
+
+```bash
+# 一条命令：后端 127.0.0.1:8199 + Vite localhost:5174
+make dev
+# 等价于
+bash scripts/dev.sh
+
+# 仅启动后端（默认数据目录 server/data）
+make api-run
+# 或自定义端口/数据目录
+cd server && go run ./cmd/weditor -addr 127.0.0.1:8199 -data ../data/dev
+```
+
+Vite 已代理 `/api`、`/uploads`、`/avatars` 与精确 `/mcp` 到 `http://127.0.0.1:8199`（可通过环境变量 `WEDITOR_API` 覆盖）。前端代码只写相对路径。
+
+首次访问 `http://localhost:5174` 会进入「首次使用，设置管理员密码」；之后使用用户名 + 密码登录。
+
+### 启动参数
+
+| 参数 / 环境变量 | 默认 | 说明 |
+| --- | --- | --- |
+| `-addr` | `127.0.0.1:8199` | 监听地址；非回环地址必须加 `-allow-public` |
+| `-data` / `WEDITOR_DATA` | 可执行文件旁 `data/` | 数据目录；相对路径按当前工作目录解析 |
+| `-allow-public` | `false` | 允许非回环监听；写请求严格同源校验 |
+| 版本注入 | `dev` | `-ldflags "-X main.version=YYYYMMDD"` |
+
+## 3. 检查与测试
+
+```bash
+# 后端
+cd server
+go test ./...
+go vet ./...
+
+# 前端
+pnpm -C web typecheck
+pnpm -C web build
+
+# 接口冒烟（需先准备 server/bin/weditor.exe 或启动服务）
+cd server && go test ./... && go build -o bin/weditor.exe ./cmd/weditor && bash scripts/smoke.sh
+```
+
+- `pnpm -C web build` 会先执行 `tsc --noEmit` 再 `vite build`
+- 前端目前没有独立的 ESLint/Prettier 检查脚本；`make lint` 等价于 `pnpm -C web typecheck`
+- 涉及编辑器/账号切换/上传/备份等交互变更时，建议额外用 Playwright 或浏览器手工验证并覆盖关键回归路径
+
+## 4. 构建单二进制
+
+手动步骤（Windows PowerShell 示例）：
+
+```powershell
+# 1. 构建前端
+pnpm -C web build
+
+# 2. 复制产物到 Go embed 目录（保留 .gitkeep）
+Remove-Item -Recurse -Force server\internal\webapp\dist
+New-Item -ItemType Directory -Force server\internal\webapp\dist | Out-Null
+Copy-Item -Recurse -Force web\dist\* server\internal\webapp\dist\
+New-Item -ItemType File -Force server\internal\webapp\dist\.gitkeep | Out-Null
+
+# 3. 构建后端
+cd server
+go build -trimpath -ldflags "-s -w -X main.version=20261228" -o bin/weditor.exe ./cmd/weditor
+```
+
+或使用脚本：
+
+```bash
+bash scripts/build.sh 20261228
+```
+
+脚本会执行 `pnpm install --prefer-offline`、构建前端、复制产物并编译 `server/bin/weditor.exe`。
+
+> 注意：`server/internal/webapp/dist` 下的构建产物不入库，仅 `.gitkeep` 入库；修改前端后必须重新构建并内嵌，否则单二进制仍是旧界面。
+
+## 5. 数据目录与重置
+
+开发默认使用 `data/dev`。常见操作：
+
+```powershell
+# 查看数据目录（文章为 accounts/<id>/articles/*.md）
+Get-ChildItem data\dev -Force
+
+# 重置为首次启动（清空管理员账号，保留文章数据）
+Remove-Item -Force data\dev\auth.db, data\dev\auth.db-shm, data\dev\auth.db-wal
+
+# 完全重置开发数据（谨慎）
+Remove-Item -Recurse -Force data\dev
+```
+
+旧版单库数据（`data/articles`、`data/index.db` 等）首次用新版本启动会自动迁入 `accounts/default`，并在 `app.db` 生成默认公众号与全局配置。
+
+## 6. 前端分包与性能检查
+
+构建后可查看 `web/dist/assets/` 体积：
+
+- 首屏入口 `index-*.js` 应保持在数百 KB；编辑器/渲染逻辑位于独立 `markdownEngine-*.js` chunk
+- Mermaid、Prettier 插件为动态导入 chunk
+- Go 服务启用 gzip；静态资源带 immutable 缓存
+- `web/index.html` 的 MathJax 配置必须外置（`/assets/mathjax-config.js`），以符合 CSP `script-src 'self'`
+
+## 7. 调试与常见问题
+
+| 现象 | 排查 |
+| --- | --- |
+| 页面接口 401 | 检查 Cookie `weditor_token` 是否过期；重新登录；`/api/auth/status` 是否已初始化 |
+| 切换公众号后接口 404 | 检查 `X-Account-Id` 是否指向已删除账号；清理 localStorage `weditor-account-id` 后刷新 |
+| 编辑器保存报错 | 查看后端日志与文章 ID 是否合法；确认 `X-Account-Id` 对应公众号存在 |
+| 图片不显示 | 检查 `/uploads/<account>/<name>` 是否存在；旧地址回落默认公众号 |
+| 导入备份失败 | 检查 zip 大小/条目/单文件限制；查看响应错误信息；确认是否勾选恢复全局配置 |
+| 生产页面脚本被 CSP 拦截 | 不要把脚本写成内联；放到 `web/public/assets/` 并外链，或调整 `securityHeaders` 中间件 |
+| 端口被占用 | `-addr` 换端口，或结束占用 8199 的进程；开发代理设置 `WEDITOR_API` |
+
+## 8. 发布前检查清单
+
+- [ ] `go test ./...`、`go vet ./...` 通过
+- [ ] `pnpm -C web typecheck`、`pnpm -C web build` 通过
+- [ ] 更新 `server/internal/webapp/dist` 并重新构建二进制
+- [ ] 手工/自动化验证：登录、账号切换、文章保存（含关闭前保存）、图片库、备份导入配置勾选、MCP 令牌、编辑器预览 XSS 净化
+- [ ] 更新 `docs/` 与 `README.md` 中受影响的行为说明
+- [ ] 使用规范的提交信息（`feat:` / `fix:` / `docs:` / `perf:` / `refactor:` / `build:` / `chore:`）

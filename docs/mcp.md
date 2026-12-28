@@ -1,0 +1,142 @@
+# MCP 服务设计
+
+## 1. 概述
+
+墨格在同一个 Go 进程中挂载 `/mcp`，采用官方 MCP Go SDK 的 **Streamable HTTP** 无状态模式（`Stateless: true`、`JSONResponse: true`），兼容 MCP 客户端通过 Bearer Token 调用。
+
+- 浏览器用户认证：JWT + HttpOnly Cookie
+- MCP 客户端认证：独立访问令牌 `Authorization: Bearer mg_pat_...`
+- 两种凭据边界隔离，避免把登录态长期交给 AI 客户端
+
+## 2. 访问令牌
+
+### 2.1 生成与存储
+
+- 格式：`mg_pat_` + 32 字节随机数的 base64url（无填充）
+- 数据库仅保存 SHA-256 哈希与展示前缀（`mg_pat_` + 6 位）
+- 明文只在创建接口响应中返回一次
+
+### 2.2 权限范围（scopes）
+
+| scope | 说明 |
+| --- | --- |
+| `article:write` | 创建文章（`create_article`） |
+| `article:read` | 查询公众号/文章/样式方案（`list_accounts`、`list_articles`、`get_article`、`list_presets`） |
+
+省略 scope 时默认 `["article:write"]`。
+
+### 2.3 公众号授权（account_ids）
+
+- `["*"]`：授权全部公众号（包括以后新建的）
+- 明确列表：仅允许指定账号；创建时后端校验账号存在
+- 省略或空列表：最小权限默认 `["default"]`
+- 账号被归档删除时，自动从所有令牌的授权列表移除；只授权该账号的令牌会被吊销
+- 令牌校验时 `AllowsAccount` 对空列表返回 `false`（防御性默认拒绝）
+
+### 2.4 生命周期
+
+- 可选过期时间（0 = 永不过期；1-3650 天）
+- `last_used_at` 在验证时更新，但同一令牌最多每分钟落库一次，降低 SQLite 写放大
+- 可在「MCP 接入」页面创建、查看和吊销
+
+## 3. 客户端配置示例
+
+```json
+{
+  "mcpServers": {
+    "moge": {
+      "url": "http://127.0.0.1:8199/mcp",
+      "headers": {
+        "Authorization": "Bearer mg_pat_你的访问令牌"
+      }
+    }
+  }
+}
+```
+
+## 4. 工具定义
+
+### 4.1 `list_accounts`（`article:read`）
+
+列出当前令牌被授权操作的公众号。
+
+输入：无
+
+输出（structuredContent）：
+
+```json
+{
+  "items": [
+    { "id": "default", "name": "我的公众号", "description": "", "default": true },
+    { "id": "20261228-abcd1234", "name": "有颜设计", "description": "设计类内容", "default": false }
+  ]
+}
+```
+
+### 4.2 `create_article`（`article:write`）
+
+在指定公众号创建草稿或已发布文章。
+
+| 参数 | 必填 | 说明 |
+| --- | --- | --- |
+| `account_id` | 否 | 目标公众号 ID；留空使用令牌可用的默认公众号 |
+| `title` | 否 | 标题，最多 64 字，留空保存为「未命名文章」 |
+| `body` | 是 | Markdown 正文，非空 |
+| `summary` | 否 | 摘要，最多 120 字 |
+| `author` | 否 | 作者，最多 8 字 |
+| `status` | 否 | `draft`（默认）或 `published` |
+| `preset_id` | 否 | 必须存在于全局样式方案 |
+
+输出：`id,title,status,word_count,editor_path,created_at`
+
+### 4.3 `list_articles`（`article:read`）
+
+| 参数 | 必填 | 说明 |
+| --- | --- | --- |
+| `account_id` | 否 | 目标公众号 ID |
+| `query` | 否 | 搜索标题/摘要/正文（与 Web 搜索规则一致：≥3 字 FTS，1-2 字 LIKE 含正文） |
+| `status` | 否 | `draft` 或 `published` |
+| `limit` | 否 | 默认 20，最大 100 |
+| `offset` | 否 | 默认 0 |
+
+输出：`{total, items: articleSummary[]}`。
+
+### 4.4 `get_article`（`article:read`）
+
+| 参数 | 必填 | 说明 |
+| --- | --- | --- |
+| `account_id` | 否 | 目标公众号 ID |
+| `id` | 是 | 文章 ID |
+
+输出：文章摘要字段 + `body`。
+
+### 4.5 `list_presets`（`article:read`）
+
+列出全局样式方案（所有公众号共享）。
+
+输入：无
+
+输出：`{items: [{id,name,built_in,updated_at}]}`
+
+## 5. 目标公众号解析规则（`resolveStore`）
+
+1. 显式传入 `account_id`：
+   - 先检查 `token.AllowsAccount(account_id)`；越权返回工具错误
+   - 再检查账号存在，打开对应 Store
+2. 未传 `account_id`：
+   - 若令牌允许默认公众号（`default` 或 `*`），使用默认公众号
+   - 否则遍历账号列表，取第一个令牌被授权的公众号
+   - 都没有则报错：令牌未被授权任何公众号
+
+## 6. 错误处理
+
+- 缺少/无效/过期令牌：HTTP 401，`WWW-Authenticate: Bearer realm="moge", error="invalid_token"`
+- 缺少 scope / 账号越权 / 公众号不存在 / 参数不合法：作为工具错误返回（`isError`），让模型能理解并纠正
+- 请求体上限 16MB（`http.MaxBytesReader`）
+- MCP 路由同样经过全局 `originGuard`（跨站浏览器请求被拒；本机/服务端客户端无 Origin 头放行）
+
+## 7. 安全注意事项
+
+- 令牌等同敏感凭据，应只在可信设备配置；公网使用必须配合 HTTPS 反向代理
+- 令牌创建页面会列出已有令牌的名称、前缀、权限、授权公众号、过期/最近使用，但不回显明文
+- MCP 写入的文章进入对应公众号文章库，排版工作台预览时会经过 DOMPurify 净化，避免 AI 写入 HTML 造成 XSS

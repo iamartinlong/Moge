@@ -1,0 +1,161 @@
+# 前端架构与交互设计
+
+## 1. 技术栈与目录
+
+- React 19 + TypeScript（strict）+ Vite 8 + Tailwind CSS v4
+- UI：Radix UI primitives + 自研 shadcn 风格封装（`web/src/components/ui/`）
+- 状态管理：Zustand（`web/src/stores/`）
+- 路由：React Router 7（`web/src/App.tsx`，页面全部 `React.lazy` 懒加载）
+- 图标：lucide-react；提示：sonner；日期/时间：自定义 `formatTime` / `formatDateTime` / `formatTimeAgo`
+
+关键目录：
+
+```text
+web/src/
+├── App.tsx                 # 路由表、ProtectedRoute、账号初始化门禁、lazy 页面
+├── main.tsx                # 入口、CodeMirror 基础样式
+├── index.css               # Tailwind v4 + 主题 CSS 变量 + 全局动画/滚动条/预览样式
+├── components/
+│   ├── ui/                 # shadcn 风格基础组件：button/card/dialog/dropdown-menu/input/select/primitives
+│   ├── account/            # AccountAvatar、AccountDialog
+│   ├── layout/AppShell.tsx # 侧边栏、账号切换器、顶栏、Outlet key 重挂载
+│   ├── common/ConfirmDialog.tsx
+│   └── editor/             # EditorToolbar、MarkdownEditor、StylePanel、ImageLibraryModal、各类弹窗
+├── pages/                  # Login、Dashboard、Articles、Templates、Images、Presets、Trash、Backup、McpAccess、Settings、Accounts、Editor
+├── stores/                 # auth.ts、account.ts、editor.ts、theme.ts
+├── lib/                    # api.ts、markdownEngine.ts、articleTemplates.ts、cm.ts、utils.ts
+├── packages/               # 46 个排版组件（Mermaid、卡片、边框、标题、装饰等，纯 TS 渲染函数）
+├── settings/markdown/      # theme.ts、style.ts（字体、颜色、代码主题预设）
+└── utils/markdown/         # renderer.ts、MDAlert.ts、MDKatex.js、index.ts（复制/导出/格式化）
+```
+
+## 2. 路由与布局
+
+| 路由 | 布局 | 说明 |
+| --- | --- | --- |
+| `/login` | 独立全屏双栏 | 首次初始化管理员密码 / 登录 |
+| `/dashboard` | AppShell | 概览 |
+| `/articles` | AppShell | 文章库 |
+| `/templates` | AppShell | 文章模板 |
+| `/images` | AppShell | 图片库 |
+| `/presets` | AppShell | 全局样式方案 |
+| `/trash` | AppShell | 回收站 |
+| `/backup` | AppShell | 导入与备份 |
+| `/mcp-access` | AppShell | MCP 接入与访问令牌 |
+| `/settings` | AppShell | 账号安全、外观、系统状态 |
+| `/accounts` | AppShell | 公众号管理 |
+| `/design`、`/design/:id` | 独立全屏 | 排版工作台（不展示侧边栏） |
+
+页面懒加载 + `Suspense` 兜底 loading；`/` 重定向 `/dashboard`，未知路径回退 `/dashboard`。
+
+## 3. 状态管理
+
+### 3.1 `useAuthStore`
+
+- `bootstrap()`：`/api/auth/status` → 若已初始化再 `/api/auth/me` 恢复会话
+- `setup/login/logout/changePassword`；`handleUnauthorized()` 响应全局 `weditor:unauthorized` 事件
+- 退出或 401 时同时 `useAccountStore.getState().reset()`
+
+### 3.2 `useAccountStore`
+
+- 状态：`accounts`、`activeAccountId`、`activeAccount`、`ready/loading/error`
+- 当前账号持久化：`localStorage["weditor-account-id"]`，每次变更调用 `setApiAccountId()` 同步到 `apiFetch`
+- `ensureLoaded()` 登录后按需加载账号列表；`switchAccount(id)` 切换；`createAccount/updateAccount/removeAccount` 自动维护列表与当前账号
+- `syncFromStorage()` 配合 `storage` 事件实现多标签页账号同步
+- 新建/编辑弹窗：`components/account/AccountDialog.tsx`（名称、简介、颜色色板、自定义颜色、头像上传/移除）；新建后自动切换到新公众号
+
+### 3.3 `useThemeStore`
+
+- `light/dark` 主题，持久化 `localStorage`，切换 `document.documentElement.classList` 的 `dark` 类
+
+### 3.4 `useEditorStore`
+
+见 [editor-design.md](./editor-design.md)。
+
+## 4. API 封装（`web/src/lib/api.ts`）
+
+- `apiFetch<T>(url, options)` 统一处理：
+  - 非 FormData 自动设置 `Content-Type: application/json`
+  - 自动注入 `X-Account-Id`（当前账号存在时；跳过 `/api/auth/*`、`/api/accounts*`、`/api/health`）
+  - `credentials: 'same-origin'` 带 HttpOnly Cookie
+  - 401 时派发 `weditor:unauthorized` 事件（登录/初始化请求可跳过）
+  - 非 2xx 解析 JSON `error` 抛出 `ApiError`；204 返回 `undefined`；非 JSON 返回 Blob（备份下载）
+- 所有接口返回值有 TS 类型（User、Account、ArticleMeta/Detail、Preset、DashboardData、McpToken、TrashItem、UploadItem、UploadGroup、HealthInfo 等）
+- 特殊：编辑器关闭前最终保存（`saveNow(true)`）使用原生 `fetch(..., keepalive: true)`，但同样手动注入 `X-Account-Id` 请求头
+
+## 5. 侧边栏与视觉规范
+
+### 5.1 AppShell
+
+- 展开宽度 260px / 收起 64px，收起状态持久化 `weditor-sidebar-collapsed`
+- 左上角品牌区：
+  - 展开：品牌 Mark + 公众号名称 + 「公众号工作区」副标题 + `ChevronsUpDown` 上下箭头；**不显示账号头像**（避免与 Logo 重复）
+  - 收起：只显示当前公众号头像按钮（点击展开账号下拉）
+  - 下拉：切换公众号（头像/名称/文章数/当前勾选）、新建公众号、公众号管理
+- 「新建文章」主按钮使用 `CirclePlus` 圆圈加号图标；头部区域无底部分隔线
+- 顶栏面包屑：`墨格 MOGE / 当前公众号 / 页面标题`
+- 用户菜单在侧边栏底部（账号与设置、退出登录）
+- `<Outlet key={activeAccountId} />`：切换公众号时强制页面重新挂载并拉取新账号数据
+
+### 5.2 设计系统
+
+- 主题 token 在 `web/src/index.css`：浅色背景 `#f6f8f7`、主色 `#0f766e`、深色模式完整变量覆盖
+- 组件圆角：`--radius: 0.625rem`；卡片 `rounded-xl border bg-card shadow-xs`
+- 图标默认 `size-4`；紧凑工具栏图标 `size-3.5`；纯图标按钮需 `title` 与 `aria-label`
+- 下拉框统一使用 `components/ui/select.tsx`（Radix Select），禁止恢复原生 `<select>`
+- 主题色按钮/徽标使用 `bg-primary text-primary-foreground`
+
+## 6. 图片库交互设计
+
+组件：`components/editor/ImageLibraryModal.tsx` 中的 `ImageLibraryManager`（图片库页与编辑器插入弹窗复用）与 `ImageLibraryModal`。
+
+### 6.1 上传
+
+- 上传入口是图片网格**第一格卡片**，与图片卡片等高（图片卡片总高度），空库时保持正方形
+- 支持点击选择 / 拖入整个网格上传；选中自定义分组时上传自动归入该分组
+- 支持 PNG / JPG / GIF / WEBP，单张 ≤10MB
+
+### 6.2 分组与搜索
+
+- 分组标签栏：`全部图片`、`未分组`、自定义分组 + 数量；右侧「新建」「管理」
+- 管理分组弹窗：重命名（内联输入）、删除（行内二次确认；删除后图片回到未分组）
+- 「全部素材」标题旁默认仅显示一个搜索图标；点击后**同一个容器原地向右展开为输入框**（32px → 256px，带边框/阴影渐显），图标始终在输入框内部左侧
+- 搜索支持名称、原始文件名、关键字，空格分词 AND 匹配，跟随当前分组范围
+- 失焦规则：有搜索内容时点击外部不收起、不清空；空内容时点击外部收起；`Esc` / 图标 / 清除后空载失焦可收起并清空
+
+### 6.3 图片卡片
+
+- 图片区：点击预览（编辑器弹窗内点击为「插入正文」）；悬浮显示操作提示；左上角复选框用于多选；「全部图片」视图下显示分组徽标
+- 底部信息区固定布局，避免状态切换导致高度跳动：
+  - 名称独占一行，点击名称变为内联输入框（`h-6` 固定高度，`Enter`/失焦保存，`Esc` 取消）
+  - 第二行：`文件大小 · timeago 时间`，右侧操作按钮垂直居中
+  - 默认只显示三个点（`MoreHorizontal`）；悬浮卡片时显示复制、编辑、删除按钮；支持触屏点击展开，移出卡片自动收起
+- 预览弹窗：大图、名称、分组/大小/时间/实际尺寸、关键字；操作：复制地址、编辑名称与分组、关闭
+
+### 6.4 选中浮动条
+
+- 选中图片后在图片库卡片**顶部居中**出现悬浮胶囊条（`selection-bar-in` 220ms 从上到下淡入动画），不占用页面布局高度
+- 内容：取消选择圆形按钮、分隔线、主题色数字徽标 +「张图片已选」、分隔线、全选当前分组、移动到分组、红色删除所选
+- 按钮尺寸 24px，条内 `gap-2`、`px-3 py-2`
+- 编辑器图片库弹窗内使用吸底紧凑布局，避免遮挡弹窗底部
+
+### 6.5 编辑图片弹窗
+
+- 显示名称（1-100 字）、关键字（≤200 字，逗号/空格分隔，用于搜索）、所属分组
+- 保存调用 `PUT /api/uploads/{name}`，只改元数据，物理 URL 不变
+
+## 7. 其他页面约定
+
+- **Backup**：导入卡片提供「同时恢复备份中的全局样式方案与设置」复选框，默认不勾选；确认弹窗文案随勾选状态动态说明；成功 toast 标明是否恢复全局配置与安全快照文件名
+- **McpAccess**：令牌列表展示公众号授权范围（全部公众号 / 名称列表）；创建令牌弹窗支持「全部公众号」或多选具体公众号；展示 5 个 MCP 工具说明
+- **Accounts**：卡片网格展示头像、名称、简介、文章数、创建时间；支持切换、编辑、归档删除（至少保留一个）
+- **Dashboard / Images / Backup / MCP / Editor** 均显示当前公众号上下文
+- **文章库**：搜索防抖 300ms、状态标签页、分页条数 Radix Select（20/50/100）、Markdown 导入、发布状态切换、移入回收站确认
+
+## 8. 构建与分包
+
+- 页面组件全部 `React.lazy`；主入口 JS 约 700KB（未压缩）
+- Mermaid 在渲染器中使用动态 `import('mermaid')`；Prettier 在 `formatDoc` 中动态加载插件；避免进入首屏主包
+- 编辑器/模板页加载独立的 `markdownEngine` chunk（约 1.4MB，含 highlight.js 等）
+- Go 服务启用 gzip 压缩；静态资源长缓存 `immutable`
+- `index.html` 中 MathJax 配置必须保持外置文件（CSP `script-src 'self'`）

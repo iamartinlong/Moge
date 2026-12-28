@@ -1,0 +1,18 @@
+# 墨格 MOGE 开发与设计文档
+
+本目录收录墨格 MOGE 的架构设计、数据模型、接口契约、前端/编辑器设计、安全设计与开发规范。
+
+| 文档 | 内容 |
+| --- | --- |
+| [architecture.md](./architecture.md) | 总体架构、模块职责、请求链路、账号上下文与部署方式 |
+| [data-model.md](./data-model.md) | 目录布局、SQLite 表结构、文件真相源、迁移与备份格式 |
+| [api.md](./api.md) | REST API 接口清单、请求头、错误模型与请求示例 |
+| [mcp.md](./mcp.md) | MCP 服务、访问令牌授权模型、工具参数与调用示例 |
+| [frontend.md](./frontend.md) | 前端技术栈、路由、状态管理、UI 组件与交互设计 |
+| [editor-design.md](./editor-design.md) | 排版工作台设计：Markdown 渲染、样式方案、自动保存、复制/导出 |
+| [security.md](./security.md) | 安全威胁模型、现有防护、审计修复与残余风险 |
+| [development.md](./development.md) | 本地开发、测试、构建、单二进制发布与排障 |
+| [audit-report.md](./audit-report.md) | 2026-12-28 全量审计发现、整改记录与遗留项 |
+| [decisions.md](./decisions.md) | 关键设计决策记录（ADR 摘要） |
+
+项目开发规范见仓库根目录 [AGENTS.md](../AGENTS.md)。
