@@ -1,0 +1,730 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import {
+  ArrowLeft,
+  ArrowUp,
+  CheckCircle2,
+  ClipboardCopy,
+  Code2,
+  Download,
+  Eye,
+  FileCode2,
+  FileDown,
+  FileText,
+  GripVertical,
+  Images,
+  Info,
+  LayoutTemplate,
+  ListPlus,
+  Loader2,
+  Monitor,
+  MoreHorizontal,
+  PanelLeft,
+  PanelRight,
+  Plus,
+  RotateCcw,
+  Smartphone,
+  Table2,
+} from 'lucide-react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Input, Textarea } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { MarkdownEditor } from '@/components/editor/MarkdownEditor'
+import { EditorToolbar } from '@/components/editor/EditorToolbar'
+import { ComponentPanel } from '@/components/editor/ComponentPanel'
+import { StylePanel } from '@/components/editor/StylePanel'
+import { TemplateModal } from '@/components/editor/TemplateModal'
+import { TableModal } from '@/components/editor/TableModal'
+import { ReadmoreModal } from '@/components/editor/ReadmoreModal'
+import { CssEditorModal } from '@/components/editor/CssEditorModal'
+import { ImageLibraryModal } from '@/components/editor/ImageLibraryModal'
+import { useEditorStore, setRouteRewrite, type SaveState } from '@/stores/editor'
+import { useAccountStore } from '@/stores/account'
+import { AccountAvatar } from '@/components/account/AccountAvatar'
+import { cm } from '@/lib/cm'
+import { ARTICLE_TEMPLATES } from '@/lib/articleTemplates'
+import { apiErrorText } from '@/lib/api'
+import { clampCodePoints, cn } from '@/lib/utils'
+import { solveForWeChat } from '@/utils/markdown'
+
+const SPLIT_KEY = 'weditor-editor-split'
+const MOBILE_WIDTH_KEY = 'weditor-mobile-width'
+
+const MOBILE_SIZES = [
+  { width: 320, label: '320px · 小屏' },
+  { width: 360, label: '360px · 安卓' },
+  { width: 375, label: '375px · 标准' },
+  { width: 390, label: '390px · iPhone 14/15' },
+  { width: 414, label: '414px · Plus' },
+  { width: 430, label: '430px · Pro Max' },
+  { width: 480, label: '480px · 大屏' },
+]
+
+function saveStateText(saveState: SaveState, lastError: string, lastSavedAt: string, offline: boolean) {
+  switch (saveState) {
+    case 'saving':
+      return '保存中…'
+    case 'error':
+      return lastError ? `保存失败：${lastError}` : '保存失败，点击重试'
+    case 'saved':
+      return lastSavedAt ? `已保存 ${lastSavedAt}` : '已保存'
+    case 'dirty':
+      return offline ? '未保存：后端未连接' : '有未保存改动'
+    default:
+      return offline ? '后端未连接' : '未保存'
+  }
+}
+
+function downloadTextFile(content: string, name: string, ext: string) {
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `${name}.${ext}`
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+/** 把正文里引用本机图片库的 /uploads/ 图片转成 data URL，导出或粘贴到公众号时图片不会丢 */
+async function inlineLocalImages(root: HTMLElement) {
+  const images = Array.from(root.querySelectorAll('img'))
+  await Promise.all(
+    images.map(async (img) => {
+      const src = img.getAttribute('src') || ''
+      if (!src.startsWith('/uploads/')) return
+      try {
+        const res = await fetch(src, { credentials: 'same-origin' })
+        if (!res.ok || !(res.headers.get('content-type') || '').startsWith('image/')) return
+        const blob = await res.blob()
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader()
+          reader.onload = () => resolve(String(reader.result))
+          reader.onerror = () => reject(reader.error)
+          reader.readAsDataURL(blob)
+        })
+        img.setAttribute('src', dataUrl)
+      } catch {
+        /* 图片读取失败时保留原地址 */
+      }
+    })
+  )
+}
+
+export function EditorPage() {
+  const navigate = useNavigate()
+  const params = useParams<{ id?: string }>()
+  const [searchParams] = useSearchParams()
+  const id = params.id || ''
+  const templateId = searchParams.get('template') || ''
+
+  const store = useEditorStore()
+  const activeAccount = useAccountStore((s) => s.activeAccount)
+  const [ready, setReady] = useState(false)
+  const [showComponents, setShowComponents] = useState(() => window.innerWidth >= 1280)
+  const [showConfigs, setShowConfigs] = useState(() => window.innerWidth >= 1180)
+  const [viewType, setViewType] = useState<'mobile' | 'web'>('mobile')
+  const [mobileWidth, setMobileWidth] = useState(() => {
+    const saved = Number(localStorage.getItem(MOBILE_WIDTH_KEY))
+    return MOBILE_SIZES.some((item) => item.width === saved) ? saved : 375
+  })
+  const [templateOpen, setTemplateOpen] = useState(false)
+  const [tableOpen, setTableOpen] = useState(false)
+  const [readmoreOpen, setReadmoreOpen] = useState(false)
+  const [imageOpen, setImageOpen] = useState(false)
+  const [cssOpen, setCssOpen] = useState(false)
+  const [metaOpen, setMetaOpen] = useState(false)
+  const [copying, setCopying] = useState(false)
+  const [split, setSplit] = useState(() => {
+    const saved = Number(localStorage.getItem(SPLIT_KEY))
+    return saved >= 28 && saved <= 72 ? saved : 48
+  })
+  const [showBackTop, setShowBackTop] = useState(false)
+  const bootedRef = useRef(false)
+  const navigatingAwayRef = useRef(false)
+  const splitRef = useRef<HTMLDivElement | null>(null)
+  const previewScrollRef = useRef<HTMLDivElement | null>(null)
+  const draggingRef = useRef(false)
+
+  useEffect(() => {
+    setRouteRewrite((newId) => {
+      if (navigatingAwayRef.current) return
+      navigate(`/design/${newId}`, { replace: true })
+    })
+    return () => setRouteRewrite(null)
+  }, [navigate])
+
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      if (!draggingRef.current || !splitRef.current) return
+      const rect = splitRef.current.getBoundingClientRect()
+      const pct = ((e.clientX - rect.left) / rect.width) * 100
+      setSplit(Math.min(72, Math.max(28, pct)))
+    }
+    const onUp = () => {
+      if (!draggingRef.current) return
+      draggingRef.current = false
+      document.body.style.cursor = ''
+      document.body.style.userSelect = ''
+    }
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    return () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    localStorage.setItem(SPLIT_KEY, String(Math.round(split)))
+  }, [split])
+
+  useEffect(() => {
+    localStorage.setItem(MOBILE_WIDTH_KEY, String(mobileWidth))
+  }, [mobileWidth])
+
+  const startDrag = (e: React.PointerEvent) => {
+    e.preventDefault()
+    draggingRef.current = true
+    document.body.style.cursor = 'col-resize'
+    document.body.style.userSelect = 'none'
+  }
+
+  const loadFromRoute = useCallback(async (routeId: string, routeTemplateId: string) => {
+    const state = useEditorStore.getState()
+    if (routeId) {
+      await state.open(routeId)
+      return
+    }
+    if (state.current && state.hasUnsaved()) {
+      await state.saveNow(false, true)
+    }
+    const template = routeTemplateId
+      ? ARTICLE_TEMPLATES.find((t) => t.id === routeTemplateId) || null
+      : null
+    await state.startDraft(template, true)
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    const boot = async () => {
+      await useEditorStore.getState().loadPresets()
+      if (cancelled) return
+      await loadFromRoute(id, templateId)
+      if (cancelled) return
+      bootedRef.current = true
+      setReady(true)
+    }
+    void boot()
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // 新稿首次保存后 URL 补上 id；从外部切换文章时同步加载
+  useEffect(() => {
+    if (!bootedRef.current || !id) return
+    const currentId = useEditorStore.getState().current?.id
+    if (currentId === id) return
+    void useEditorStore.getState().open(id)
+  }, [id])
+
+  useEffect(() => {
+    const handler = () => {
+      void useEditorStore.getState().saveNow(true)
+    }
+    window.addEventListener('beforeunload', handler)
+    return () => window.removeEventListener('beforeunload', handler)
+  }, [])
+
+  const current = store.current
+  const statusText = saveStateText(store.saveState, store.lastError, store.lastSavedAt, store.offline)
+  const wordCount = useMemo(
+    () => (store.editorContent || '').replace(/\s/g, '').length,
+    [store.editorContent]
+  )
+  const lineCount = useMemo(
+    () => (store.editorContent ? store.editorContent.split('\n').length : 1),
+    [store.editorContent]
+  )
+  const readMinutes = Math.max(1, Math.ceil(wordCount / 400))
+
+  const statusTone =
+    store.offline || store.saveState === 'error'
+      ? 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300'
+      : store.saveState === 'saving' || store.saveState === 'dirty'
+        ? 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-300'
+        : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300'
+
+  const goBack = async () => {
+    const state = useEditorStore.getState()
+    navigatingAwayRef.current = true
+    if (state.hasUnsaved()) {
+      await state.saveNow(false, true)
+      if (useEditorStore.getState().saveState !== 'saved') {
+        const ok = window.confirm(
+          `保存失败：${useEditorStore.getState().lastError || '原因未知'}。离开编辑页会丢掉未保存的改动，确定离开？`
+        )
+        if (!ok) {
+          navigatingAwayRef.current = false
+          return
+        }
+      }
+    }
+    navigate('/articles')
+  }
+
+  const baseFileName = () => {
+    const title = (current?.title || '').trim()
+    return title || '未命名文章'
+  }
+
+  const exportMarkdown = () => {
+    const body = cm.getEditor()?.getValue() ?? current?.body ?? ''
+    downloadTextFile(body, baseFileName(), 'md')
+    toast.success('已导出 Markdown')
+  }
+
+  const exportHtml = async () => {
+    const holder = document.createElement('div')
+    holder.innerHTML = store.output
+    await inlineLocalImages(holder)
+    const content = solveForWeChat(holder, store.primaryColor)
+    const html = `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${baseFileName()}</title>
+</head>
+<body>
+${content}
+</body>
+</html>`
+    downloadTextFile(html, baseFileName(), 'html')
+    toast.success('已导出 HTML')
+  }
+
+  const copyHandle = async () => {
+    setCopying(true)
+    await new Promise((resolve) => setTimeout(resolve, 60))
+    const holder = document.createElement('div')
+    holder.style.position = 'fixed'
+    holder.style.left = '-9999px'
+    holder.style.top = '0'
+    holder.style.whiteSpace = 'pre-wrap'
+    holder.innerHTML = store.output
+    document.body.appendChild(holder)
+    try {
+      await inlineLocalImages(holder)
+      solveForWeChat(holder, store.primaryColor)
+      const range = document.createRange()
+      range.selectNodeContents(holder)
+      const selection = window.getSelection()
+      selection?.removeAllRanges()
+      selection?.addRange(range)
+      document.execCommand('copy')
+      selection?.removeAllRanges()
+      toast.success('已复制渲染后的文章，可直接粘贴到公众号后台')
+    } catch (e) {
+      toast.error(`复制失败：${apiErrorText(e)}`)
+    } finally {
+      holder.remove()
+      setCopying(false)
+    }
+  }
+
+  if (!ready) {
+    return (
+      <div className="flex h-screen flex-col items-center justify-center gap-3 bg-background text-muted-foreground">
+        <Loader2 className="size-6 animate-spin text-primary" />
+        <span className="text-sm">正在打开排版工作台…</span>
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex h-screen flex-col overflow-hidden bg-background">
+      {/* 顶栏 */}
+      <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b bg-background/95 px-2.5 backdrop-blur md:px-3">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="rounded-lg"
+            onClick={() => void goBack()}
+            title="返回文章库"
+          >
+            <ArrowLeft />
+          </Button>
+          <div className="mx-0.5 hidden h-5 w-px bg-border sm:block" />
+          <Input
+            value={current?.title ?? ''}
+            onChange={(e) => store.updateMeta({ title: clampCodePoints(e.target.value, 64) })}
+            placeholder="未命名文章"
+            maxLength={64}
+            disabled={!current}
+            className="h-9 w-[150px] border-transparent bg-transparent px-2 text-[15px] font-semibold shadow-none transition-colors placeholder:text-muted-foreground/60 hover:border-border focus-visible:border-ring focus-visible:bg-card sm:w-[240px]"
+          />
+          <span
+            className="hidden items-center gap-1.5 rounded-full border bg-muted/30 px-2 py-1 text-[11px] text-muted-foreground lg:inline-flex"
+            title={`当前公众号：${activeAccount?.name || '我的公众号'}`}
+          >
+            <AccountAvatar account={activeAccount} className="size-4 rounded text-[9px]" />
+            <span className="max-w-[120px] truncate">{activeAccount?.name || '我的公众号'}</span>
+          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 gap-1.5 px-2 text-xs text-muted-foreground"
+            onClick={() => setMetaOpen(true)}
+            disabled={!current}
+            title="编辑作者与摘要"
+          >
+            <Info className="!size-3.5" />
+            <span className="hidden sm:inline">元信息</span>
+          </Button>
+          <button
+            type="button"
+            onClick={() => void store.saveNow()}
+            className={cn(
+              'flex h-7 max-w-[240px] items-center gap-1.5 rounded-full border px-2.5 text-[11px] transition-opacity hover:opacity-80',
+              statusTone
+            )}
+            title={statusText}
+          >
+            {store.saveState === 'saving' ? (
+              <Loader2 className="size-3 animate-spin" />
+            ) : store.saveState === 'error' || store.offline ? (
+              <span className="size-1.5 rounded-full bg-current" />
+            ) : (
+              <CheckCircle2 className="size-3" />
+            )}
+            <span className="truncate">{statusText}</span>
+          </button>
+        </div>
+
+        <div className="flex items-center gap-1">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm" className="h-8 gap-1.5 px-2.5">
+                <Plus className="!size-3.5" /> 插入
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-44">
+              <DropdownMenuItem onClick={() => setTemplateOpen(true)}>
+                <LayoutTemplate /> 文章模板
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setImageOpen(true)}>
+                <Images /> 图片库
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setTableOpen(true)}>
+                <Table2 /> 表格
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setReadmoreOpen(true)}>
+                <ListPlus /> 推荐阅读
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm" className="h-8 gap-1.5 px-2.5">
+                <Download className="!size-3.5" /> 导出
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-44">
+              <DropdownMenuItem onClick={exportMarkdown}>
+                <FileDown /> 导出 Markdown
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => void exportHtml()}>
+                <FileText /> 导出 HTML
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <div className="mx-0.5 hidden h-5 w-px bg-border sm:block" />
+
+          <Button size="sm" className="h-8 gap-1.5 px-3 shadow-sm" onClick={() => void copyHandle()} disabled={copying}>
+            {copying ? <Loader2 className="animate-spin" /> : <ClipboardCopy className="!size-3.5" />}
+            <span className="hidden md:inline">复制到公众号</span>
+            <span className="md:hidden">复制</span>
+          </Button>
+
+          <div className="mx-0.5 hidden h-5 w-px bg-border sm:block" />
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon-sm" className="h-8 w-8" title="更多操作">
+                <MoreHorizontal />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-44">
+              <DropdownMenuItem onClick={() => setCssOpen(true)}>
+                <Code2 /> 自定义样式
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => {
+                  store.resetStyle()
+                  toast.success('已重置当前样式')
+                }}
+              >
+                <RotateCcw /> 重置样式
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={() => setShowComponents((v) => !v)}
+                className="hidden xl:flex"
+              >
+                <PanelLeft /> {showComponents ? '隐藏组件面板' : '显示组件面板'}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => setShowConfigs((v) => !v)}
+                className="hidden xl:flex"
+              >
+                <PanelRight /> {showConfigs ? '隐藏样式面板' : '显示样式面板'}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <Button
+            variant={showComponents ? 'secondary' : 'ghost'}
+            size="icon-sm"
+            className="hidden h-8 w-8 xl:inline-flex"
+            onClick={() => setShowComponents((v) => !v)}
+            title={showComponents ? '隐藏组件面板' : '显示组件面板'}
+          >
+            <PanelLeft />
+          </Button>
+          <Button
+            variant={showConfigs ? 'secondary' : 'ghost'}
+            size="icon-sm"
+            className="hidden h-8 w-8 xl:inline-flex"
+            onClick={() => setShowConfigs((v) => !v)}
+            title={showConfigs ? '隐藏样式面板' : '显示样式面板'}
+          >
+            <PanelRight />
+          </Button>
+        </div>
+      </header>
+
+      {/* 工作区 */}
+      <div className="flex min-h-0 flex-1 gap-3 overflow-hidden bg-[#eef3f1] p-3 dark:bg-background">
+        {showComponents && <ComponentPanel className="hidden xl:flex" />}
+
+        <div
+          ref={splitRef}
+          className="flex min-w-0 flex-1 overflow-hidden rounded-xl border bg-card shadow-sm"
+        >
+          {/* 编辑区 */}
+          <div style={{ width: `${split}%` }} className="flex min-w-0 flex-col">
+            <div className="flex h-10 shrink-0 items-center justify-between border-b px-3">
+              <div className="flex items-center gap-1.5 text-xs font-medium">
+                <FileCode2 className="size-3.5 text-primary" />
+                <span>Markdown 源码</span>
+              </div>
+              <span className="hidden text-[11px] text-muted-foreground sm:inline">
+                支持 Markdown 与扩展组件语法
+              </span>
+            </div>
+            <EditorToolbar />
+            <div className="editor-host min-h-0 flex-1 overflow-hidden bg-card">
+              <MarkdownEditor />
+            </div>
+            <div className="flex h-7 shrink-0 items-center justify-between border-t bg-muted/25 px-3 text-[11px] text-muted-foreground">
+              <div className="flex items-center gap-3">
+                <span>字数 {wordCount}</span>
+                <span>行数 {lineCount}</span>
+                <span>约 {readMinutes} 分钟阅读</span>
+              </div>
+              <span className="hidden sm:inline">Ctrl/⌘ + S 保存</span>
+            </div>
+          </div>
+
+          {/* 分隔拖拽 */}
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            title="拖动调整编辑区与预览区宽度"
+            onPointerDown={startDrag}
+            className="group relative z-10 flex w-2 shrink-0 cursor-col-resize items-center justify-center border-x bg-muted/30 transition-colors hover:bg-primary/10"
+          >
+            <GripVertical className="size-3 text-muted-foreground/50 transition-colors group-hover:text-primary" />
+          </div>
+
+          {/* 预览区 */}
+          <div className="flex min-w-0 flex-1 flex-col bg-muted/20">
+            <div className="flex h-10 shrink-0 items-center justify-between border-b bg-card px-3">
+              <div className="flex items-center gap-1.5 text-xs font-medium">
+                <Eye className="size-3.5 text-primary" />
+                <span>实时预览</span>
+                {viewType === 'mobile' ? (
+                  <Select
+                    value={String(mobileWidth)}
+                    onValueChange={(value) => setMobileWidth(Number(value))}
+                  >
+                    <SelectTrigger
+                      className="h-7 w-[172px] rounded-md px-2 text-[11px] font-normal"
+                      title="选择手机预览尺寸"
+                      aria-label="手机预览尺寸"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {MOBILE_SIZES.map((item) => (
+                        <SelectItem key={item.width} value={String(item.width)}>
+                          {item.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <span className="ml-1 rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">
+                    PC 宽度
+                  </span>
+                )}
+              </div>
+              <div className="flex rounded-lg border bg-muted/40 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setViewType('mobile')}
+                  className={cn(
+                    'flex h-6 items-center gap-1 rounded-md px-2 text-[11px] transition-colors',
+                    viewType === 'mobile'
+                      ? 'bg-background font-medium text-foreground shadow-xs'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                  title="手机视图"
+                >
+                  <Smartphone className="size-3.5" />
+                  手机
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewType('web')}
+                  className={cn(
+                    'flex h-6 items-center gap-1 rounded-md px-2 text-[11px] transition-colors',
+                    viewType === 'web'
+                      ? 'bg-background font-medium text-foreground shadow-xs'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                  title="PC 视图"
+                >
+                  <Monitor className="size-3.5" />
+                  PC
+                </button>
+              </div>
+            </div>
+
+            <div
+              ref={previewScrollRef}
+              onScroll={(e) => setShowBackTop((e.target as HTMLDivElement).scrollTop > 240)}
+              className="preview-canvas relative min-h-0 flex-1 overflow-y-auto p-5"
+            >
+              {viewType === 'mobile' ? (
+                <div
+                  style={{ width: `${mobileWidth + 14}px` }}
+                  className="mx-auto max-w-full overflow-hidden rounded-[30px] border-[7px] border-zinc-900 bg-white shadow-2xl ring-1 ring-black/10 dark:border-zinc-700"
+                >
+                  <div className="flex justify-center bg-white pt-2.5">
+                    <span className="h-1.5 w-16 rounded-full bg-zinc-200" />
+                  </div>
+                  <div
+                    className="preview-paper min-h-[560px] p-5 pt-4"
+                    style={{ ['--md-primary-color' as string]: store.primaryColor }}
+                    dangerouslySetInnerHTML={{ __html: store.output }}
+                  />
+                </div>
+              ) : (
+                <div className="mx-auto w-full max-w-[760px] overflow-hidden rounded-2xl border bg-white shadow-md">
+                  <div className="flex h-8 items-center gap-1.5 border-b bg-muted/40 px-3">
+                    <span className="size-2 rounded-full bg-red-400/80" />
+                    <span className="size-2 rounded-full bg-amber-400/80" />
+                    <span className="size-2 rounded-full bg-emerald-400/80" />
+                    <span className="ml-2 text-[10px] text-muted-foreground">文章预览</span>
+                  </div>
+                  <div
+                    className="preview-paper min-h-[560px] p-8"
+                    style={{ ['--md-primary-color' as string]: store.primaryColor }}
+                    dangerouslySetInnerHTML={{ __html: store.output }}
+                  />
+                </div>
+              )}
+
+              {showBackTop && (
+                <Button
+                  variant="outline"
+                  size="icon-sm"
+                  className="sticky bottom-3 float-right -mt-12 mr-1 rounded-full shadow-md"
+                  onClick={() => previewScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+                  title="回到顶部"
+                >
+                  <ArrowUp />
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {showConfigs && <StylePanel onOpenCss={() => setCssOpen(true)} className="hidden xl:flex" />}
+      </div>
+
+      {/* 元信息弹窗 */}
+      <Dialog open={metaOpen} onOpenChange={setMetaOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>文章元信息</DialogTitle>
+            <DialogDescription>作者与摘要会随文章一起保存，并用于公众号展示。</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium">作者</label>
+              <Input
+                value={current?.author ?? ''}
+                maxLength={8}
+                placeholder="公众号作者（最多 8 字）"
+                onChange={(e) => store.updateMeta({ author: clampCodePoints(e.target.value, 8) })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium">摘要</label>
+              <Textarea
+                value={current?.summary ?? ''}
+                maxLength={120}
+                rows={4}
+                placeholder="留空则由公众号截取正文开头（最多 120 字）"
+                onChange={(e) => store.updateMeta({ summary: clampCodePoints(e.target.value, 120) })}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button onClick={() => setMetaOpen(false)}>完成</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <TemplateModal open={templateOpen} onOpenChange={setTemplateOpen} />
+      <ImageLibraryModal open={imageOpen} onOpenChange={setImageOpen} />
+      <TableModal open={tableOpen} onOpenChange={setTableOpen} />
+      <ReadmoreModal open={readmoreOpen} onOpenChange={setReadmoreOpen} />
+      <CssEditorModal open={cssOpen} onOpenChange={setCssOpen} />
+    </div>
+  )
+}

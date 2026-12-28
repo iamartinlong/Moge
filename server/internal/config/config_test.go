@@ -1,0 +1,92 @@
+package config
+
+import (
+	"flag"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func parseArgs(t *testing.T, args ...string) (Config, error) {
+	t.Helper()
+	// -data 不给的话会落到测试二进制旁边，这里统一指到临时目录
+	seen := false
+	for _, a := range args {
+		if a == "-data" || strings.HasPrefix(a, "-data=") {
+			seen = true
+		}
+	}
+	if !seen {
+		args = append(args, "-data", filepath.Join(t.TempDir(), "data"))
+	}
+	t.Setenv("WEDITOR_DATA", "")
+	return parse(flag.NewFlagSet("weditor", flag.ContinueOnError), "test", args)
+}
+
+func TestLoopbackByDefault(t *testing.T) {
+	c, err := parseArgs(t)
+	if err != nil {
+		t.Fatalf("默认参数应能启动: %v", err)
+	}
+	if c.Addr != "127.0.0.1:8199" {
+		t.Errorf("默认监听回环，实际 %q", c.Addr)
+	}
+	if c.AllowPublic {
+		t.Errorf("默认不该是公开模式")
+	}
+	if info, err := os.Stat(c.DataDir); err != nil || !info.IsDir() {
+		t.Errorf("数据目录应提前建好: %v", err)
+	}
+}
+
+// 没开 -allow-public 就绑到非回环地址，等于把文章目录暴露给整个网络：拒绝启动
+func TestNonLoopbackNeedsOptIn(t *testing.T) {
+	for _, addr := range []string{"0.0.0.0:8199", ":8199", "192.168.1.20:8199"} {
+		if _, err := parseArgs(t, "-addr", addr); err == nil {
+			t.Errorf("%s 应拒绝启动", addr)
+		} else if !strings.Contains(err.Error(), "allow-public") {
+			t.Errorf("%s 的报错要指出出路，实际 %v", addr, err)
+		}
+		c, err := parseArgs(t, "-addr", addr, "-allow-public")
+		if err != nil {
+			t.Errorf("%s 加了 -allow-public 应能启动: %v", addr, err)
+			continue
+		}
+		if !c.AllowPublic {
+			t.Errorf("%s 应标记为公开模式", addr)
+		}
+	}
+}
+
+func TestLocalhostNamesAllowed(t *testing.T) {
+	for _, addr := range []string{"localhost:8199", "127.0.0.1:8299", "[::1]:8199"} {
+		if _, err := parseArgs(t, "-addr", addr); err != nil {
+			t.Errorf("%s 属于回环，不该拒绝: %v", addr, err)
+		}
+	}
+}
+
+func TestBadAddrRejected(t *testing.T) {
+	for _, addr := range []string{"8199", "127.0.0.1", "http://127.0.0.1:8199"} {
+		if _, err := parseArgs(t, "-addr", addr); err == nil {
+			t.Errorf("%s 缺少端口，应报错", addr)
+		}
+	}
+}
+
+func TestRelativeDataDirResolvesToWorkdir(t *testing.T) {
+	wd := t.TempDir()
+	t.Chdir(wd)
+	c, err := parseArgs(t, "-data", "runtime-data")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := filepath.Join(wd, "runtime-data")
+	if c.DataDir != want {
+		t.Errorf("相对路径应按工作目录解析，实际 %q 期望 %q", c.DataDir, want)
+	}
+	if !filepath.IsAbs(c.DataDir) {
+		t.Errorf("数据目录要绝对路径，后续 MkdirAll/相对名才不会漂移")
+	}
+}

@@ -1,0 +1,304 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import {
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  Loader2,
+  Plus,
+  Search,
+  Upload,
+} from 'lucide-react'
+import { toast } from 'sonner'
+import { Badge } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/primitives'
+import { ConfirmDialog } from '@/components/common/ConfirmDialog'
+import {
+  apiCreateArticle,
+  apiDeleteArticle,
+  apiErrorText,
+  apiGetArticle,
+  apiListArticles,
+  apiSaveArticle,
+  type ArticleMeta,
+} from '@/lib/api'
+import { formatTime } from '@/lib/utils'
+
+type StatusFilter = 'all' | 'draft' | 'published'
+
+export function ArticlesPage() {
+  const navigate = useNavigate()
+  const [items, setItems] = useState<ArticleMeta[]>([])
+  const [total, setTotal] = useState(0)
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
+  const [status, setStatus] = useState<StatusFilter>('all')
+  const [keywordInput, setKeywordInput] = useState('')
+  const [keyword, setKeyword] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [busyId, setBusyId] = useState('')
+  const [deleteTarget, setDeleteTarget] = useState<ArticleMeta | null>(null)
+  const fileRef = useRef<HTMLInputElement | null>(null)
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setKeyword(keywordInput.trim())
+      setPage(1)
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [keywordInput])
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    try {
+      const res = await apiListArticles(keyword, pageSize, (page - 1) * pageSize, status === 'all' ? '' : status)
+      setItems(res.items ?? [])
+      setTotal(res.total ?? 0)
+    } catch (e) {
+      setError(apiErrorText(e))
+    } finally {
+      setLoading(false)
+    }
+  }, [keyword, page, pageSize, status])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const totalPages = Math.max(1, Math.ceil(total / pageSize))
+
+  const toggleStatus = async (item: ArticleMeta) => {
+    setBusyId(item.id)
+    try {
+      const detail = await apiGetArticle(item.id)
+      const next = item.status === 'published' ? 'draft' : 'published'
+      await apiSaveArticle({ ...detail, status: next })
+      toast.success(next === 'published' ? '已标记为已发布' : '已转为草稿')
+      await load()
+    } catch (e) {
+      toast.error(apiErrorText(e))
+    } finally {
+      setBusyId('')
+    }
+  }
+
+  const handleImportMarkdown = async (file: File) => {
+    try {
+      const text = await file.text()
+      const title = file.name.replace(/\.(md|markdown)$/i, '')
+      await apiCreateArticle(title, text)
+      toast.success(`已导入「${title}」`)
+      await load()
+    } catch (e) {
+      toast.error(`导入失败：${apiErrorText(e)}`)
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">文章库</h1>
+          <p className="mt-1 text-sm text-muted-foreground">共 {total} 篇文章，支持搜索标题、摘要与正文</p>
+        </div>
+        <div className="flex gap-2">
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".md,.markdown,text/markdown"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              if (file) void handleImportMarkdown(file)
+              e.target.value = ''
+            }}
+          />
+          <Button variant="outline" onClick={() => fileRef.current?.click()}>
+            <Upload /> 导入 Markdown
+          </Button>
+          <Button onClick={() => navigate('/design')}>
+            <Plus /> 新建文章
+          </Button>
+        </div>
+      </div>
+
+      {error && (
+        <div className="flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
+          <span>{error}</span>
+          <Button variant="outline" size="sm" onClick={() => void load()}>
+            重试
+          </Button>
+        </div>
+      )}
+
+      <div className="flex flex-col justify-between gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center">
+        <Tabs value={status} onValueChange={(v) => { setStatus(v as StatusFilter); setPage(1) }}>
+          <TabsList>
+            <TabsTrigger value="all">全部</TabsTrigger>
+            <TabsTrigger value="draft">草稿</TabsTrigger>
+            <TabsTrigger value="published">已发布</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <div className="flex items-center gap-2">
+          <div className="relative w-full sm:w-72">
+            <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={keywordInput}
+              onChange={(e) => setKeywordInput(e.target.value)}
+              placeholder="搜索标题、摘要或正文…"
+              className="pl-8"
+            />
+          </div>
+          <Select
+            value={String(pageSize)}
+            onValueChange={(value) => {
+              setPageSize(Number(value))
+              setPage(1)
+            }}
+          >
+            <SelectTrigger className="h-9 w-[96px] rounded-md">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {[20, 50, 100].map((size) => (
+                <SelectItem key={size} value={String(size)}>
+                  {size} 条
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <div className="overflow-hidden rounded-xl border bg-card">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-muted/40">
+              <tr className="border-b text-left text-xs text-muted-foreground">
+                <th className="px-4 py-3 font-medium">标题</th>
+                <th className="px-4 py-3 font-medium">作者</th>
+                <th className="px-4 py-3 font-medium">状态</th>
+                <th className="px-4 py-3 font-medium">字数</th>
+                <th className="px-4 py-3 font-medium">更新时间</th>
+                <th className="px-4 py-3 text-right font-medium">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading && items.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-14 text-center text-muted-foreground">
+                    <Loader2 className="mx-auto size-5 animate-spin" />
+                  </td>
+                </tr>
+              ) : items.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-14 text-center">
+                    <div className="flex flex-col items-center gap-3 text-muted-foreground">
+                      <FileText className="size-8 opacity-40" />
+                      {keyword || status !== 'all' ? '没有匹配的文章' : '还没有文章，点「新建文章」开始'}
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                items.map((item) => (
+                  <tr key={item.id} className="border-b last:border-0 hover:bg-muted/30">
+                    <td className="max-w-[360px] px-4 py-3">
+                      <button
+                        className="block w-full truncate text-left font-medium hover:underline"
+                        onClick={() => navigate(`/design/${item.id}`)}
+                        title={item.title || '未命名文章'}
+                      >
+                        {item.title || '未命名文章'}
+                      </button>
+                      {item.summary ? (
+                        <div className="mt-0.5 truncate text-xs text-muted-foreground">{item.summary}</div>
+                      ) : null}
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">{item.author || '-'}</td>
+                    <td className="px-4 py-3">
+                      <Badge variant={item.status === 'published' ? 'success' : 'secondary'}>
+                        {item.status === 'published' ? '已发布' : '草稿'}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-3 tabular-nums text-muted-foreground">{item.word_count}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{formatTime(item.updated_at)}</td>
+                    <td className="px-4 py-3">
+                      <div className="flex justify-end gap-1">
+                        <Button variant="ghost" size="sm" onClick={() => navigate(`/design/${item.id}`)}>
+                          排版
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={busyId === item.id}
+                          onClick={() => void toggleStatus(item)}
+                        >
+                          {item.status === 'published' ? '转草稿' : '发布'}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-destructive hover:text-destructive"
+                          onClick={() => setDeleteTarget(item)}
+                        >
+                          删除
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+        <div className="flex flex-col items-center justify-between gap-2 border-t px-4 py-3 text-sm text-muted-foreground sm:flex-row">
+          <span>
+            第 {page} / {totalPages} 页 · 共 {total} 条
+          </span>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={page <= 1 || loading}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              <ChevronLeft /> 上一页
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={page >= totalPages || loading}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            >
+              下一页 <ChevronRight />
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        title="删除文章"
+        description={`「${deleteTarget?.title || '未命名文章'}」将移到回收站，可稍后恢复。确定删除？`}
+        confirmText="移到回收站"
+        destructive
+        onConfirm={async () => {
+          if (!deleteTarget) return
+          try {
+            await apiDeleteArticle(deleteTarget.id)
+            toast.success('已移到回收站')
+            await load()
+          } catch (e) {
+            toast.error(`删除失败：${apiErrorText(e)}`)
+          }
+        }}
+      />
+    </div>
+  )
+}
