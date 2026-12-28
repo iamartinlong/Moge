@@ -1,0 +1,143 @@
+# 项目交接文档
+
+> 交接日期：2026-12-28  
+> 仓库：`https://github.com/iamartinlong/Moge.git`（分支 `main`）  
+> 本地独立目录：`F:\Chatty-Go\Development\Moge`
+
+## 1. 当前状态
+
+墨格 MOGE 已完成核心功能开发、全量审计整改与文档整理，可作为独立项目继续迭代。
+
+- 代码位置：`F:\Chatty-Go\Development\Moge`
+- GitHub：`https://github.com/iamartinlong/Moge.git`（`main` 已推送）
+- 项目结构：单仓 `web/`（React 前端）+ `server/`（Go 后端）+ `docs/` + `AGENTS.md`
+- 历史说明：新仓库使用全新初始提交（`69b426b`），已移除旧项目历史以及旧 `.workflow/`、`.husky/`、迁移计划等遗留文件；原 `Super.Weditor.Web` 仓库仅作为历史对照保留，不再作为本版本主开发目录
+- 当前功能可用，`go test ./...`、`go vet ./...`、`pnpm typecheck`、`pnpm build` 均通过
+- 生产构建、CSP、编辑器 XSS 净化、公众号切换保存、备份导入配置隔离等关键路径已用 Playwright 实测验证
+
+> 新目录 `Moge` 未拷贝 `node_modules`、`web/dist`、`server/bin`、`data/`；首次开发前需执行 `pnpm -C web install`，首次构建后运行 `bash scripts/build.sh` 或手动构建。
+
+## 2. 已实现功能总览
+
+- **认证**：首次启动设置管理员密码；bcrypt + JWT（HS256，7 天）+ HttpOnly Cookie；改密后旧会话失效；登录/初始化限流
+- **多公众号工作区**：侧边栏左上角切换器（头像、新建、编辑、上传头像、归档删除、公众号管理页）；文章/回收站/图片库/概览按公众号隔离；全局样式方案与设置共享
+- **文章库**：FTS5 搜索（1-2 字 LIKE 含正文回退）、状态筛选、分页、Markdown 导入、发布/草稿切换、移入回收站
+- **回收站**：恢复、彻底删除
+- **排版工作台**：Markdown 编辑 + 实时预览、（手机尺寸下拉 320-480 / PC 预览）、主题/主色/字体、自定义 CSS 样式方案（全局）、46 个排版组件、KaTeX/MathJax、Mermaid、highlight.js、文章模板、表格/推荐阅读、导出 Markdown/HTML、一键复制到公众号（图片自动内嵌）
+- **图片库**：第一格上传卡片、拖拽/多选上传、分组新建/重命名/删除、关键字与名称搜索（搜索图标原地宽度动画展开）、图片预览弹窗、名称内联编辑、编辑名称/关键字/分组、timeago 时间、三点悬浮/点击操作按钮、批量选择/移动/删除、顶部居中选中浮动条（从上到下淡入动画）
+- **样式方案**：全局共享，新建/编辑/删除，内置方案不可删除
+- **备份与导入**：下载/导入当前公众号备份（zip），导入前自动安全快照；全局样式方案/设置默认不覆盖，勾选恢复配置时才替换；导出不包含图片/回收站/令牌
+- **MCP 接入**：访问令牌（`mg_pat_...`，只存哈希）、多公众号授权（默认仅 `default`，显式 `*` 才全部）、过期时间、吊销；Streamable HTTP MCP 工具：`list_accounts`、`create_article`、`list_articles`、`get_article`、`list_presets`
+- **其他**：概览 Dashboard、浅色/深色主题、shadcn/Radix UI 组件（下拉统一 Radix Select）
+
+## 3. 安全与审计整改摘要
+
+详见 `docs/security.md` 与 `docs/audit-report.md`，关键点：
+
+- 编辑器预览使用 DOMPurify 净化（防 MCP/导入 Markdown 存储型 XSS）
+- 全局安全响应头：CSP（`script-src 'self'`，MathJax 配置外置 `/assets/mathjax-config.js`）、`nosniff`、`X-Frame-Options`、`Referrer-Policy`、`Permissions-Policy`
+- `originGuard`：默认回环限制；`-allow-public` 模式严格同源，`same-site` 兄弟子域不再放行
+- HTTP Server 超时、JSON 32MB、图片 10MB、头像 5MB、导入 zip 512MB/条目限制、MCP 16MB、gzip 压缩
+- 5xx 隐藏内部错误；未知 API 返回 JSON 404
+- 旧版迁移事务化、账号删除归档与回滚、全局 presets/settings 替换事务化
+- 备份导入 `restore_config=1` 显式恢复全局配置；`beforeunload` 保存携带 `X-Account-Id`
+
+## 4. 关键代码入口
+
+| 模块 | 路径 |
+| --- | --- |
+| 后端入口 | `server/cmd/weditor/main.go` |
+| 公众号/全局配置 | `server/internal/account/account.go` |
+| 认证/JWT/MCP 令牌 | `server/internal/auth/auth.go` |
+| 文章/回收站/图片元数据存储 | `server/internal/store/`（`articles.go`、`store.go`、`uploads.go`、`trash.go`） |
+| REST 路由/中间件/备份/上传 | `server/internal/httpapi/`（`router.go`、`auth.go`、`accounts.go`、`backup.go`、`uploads.go`） |
+| MCP 服务 | `server/internal/mcpapi/mcpapi.go` |
+| 前端路由与懒加载 | `web/src/App.tsx` |
+| 前端状态 | `web/src/stores/`（`auth.ts`、`account.ts`、`editor.ts`、`theme.ts`） |
+| API 封装/账号头 | `web/src/lib/api.ts` |
+| 渲染与净化 | `web/src/lib/markdownEngine.ts`、`web/src/utils/markdown/` |
+| 图片库 | `web/src/components/editor/ImageLibraryModal.tsx` |
+| 编辑器页面 | `web/src/pages/Editor.tsx` |
+| 项目规范 | `AGENTS.md` |
+| 开发设计文档 | `docs/README.md` |
+
+## 5. 本地启动与开发
+
+环境要求：Node.js 18+（建议 20+）、pnpm、Go 1.27+、bash（Windows 使用 Git Bash）。
+
+```bash
+cd F:\Chatty-Go\Development\Moge
+
+# 首次安装前端依赖
+pnpm -C web install
+
+# 开发模式：后端 127.0.0.1:8199 + Vite http://localhost:5174
+bash scripts/dev.sh
+# 或手动：
+cd server && go run ./cmd/weditor -addr 127.0.0.1:8199 -data ../data/dev
+
+# 测试/检查
+cd server && go test ./... && go vet ./...
+pnpm -C web typecheck && pnpm -C web build
+
+# 构建单二进制：先构建前端并复制到 server/internal/webapp/dist（保留 .gitkeep）
+# 再执行：
+cd server && go build -trimpath -ldflags "-s -w -X main.version=20261228" -o bin/weditor.exe ./cmd/weditor
+# 或一键脚本：
+bash scripts/build.sh 20261228
+```
+
+启动参数：`-addr`（默认 `127.0.0.1:8199`）、`-data`（数据目录，环境变量 `WEDITOR_DATA`）、`-allow-public`（允许非回环监听，需严格同源）。首次访问会进入设置管理员密码页面。
+
+## 6. 数据目录与运维
+
+默认数据目录 `data/`（开发脚本使用 `data/dev`）：
+
+- `auth.db`：管理员、JWT 密钥、MCP 令牌（**不进入备份包**）
+- `app.db`：公众号注册表、全局样式方案、设置
+- `accounts/<id>/`：`articles/*.md`（真相源）、`trash/`、`uploads/`、`index.db`（可重建）
+- `avatars/`：公众号头像
+- `archived-accounts/`：删除归档（可人工恢复）
+- `.safety-*.zip`：导入前安全快照（保留最近 20 份）
+
+运维注意：
+
+- 重置登录状态（保留文章）：删除 `auth.db`、`auth.db-shm`、`auth.db-wal`
+- 旧版单库数据启动时自动迁移到 `accounts/default`；迁移前建议备份 `data/`
+- 不要手工删除 `accounts/<id>/articles/*.md` 后再指望索引恢复；索引只是可重建缓存
+- 公网部署必须放在 HTTPS 反向代理后，并显式使用 `-allow-public`；备份与 `data/` 目录不应暴露为静态目录
+- 发布新版本前端后必须重新生成 `server/internal/webapp/dist` 并重建二进制，否则单二进制仍为旧界面
+
+## 7. 验证与测试记录
+
+已完成验证：
+
+- `go test ./...`、`go vet ./...`、`pnpm -C web typecheck`、`pnpm -C web build`
+- 生产构建 CSP 无控制台错误，Mermaid 正常渲染
+- 编辑器恶意 HTML（`<img onerror>`）被净化不执行
+- 公众号切换后文章保存归属正确；关闭页面前最终保存带 `X-Account-Id` 归入当前公众号
+- 备份导入默认不覆盖全局样式方案/设置；勾选恢复配置时替换
+- 图片库：分组/搜索/重命名/预览/批量移动/批量删除/顶部选中浮动条交互
+
+前端暂无仓库内自动化 E2E 用例（此前使用临时 Playwright 脚本验证）；建议后续把冒烟/回归用例纳入仓库与 CI。
+
+## 8. 已知遗留与后续建议
+
+详见 `docs/audit-report.md` 第 3 节，优先级较高项：
+
+1. 图片库组件 `ImageLibraryModal.tsx` 体量大，建议拆分为 hooks 与独立弹窗组件
+2. 清理历史遗留的 per-account `store` 中 `presets/settings` 表与旧方法（当前全局配置以 `app.db` 为准）
+3. 引入 ESLint / Prettier 检查与 Playwright 自动化回归测试进 CI
+4. 备份目前不含图片库/回收站/头像，建议提供“完整公众号备份”
+5. 图片库全量列表、无虚拟滚动，图片量大时建议分页/虚拟列表
+6. 编辑器每次输入同步渲染预览，长文性能可通过 debounce/CSS 缓存/Web Worker 进一步优化
+7. 低风险安全项：静态 `/uploads`、`/avatars` 为公开访问（随机文件名）、数据文件权限 0644/0755、登录页返回管理员用户名等，详见 `docs/security.md` 第 9 节
+
+## 9. 接手注意事项
+
+- 先阅读 `AGENTS.md` 与 `docs/README.md`；改动前确认架构约束与安全底线
+- 当前仓库 `main` 只包含当前版本代码，不保留旧项目 Git 历史；不要从旧 `Super.Weditor.Web` 仓库覆盖文件
+- `.gitignore` 已忽略 `web/node_modules`、`web/dist`、`server/bin`、`data/`、`server/internal/webapp/dist/*`（仅保留 `.gitkeep`）
+- GitHub 推送凭据由本机 Git 凭据管理器保存；当前会话未配置 `GITHUB_TOKEN`/`GH_TOKEN`
+- 首次访问 `http://127.0.0.1:8199` 需重新设置管理员密码（`data/` 为空时）
+- 提交信息遵循 `feat:` / `fix:` / `docs:` / `perf:` / `refactor:` / `build:` / `chore:`

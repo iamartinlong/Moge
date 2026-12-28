@@ -55,7 +55,7 @@ make build
 
 ## 文档
 
-- 架构、数据模型、API、MCP、前端、编辑器、安全、开发与审计文档见 [docs/README.md](docs/README.md)
+- 架构、数据模型、API、MCP、前端、编辑器、安全、开发、审计与交接文档见 [docs/README.md](docs/README.md)
 - 面向贡献者与 AI 编码代理的项目规范见 [AGENTS.md](AGENTS.md)
 
 ## 数据与安全
