@@ -15,7 +15,7 @@
 | 配置项 | 说明 |
 | --- | --- |
 | 令牌名称 | 1-50 字，例如「Claude Code」「Cursor」 |
-| 权限范围 | `article:write`（创建文章）、`article:read`（读取公众号/文章/样式方案）、`image:read`（查询图片库/分组）、`image:write`（上传图片）；至少选一个。需要配图可点击「文章 + 配图（全选）」 |
+| 权限范围 | `article:write`（创建文章）、`article:read`（读取公众号/文章/样式方案）、`image:read`（查询图片库/分组）、`image:write`（上传图片与创建图片分组）；至少选一个。需要配图可点击「文章 + 配图（全选）」 |
 | 可操作的公众号 | 勾选 **全部公众号**（包括以后新建的），或勾选一个/多个具体公众号；不选时默认仅授权默认公众号 |
 | 有效期 | 30 天、90 天、1 年或永不过期 |
 
@@ -67,6 +67,7 @@
 | `list_presets` | `article:read` | 列出全局可用的样式方案 |
 | `list_images` | `image:read` | 按关键词、分组分页查询图片库，返回 URL 与可直接插入 Markdown 的图片语法 |
 | `list_image_groups` | `image:read` | 列出图片分组及图片数量 |
+| `create_image_group` | `image:write` | 创建图片分组（1-24 字，不可重名）；拥有图片上传权限即可调用 |
 | `upload_image` | `image:write` | 上传图片（PNG/JPG/GIF/WEBP，≤10MB，base64）到图片库 |
 
 ### 公众号选择规则
@@ -97,7 +98,7 @@
 推荐流程：
 
 1. 调用 `list_accounts` 确认目标公众号
-2. 调用 `list_image_groups` / `list_images` 查找已有素材与分组
+2. 调用 `list_image_groups` / `list_images` 查找已有素材与分组；需要新分组时用 `create_image_group` 创建
 3. 调用 `upload_image` 上传新图（`image_base64` 必填，支持纯 base64 或 `data:image/png;base64,...`；可选 `display_name`、`group_id`、`keywords`）
 4. 从返回结果中取 `markdown` 字段（例如 `![春日封面](/uploads/<公众号ID>/xxx.png)`），放进 `create_article` 的 `body`
 5. 在排版工作台预览并复制到公众号，本机图片会自动内嵌

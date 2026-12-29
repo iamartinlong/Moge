@@ -107,6 +107,7 @@ make build
 | `list_presets` | `article:read` | 列出全局可用样式方案 |
 | `list_images` | `image:read` | 按关键词/分组分页查询图片库，返回 URL 与可直接插入 Markdown 的图片语法 |
 | `list_image_groups` | `image:read` | 列出图片分组及图片数量 |
+| `create_image_group` | `image:write` | 创建图片分组（拥有图片上传权限即可调用） |
 | `upload_image` | `image:write` | 上传图片（PNG/JPG/GIF/WEBP，≤10MB，base64）并返回 URL 与 Markdown |
 
 创建成功的文章会立即出现在对应公众号的「文章库」中。AI 可先调用 `upload_image`（或 `list_images` 选择已有图片）取得 `markdown`，再插入 `create_article` 的 `body` 完成配图。

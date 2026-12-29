@@ -31,7 +31,7 @@ Web 端「MCP 接入」页面按 **访问令牌 / MCP 接入 / Skills** 三个�
 | `article:write` | 创建文章（`create_article`） |
 | `article:read` | 查询公众号/文章/样式方案（`list_accounts`、`list_articles`、`get_article`、`list_presets`） |
 | `image:read` | 查询图片库与分组（`list_images`、`list_image_groups`） |
-| `image:write` | 上传图片到图片库（`upload_image`） |
+| `image:write` | 上传图片与创建图片分组（`upload_image`、`create_image_group`）；拥有上传权限即默认拥有创建分组权限 |
 
 省略 scope 时默认 `["article:write"]`（保持最小权限与向后兼容）。需要让 AI 在创建文章时配图，请为令牌勾选 `article:read`、`article:write`、`image:read`、`image:write`；升级前创建的旧令牌需要重新创建才能获得图片权限。
 
@@ -185,10 +185,21 @@ Web 端「MCP 接入」页面按 **访问令牌 / MCP 接入 / Skills** 三个�
 
 限制：PNG / JPG / GIF / WEBP（按文件内容检测，拒绝 SVG 等非图片），解码后 ≤10MB，单次上传一张。输出与 `list_images` 的 item 相同（含 `url` 与 `markdown`）。
 
+### 4.9 `create_image_group`（`image:write`）
+
+在指定公众号的图片库中创建图片分组。无需额外 scope：令牌拥有图片上传权限 `image:write` 即可调用。
+
+| 参数 | 必填 | 说明 |
+| --- | --- | --- |
+| `account_id` | 否 | 目标公众号 ID |
+| `name` | 是 | 分组名称，1-24 个字符，同一公众号内不可重名 |
+
+输出：`{id,name,count,created_at}`（新建分组 `count` 为 0）。
+
 推荐配图工作流：
 
 1. `list_accounts` 确认 `account_id`
-2. `list_image_groups` / `list_images` 查找已有图片与分组
+2. `list_image_groups` / `list_images` 查找已有图片与分组；需要新分类时用 `create_image_group` 创建
 3. `upload_image` 上传新图片，获取 `markdown`
 4. 把 `markdown` 插入 `create_article` 的 `body`
 5. 在排版工作台预览并复制到公众号（本机图片会自动内嵌）

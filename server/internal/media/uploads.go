@@ -179,6 +179,18 @@ func List(st *store.Store, accountID, query, groupID string) ([]Item, error) {
 	return out, nil
 }
 
+func CreateGroup(st *store.Store, name string) (Group, error) {
+	g, err := st.CreateUploadGroup(name)
+	if err != nil {
+		return Group{}, err
+	}
+	return Group{
+		ID:        g.ID,
+		Name:      g.Name,
+		CreatedAt: g.CreatedAt,
+	}, nil
+}
+
 func ListGroups(st *store.Store) ([]Group, error) {
 	raw, err := st.ListUploadGroups()
 	if err != nil {

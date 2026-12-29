@@ -40,7 +40,7 @@ const SCOPE_LABELS: Record<string, string> = {
   'article:write': '创建文章',
   'article:read': '读取文章',
   'image:read': '查询图片',
-  'image:write': '上传图片',
+  'image:write': '上传图片/分组',
 }
 
 const SKILL_ID = 'moge-wechat-publisher'
@@ -391,6 +391,11 @@ export function McpAccessPage() {
                     desc: '列出图片分组（ID、名称、图片数量），用于 list_images 或 upload_image 的 group_id。',
                   },
                   {
+                    name: 'create_image_group',
+                    scope: 'image:write',
+                    desc: '创建图片分组（名称 1-24 字），令牌具有图片上传权限即可调用，用于上传配图时归类。',
+                  },
+                  {
                     name: 'upload_image',
                     scope: 'image:write',
                     desc: '上传图片（PNG/JPG/GIF/WEBP，≤10MB，base64）到图片库，返回 URL 与 Markdown 图片语法。',
@@ -526,7 +531,7 @@ export function McpAccessPage() {
                 { scope: 'article:write', label: '创建文章' },
                 { scope: 'article:read', label: '读取文章' },
                 { scope: 'image:read', label: '查询图片' },
-                { scope: 'image:write', label: '上传图片' },
+                { scope: 'image:write', label: '上传图片 / 创建分组' },
               ].map((item) => (
                 <label key={item.scope} className="flex cursor-pointer items-center gap-2 text-sm">
                   <Checkbox

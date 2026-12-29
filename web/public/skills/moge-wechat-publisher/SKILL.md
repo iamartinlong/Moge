@@ -24,6 +24,7 @@ description: 在墨格 MOGE 中创建适合微信公众号排版的文章，支�
 | `list_articles` | `article:read` | 按关键词/状态分页查询已有文章 |
 | `get_article` | `article:read` | 读取文章完整元信息与 Markdown 正文 |
 | `list_image_groups` | `image:read` | 列出图片分组与数量，获取 `group_id` |
+| `create_image_group` | `image:write` | 创建图片分组（1-24 字，不可重名）；拥有图片上传权限即可调用 |
 | `list_images` | `image:read` | 按名称/文件名/关键字/分组查询图片，返回 `url` 和 `markdown` |
 | `upload_image` | `image:write` | 上传一张 base64 图片到图片库，返回 `url` 和 `markdown` |
 | `create_article` | `article:write` | 创建文章（默认草稿），返回文章 ID 与排版链接 |
@@ -42,6 +43,7 @@ description: 在墨格 MOGE 中创建适合微信公众号排版的文章，支�
 3. **查找或准备配图**
    - 先调用 `list_image_groups` 和 `list_images` 查看已有素材。
    - 用户要求使用已有图片时，直接使用返回的 `markdown` 字段。
+   - 如果没有合适的分组且用户需要归类，可调用 `create_image_group`（`name` 1-24 字，不可与本公众号已有分组重名）；令牌拥有 `image:write` 即可创建，无需额外权限。
    - 需要上传新图片时调用 `upload_image`：
      - `image_base64`：图片的 base64 编码，支持纯 base64 或 `data:image/png;base64,...` 形式。
      - 支持 PNG / JPG / GIF / WEBP，单张不超过 10MB，单次上传一张。
@@ -79,7 +81,7 @@ description: 在墨格 MOGE 中创建适合微信公众号排版的文章，支�
 - `account_id` 省略时按令牌规则使用默认公众号；不要访问令牌 `list_accounts` 未返回的公众号。
 - `list_images` 的 `query` 支持空格分隔多个关键词（需同时匹配显示名/文件名/关键字）；`group_id` 传 `ungrouped` 查询未分组。
 - `upload_image` 参数或权限错误会作为工具错误返回；根据错误信息修正后重试，不要反复盲目重试同一请求。
-- 常见拒绝原因：非图片、SVG、超过 10MB、非法 base64、分组不存在、缺少 `image:write`、公众号越权。
+- 常见拒绝原因：非图片、SVG、超过 10MB、非法 base64、分组不存在/重名/名称超长、缺少 `image:write`、公众号越权。
 - 缺少权限时，提示用户到「MCP 接入 → 访问令牌」重新创建包含所需权限的令牌。
 - 本版本没有删除或更新文章/图片的 MCP 工具；不要假设可以覆盖已有文章，需要修改时请用户在排版工作台操作。
 

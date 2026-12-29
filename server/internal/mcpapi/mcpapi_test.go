@@ -87,7 +87,7 @@ func TestMCPCreateArticle(t *testing.T) {
 	for _, tool := range tools.Tools {
 		names[tool.Name] = true
 	}
-	for _, want := range []string{"create_article", "list_articles", "get_article", "list_presets", "list_accounts", "list_images", "list_image_groups", "upload_image"} {
+	for _, want := range []string{"create_article", "list_articles", "get_article", "list_presets", "list_accounts", "list_images", "list_image_groups", "upload_image", "create_image_group"} {
 		if !names[want] {
 			t.Errorf("tools/list 应包含 %s: %+v", want, names)
 		}
@@ -428,5 +428,83 @@ func TestMCPImageTools(t *testing.T) {
 	})
 	if err != nil || !crossUpload.IsError {
 		t.Errorf("跨公众号上传应返回 isError: err=%v res=%+v", err, crossUpload)
+	}
+}
+
+func TestMCPCreateImageGroup(t *testing.T) {
+	srv, _, as, accSvc := setupMCP(t)
+	// 只有图片上传权限的令牌即可创建分组，无需额外 scope
+	writeToken, _, err := as.CreateAccessToken("image-writer", []string{auth.ScopeImageWrite}, nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	session := connectMCP(t, srv, writeToken)
+
+	res, err := session.CallTool(context.Background(), &mcp.CallToolParams{
+		Name:      "create_image_group",
+		Arguments: map[string]any{"account_id": "default", "name": "MCP 新分组"},
+	})
+	if err != nil || res.IsError {
+		t.Fatalf("create_image_group 应成功: err=%v res=%+v", err, res)
+	}
+	group := decodeStructured[imageGroupSummary](t, res)
+	if group.ID == "" || group.Name != "MCP 新分组" || group.Count != 0 {
+		t.Errorf("创建分组结果不对: %+v", group)
+	}
+
+	// 拥有 image:write 时也可以直接上传到新建分组
+	uploadRes, err := session.CallTool(context.Background(), &mcp.CallToolParams{
+		Name: "upload_image",
+		Arguments: map[string]any{
+			"account_id": "default", "image_base64": mcpTinyPNGBase64,
+			"display_name": "分组测试图", "group_id": group.ID,
+		},
+	})
+	if err != nil || uploadRes.IsError {
+		t.Fatalf("上传到新分组应成功: err=%v res=%+v", err, uploadRes)
+	}
+	if uploaded := decodeStructured[imageItem](t, uploadRes); uploaded.GroupName != "MCP 新分组" {
+		t.Errorf("上传结果应包含分组名: %+v", uploaded)
+	}
+
+	dup, err := session.CallTool(context.Background(), &mcp.CallToolParams{
+		Name: "create_image_group", Arguments: map[string]any{"account_id": "default", "name": "MCP 新分组"},
+	})
+	if err != nil || !dup.IsError {
+		t.Errorf("重名分组应返回错误: err=%v res=%+v", err, dup)
+	}
+	bad, err := session.CallTool(context.Background(), &mcp.CallToolParams{
+		Name: "create_image_group", Arguments: map[string]any{"account_id": "default", "name": strings.Repeat("长", 25)},
+	})
+	if err != nil || !bad.IsError {
+		t.Errorf("超长分组名应返回错误: err=%v res=%+v", err, bad)
+	}
+
+	readToken, _, err := as.CreateAccessToken("image-reader", []string{auth.ScopeImageRead}, nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	session2 := connectMCP(t, srv, readToken)
+	denied, err := session2.CallTool(context.Background(), &mcp.CallToolParams{
+		Name: "create_image_group", Arguments: map[string]any{"name": "无权限分组"},
+	})
+	if err != nil || !denied.IsError {
+		t.Errorf("只有 image:read 不能创建分组: err=%v res=%+v", err, denied)
+	}
+
+	other, err := accSvc.CreateAccount(account.AccountInput{Name: "其他账号"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	otherToken, _, err := as.CreateAccessToken("other-writer", []string{auth.ScopeImageWrite}, []string{other.ID}, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	session3 := connectMCP(t, srv, otherToken)
+	cross, err := session3.CallTool(context.Background(), &mcp.CallToolParams{
+		Name: "create_image_group", Arguments: map[string]any{"account_id": "default", "name": "越权分组"},
+	})
+	if err != nil || !cross.IsError {
+		t.Errorf("跨公众号创建分组应返回错误: err=%v res=%+v", err, cross)
 	}
 }

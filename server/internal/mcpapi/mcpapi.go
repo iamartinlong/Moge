@@ -156,6 +156,11 @@ type uploadImageInput struct {
 	Keywords    string `json:"keywords,omitempty" jsonschema:"可选，图片关键字，最多 200 字"`
 }
 
+type createImageGroupInput struct {
+	AccountID string `json:"account_id,omitempty" jsonschema:"目标公众号 ID；留空使用默认公众号"`
+	Name      string `json:"name" jsonschema:"必填，图片分组名称，1-24 个字符，同公众号内不可重名"`
+}
+
 func boolPtr(v bool) *bool { return &v }
 
 func tokenFromContext(ctx context.Context) (auth.Token, bool) {
@@ -546,6 +551,36 @@ func New(accounts *account.Service, authSvc *auth.Service, version string) http.
 		}
 		return &mcp.CallToolResult{
 			Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("共 %d 个可操作公众号。", len(out.Items))}},
+		}, out, nil
+	})
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "create_image_group",
+		Title:       "创建图片分组",
+		Description: "在指定公众号的图片库中创建图片分组，返回分组 ID 与名称。令牌具有图片上传权限（image:write）即可创建分组，无需额外权限。",
+		Annotations: &mcp.ToolAnnotations{
+			Title:           "创建图片分组",
+			ReadOnlyHint:    false,
+			DestructiveHint: boolPtr(false),
+			IdempotentHint:  false,
+			OpenWorldHint:   boolPtr(false),
+		},
+	}, func(ctx context.Context, req *mcp.CallToolRequest, in createImageGroupInput) (*mcp.CallToolResult, imageGroupSummary, error) {
+		var out imageGroupSummary
+		if err := requireScope(ctx, auth.ScopeImageWrite); err != nil {
+			return nil, out, err
+		}
+		st, acc, err := resolveStore(accounts, ctx, in.AccountID)
+		if err != nil {
+			return nil, out, err
+		}
+		group, err := media.CreateGroup(st, in.Name)
+		if err != nil {
+			return nil, out, err
+		}
+		out = imageGroupSummary{ID: group.ID, Name: group.Name, Count: 0, CreatedAt: group.CreatedAt}
+		return &mcp.CallToolResult{
+			Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("已在公众号「%s」创建图片分组「%s」（ID: %s）。", acc.Name, group.Name, group.ID)}},
 		}, out, nil
 	})
 
