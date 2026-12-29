@@ -194,6 +194,10 @@ export function solveForWeChat(root: HTMLElement, primaryColor: string) {
     }
 
     root.innerHTML = toWeChatHtml(root.innerHTML, primaryColor)
+        // 列表渲染器会输出字面量 "1. " 前缀；公众号新版的 Markdown 检测会把行首
+        // 数字加句点识别成 Markdown 有序列表，这里把句点后的空格换成 span 右边距，
+        // 视觉保持不变，但纯文本中不再出现 "1. " 语法。
+        .replace(/<li([^>]*)>(\d+)\. /g, `<li$1><span style="margin-right:0.35em;">$2.</span>`)
 
     const spacer = document.createElement(`p`)
     spacer.style.fontSize = `0`

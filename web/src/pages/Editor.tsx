@@ -136,6 +136,54 @@ function isWebKitBrowser() {
 }
 
 /**
+ * 生成剪贴板纯文本。
+ * 不使用 innerText，避免浏览器为 ol/li 自动补上 "1. " 列表标记——微信编辑器会把它
+ * 误判为 Markdown 语法并弹出「检测到Markdown语法 / 转换格式」。同时清理文本中
+ * 可能残留的标题、列表、引用等 Markdown 行首符号。
+ */
+function buildPlainText(root: HTMLElement): string {
+  const blockTags = new Set([
+    'ADDRESS', 'ARTICLE', 'ASIDE', 'BLOCKQUOTE', 'DD', 'DIV', 'DL', 'DT',
+    'FIGCAPTION', 'FIGURE', 'FOOTER', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
+    'HEADER', 'HR', 'LI', 'MAIN', 'NAV', 'OL', 'P', 'PRE', 'SECTION',
+    'TABLE', 'TBODY', 'TD', 'TFOOT', 'TH', 'THEAD', 'TR', 'UL',
+  ])
+  let out = ''
+  const walk = (node: Node) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      out += (node.textContent || '').replace(/\s+/g, ' ')
+      return
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return
+    const el = node as HTMLElement
+    const tag = el.tagName
+    if (tag === 'STYLE' || tag === 'SCRIPT' || tag === 'NOSCRIPT' || tag === 'SVG' || tag === 'IMG') return
+    if (tag === 'BR') {
+      out += '\n'
+      return
+    }
+    const isBlock = blockTags.has(tag)
+    if (isBlock) out += '\n'
+    el.childNodes.forEach(walk)
+    if (isBlock) out += '\n'
+  }
+  walk(root)
+  return out
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n[ \t]+/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+    // 列表渲染器会生成字面量 "1. " / "• " 前缀，纯文本中转换成非 Markdown 写法
+    .replace(/^(\s*)(\d+)[.．)]\s*/gm, '$1$2、')
+    .replace(/^(\s*)[-*+•·]\s+/gm, '$1')
+    .replace(/^(\s*)#{1,6}\s+/gm, '$1')
+    .replace(/^(\s*)>\s?/gm, '$1')
+    .replace(/\*\*([^*\n]+)\*\*/g, '$1')
+    .replace(/`{3,}/g, '')
+    .replace(/\[([^\]\n]+)\]\([^)]*\)/g, '$1')
+}
+
+/**
  * 写入渲染后的富文本剪贴板。
  * - Chromium / Firefox：在 copy 事件中显式写入 text/html 与 text/plain，内容与
  *   solveForWeChat 结果完全一致，不会带入编辑器页面的背景色、字体等计算样式。
@@ -436,7 +484,7 @@ ${content}
       holder.innerHTML = latest.output
       await inlineLocalImages(holder)
       const html = solveForWeChat(holder, latest.primaryColor)
-      const plain = (holder.innerText || holder.textContent || '').trim()
+      const plain = buildPlainText(holder)
       const copied = await writeRichClipboard(holder, html, plain)
       if (!copied) {
         toast.error('复制失败：浏览器阻止了剪贴板写入，请点击页面后重试')
