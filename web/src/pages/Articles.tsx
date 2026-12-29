@@ -3,10 +3,14 @@ import { useNavigate } from 'react-router-dom'
 import {
   ChevronLeft,
   ChevronRight,
+  FilePenLine,
   FileText,
   Loader2,
   Plus,
   Search,
+  Send,
+  Trash2,
+  Undo2,
   Upload,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -229,23 +233,40 @@ export function ArticlesPage() {
                     <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{formatTime(item.updated_at)}</td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-1">
-                        <Button variant="ghost" size="sm" onClick={() => navigate(`/design/${item.id}`)}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="gap-1.5 px-2.5"
+                          onClick={() => navigate(`/design/${item.id}`)}
+                          title="打开排版工作台"
+                        >
+                          <FilePenLine />
                           排版
                         </Button>
                         <Button
                           variant="ghost"
                           size="sm"
+                          className="gap-1.5 px-2.5"
                           disabled={busyId === item.id}
                           onClick={() => void toggleStatus(item)}
                         >
+                          {busyId === item.id ? (
+                            <Loader2 className="animate-spin" />
+                          ) : item.status === 'published' ? (
+                            <Undo2 />
+                          ) : (
+                            <Send />
+                          )}
                           {item.status === 'published' ? '转草稿' : '发布'}
                         </Button>
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="text-destructive hover:text-destructive"
+                          className="gap-1.5 px-2.5 text-destructive hover:text-destructive"
                           onClick={() => setDeleteTarget(item)}
+                          title="移到回收站"
                         >
+                          <Trash2 />
                           删除
                         </Button>
                       </div>
