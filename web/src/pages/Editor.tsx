@@ -307,6 +307,10 @@ export function EditorPage() {
   const previewScrollRef = useRef<HTMLDivElement | null>(null)
   const previewRef = useRef<HTMLDivElement | null>(null)
   const draggingRef = useRef(false)
+  const syncingFromSourceRef = useRef(false)
+  const syncingFromPreviewRef = useRef(false)
+  const sourceSyncTimerRef = useRef<number | null>(null)
+  const previewSyncTimerRef = useRef<number | null>(null)
 
   useEffect(() => {
     setRouteRewrite((newId) => {
@@ -354,10 +358,39 @@ export function EditorPage() {
   }
 
   const syncPreviewScroll = useCallback((ratio: number) => {
+    if (syncingFromPreviewRef.current) return
     const preview = previewScrollRef.current
     if (!preview) return
     const max = preview.scrollHeight - preview.clientHeight
+    syncingFromSourceRef.current = true
     preview.scrollTop = max > 0 ? max * Math.min(1, Math.max(0, ratio)) : 0
+    if (sourceSyncTimerRef.current) window.clearTimeout(sourceSyncTimerRef.current)
+    sourceSyncTimerRef.current = window.setTimeout(() => {
+      syncingFromSourceRef.current = false
+    }, 80)
+  }, [])
+
+  const syncSourceScroll = useCallback((preview: HTMLDivElement) => {
+    if (syncingFromSourceRef.current) return
+    const editor = cm.getEditor()
+    const scroller = editor?.getScrollerElement()
+    if (!scroller) return
+    const max = preview.scrollHeight - preview.clientHeight
+    const ratio = max > 0 ? preview.scrollTop / max : 0
+    const sourceMax = scroller.scrollHeight - scroller.clientHeight
+    syncingFromPreviewRef.current = true
+    scroller.scrollTop = sourceMax > 0 ? sourceMax * Math.min(1, Math.max(0, ratio)) : 0
+    if (previewSyncTimerRef.current) window.clearTimeout(previewSyncTimerRef.current)
+    previewSyncTimerRef.current = window.setTimeout(() => {
+      syncingFromPreviewRef.current = false
+    }, 80)
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (sourceSyncTimerRef.current) window.clearTimeout(sourceSyncTimerRef.current)
+      if (previewSyncTimerRef.current) window.clearTimeout(previewSyncTimerRef.current)
+    }
   }, [])
 
   // 预览 DOM 每次随 store.output 更新；主题/主色/字体/字号变化会更新 output 并触发重绘。
@@ -837,7 +870,11 @@ ${content}
 
             <div
               ref={previewScrollRef}
-              onScroll={(e) => setShowBackTop((e.target as HTMLDivElement).scrollTop > 240)}
+              onScroll={(e) => {
+                const preview = e.currentTarget as HTMLDivElement
+                setShowBackTop(preview.scrollTop > 240)
+                syncSourceScroll(preview)
+              }}
               className="preview-canvas relative min-h-0 flex-1 overflow-y-auto p-5"
             >
               {viewType === 'mobile' ? (
