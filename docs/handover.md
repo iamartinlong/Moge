@@ -28,7 +28,7 @@
 - **图片库**：第一格上传卡片、拖拽/多选上传、分组新建/重命名/删除、关键字与名称搜索（搜索图标原地宽度动画展开）、图片预览弹窗、名称内联编辑、编辑名称/关键字/分组、timeago 时间、三点悬浮/点击操作按钮、批量选择/移动/删除、顶部居中选中浮动条（从上到下淡入动画）
 - **样式方案**：全局共享，新建/编辑/删除，内置方案不可删除
 - **备份与导入**：下载/导入当前公众号备份（zip），导入前自动安全快照；全局样式方案/设置默认不覆盖，勾选恢复配置时才替换；导出不包含图片/回收站/令牌
-- **MCP 接入**：访问令牌（`mg_pat_...`，只存哈希）、多公众号授权（默认仅 `default`，显式 `*` 才全部）、过期时间、吊销；Streamable HTTP MCP 工具：`list_accounts`、`create_article`、`list_articles`、`get_article`、`list_presets`、`list_images`、`list_image_groups`、`upload_image`（base64，≤10MB，PNG/JPG/GIF/WEBP）、`create_image_group`（9 个工具，`image:read` / `image:write` 独立权限）；MCP 接入页面分「访问令牌 / MCP 接入 / Skills」标签，内置 `moge-wechat-publisher` Skill
+- **MCP 接入**：访问令牌（`mg_pat_...`，只存哈希）、多公众号授权（默认仅 `default`，显式 `*` 才全部）、过期时间、吊销；Streamable HTTP MCP 工具：`list_accounts`、`create_article`、`list_articles`、`get_article`、`list_presets`、`list_images`、`list_image_groups`、`upload_image`（base64，≤10MB，PNG/JPG/GIF/WEBP）、`create_image_group`（9 个工具，`image:read` / `image:write` 独立权限）；MCP 接入页面分「访问令牌 / MCP 接入 / Skills / 编辑器组件」标签，内置 `moge-wechat-publisher` Skill，并提供编辑器组件 `llms.txt` 查看、复制与下载（左侧菜单亦有「编辑器组件」入口）
 - **其他**：概览 Dashboard、浅色/深色主题、shadcn/Radix UI 组件（下拉统一 Radix Select）
 
 ## 3. 安全与审计整改摘要

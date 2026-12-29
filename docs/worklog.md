@@ -26,6 +26,11 @@
   - 预览区滚动时反向同步源码区，并增加防抖/防回环保护
 - **文章库操作栏**
   - 「排版」「发布 / 转草稿」「删除」按钮补充图标与加载状态，并增加悬停提示
+- **编辑器组件 llms.txt**
+  - 新增 `web/public/llms.txt`（静态地址 `/llms.txt`），汇总 49 个编辑器组件的 Key、语法与完整示例，以及 Agent 排版规范
+  - MCP 接入页面新增「编辑器组件」标签，支持在线预览、复制、下载与打开原始文件
+  - 左侧菜单「数据与集成」新增「编辑器组件」入口（`/editor-components`）
+  - 内置 Skill `moge-wechat-publisher` 引导 Agent 读取 `/llms.txt` 后使用自定义组件排版
 - **文档**
   - 更新 `README.md`、`AGENTS.md`、`docs/`、`site-docs/` 中的组件数量、Mermaid 说明、样式联动与发布说明
   - 构建验证通过：`go test ./...`、`go vet ./...`、`pnpm -C web typecheck`、`pnpm -C web build`、`pnpm -C site-docs docs:build`
@@ -35,7 +40,6 @@
 ### 功能待办
 
 - [ ] 文章库：标题增加复制图标
-- [ ] 增加编辑器组件 `llms.txt`，方便 Agent 使用自定义组件实现文章排版；在 MCP 接入菜单中提供查看入口
 
 ### 高优先级
 

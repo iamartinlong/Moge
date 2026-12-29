@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
+  BookOpenText,
   Check,
   Copy,
   Download,
@@ -26,6 +27,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
+import { EditorComponentsDoc } from '@/components/editor/EditorComponentsDoc'
 import {
   apiCreateMcpToken,
   apiDeleteMcpToken,
@@ -214,6 +216,9 @@ export function McpAccessPage() {
           </TabsTrigger>
           <TabsTrigger value="skills">
             <Sparkles className="mr-1.5 size-4" /> Skills
+          </TabsTrigger>
+          <TabsTrigger value="components">
+            <BookOpenText className="mr-1.5 size-4" /> 编辑器组件
           </TabsTrigger>
         </TabsList>
 
@@ -496,6 +501,10 @@ export function McpAccessPage() {
               </CardContent>
             </Card>
           </div>
+        </TabsContent>
+
+        <TabsContent value="components" className="space-y-4">
+          <EditorComponentsDoc />
         </TabsContent>
       </Tabs>
 

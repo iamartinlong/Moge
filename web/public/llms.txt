@@ -1,0 +1,861 @@
+# 墨格 MOGE 编辑器组件 llms.txt
+
+> 本文件描述墨格 MOGE 排版工作台支持的 Markdown 与自定义组件语法，供 AI Agent 在通过 MCP 创建文章（create_article）时直接编写可正确排版的正文。
+
+## 使用方式
+
+- 普通正文使用标准 Markdown：标题、段落、列表、引用、表格、图片、链接、代码块、数学公式等。
+- 自定义排版组件使用 Markdown 围栏代码块书写，语法为：
+
+````markdown
+```组件Key
+组件参数 / 正文内容
+```
+````
+
+- `组件Key` 必须与下文列出的 Key 完全一致（区分大小写）；组件内部参数一般按「一行一个字段」书写，具体顺序请参考各组件示例。
+- 组件样式由文章当前的主题风格、主题主色、字体、字号和样式方案统一控制，正文中不要硬编码颜色或字体；如需指定样式方案，先用 MCP 工具 `list_presets` 获取真实 `preset_id`。
+- 组件块之间建议留空行；不要把组件语法放进行内代码或转义字符中。
+- 不支持在组件内再嵌套自定义组件；图片请使用 Markdown 图片语法，上传后使用 `upload_image` 返回的 `markdown` 字段。
+
+## 通用规范
+
+- 文章标题使用 `#`，章节使用 `##` / `###`；标题层级清晰，正文段落尽量简短。
+- 图片独占一行：`![图片说明](/uploads/<account_id>/<file>)`，不要在 URL 外再包代码块。
+- 需要图表时优先使用 Mermaid 组件（见下方 17 种图表示例），并保留完整的 Mermaid 代码块。
+- 卡片、边框、时间轴、自定义标题等组件的文本字段支持常规 Markdown（如加粗、链接、行内代码），但不要写 `<script>`、`<iframe>`、表单等不安全 HTML。
+- 创建文章后默认保存为草稿，请在回复中给出文章 ID、标题和排版链接 `/design/<文章ID>`。
+
+## 组件目录
+
+### 排版组件 / 标题（Headings）
+
+#### 推荐标题-HR01（Key: `HeadingR01`）
+
+- 分类：推荐
+
+示例：
+
+````markdown
+```HeadingR01 
+标题-H03
+子标题
+```
+````
+
+#### 推荐标题-HR02（Key: `HeadingR02`）
+
+- 分类：推荐
+
+示例：
+
+````markdown
+```HeadingR02 
+标题-H03
+```
+````
+
+#### 标题-H1（Key: `h1`）
+
+- 分类：标准
+
+示例：
+
+````markdown
+# 这是一级标题
+````
+
+#### 标题-H2（Key: `h2`）
+
+- 分类：标准
+
+示例：
+
+````markdown
+## 这是二级标题
+````
+
+#### 标题-H3（Key: `h3`）
+
+- 分类：标准
+
+示例：
+
+````markdown
+### 这是三级标题
+````
+
+#### 标题-H4（Key: `h4`）
+
+- 分类：标准
+
+示例：
+
+````markdown
+#### 这是四级标题
+````
+
+#### 标题-H5（Key: `h5`）
+
+- 分类：标准
+
+示例：
+
+````markdown
+##### 这是五级标题
+````
+
+#### 标题-H6（Key: `h6`）
+
+- 分类：标准
+
+示例：
+
+````markdown
+###### 这是六级标题
+````
+
+#### 自定义标题-H01（Key: `Heading01`）
+
+- 分类：更多
+
+示例：
+
+````markdown
+```Heading01 
+#第一行为标题-H03
+这里开始为正文
+```
+````
+
+#### 自定义标题-H02（Key: `Heading02`）
+
+- 分类：更多
+
+示例：
+
+````markdown
+```Heading02 
+往期精彩推荐
+```
+````
+
+#### 自定义标题-H03（Key: `Heading03`）
+
+- 分类：更多
+
+示例：
+
+````markdown
+```Heading03 
+为什么强烈推荐？
+```
+````
+
+#### 自定义标题-H04（Key: `Heading04`）
+
+- 分类：更多
+
+示例：
+
+````markdown
+```Heading04 
+为什么强烈推荐？
+```
+````
+
+#### 自定义标题-H05（Key: `Heading05`）
+
+- 分类：更多
+
+示例：
+
+````markdown
+```Heading05 
+结语
+```
+````
+
+#### 自定义标题-H06（Key: `Heading06`）
+
+- 分类：更多
+
+示例：
+
+````markdown
+```Heading06 
+精选推荐
+```
+````
+
+#### 自定义标题-H07（Key: `Heading07`）
+
+- 分类：更多
+
+示例：
+
+````markdown
+```Heading07 
+为什么强烈推荐？
+```
+````
+
+#### 自定义标题-H08（Key: `Heading08`）
+
+- 分类：更多
+
+示例：
+
+````markdown
+```Heading08 
+为什么强烈推荐？
+```
+````
+
+#### 日历-H09（Key: `Heading09`）
+
+- 分类：更多
+
+示例：
+
+````markdown
+```Heading09 
+thusday
+18
+```
+````
+
+#### 自定义标题-H10（Key: `Heading10`）
+
+- 分类：更多
+
+示例：
+
+````markdown
+```Heading10 
+标题-H03
+子标题
+```
+````
+
+### 装饰组件（Decorates）
+
+#### 滚动条-100（Key: `scroll`）
+
+- 分类：滚动
+
+示例：
+
+````markdown
+```scroll 
+墨格是一款专为微信公众号文章打造的高效排版工具。无论您是新媒体运营者、内容创作者还是偶尔需要美化文章的个人用户，墨格都能为您提供丰富的排版模板和便捷的设计功能，让您的文章脱颖而出。借助墨格，您可以轻松挑选符合文章风格的字体样式、颜色搭配以及图文布局，无需专业的设计技能就能制作出既专业又有吸引力的内容。此外，该工具还支持实时预览功能，确保您的每一次编辑都能立即看到效果，从而快速调整至最佳状态。无论是日常更新还是特别策划，墨格都是您理想的排版助手，让创作变得更加简单而充满乐趣。通过使用墨格，您的微信公众号文章将不再平凡，而是能够以独特的视觉效果吸引并留住更多的读者。
+```
+````
+
+#### 滚动条-200（Key: `scroll-200`）
+
+- 分类：滚动
+
+示例：
+
+````markdown
+```scroll-200 
+墨格是一款专为微信公众号文章打造的高效排版工具。无论您是新媒体运营者、内容创作者还是偶尔需要美化文章的个人用户，墨格都能为您提供丰富的排版模板和便捷的设计功能，让您的文章脱颖而出。借助墨格，您可以轻松挑选符合文章风格的字体样式、颜色搭配以及图文布局，无需专业的设计技能就能制作出既专业又有吸引力的内容。此外，该工具还支持实时预览功能，确保您的每一次编辑都能立即看到效果，从而快速调整至最佳状态。无论是日常更新还是特别策划，墨格都是您理想的排版助手，让创作变得更加简单而充满乐趣。通过使用墨格，您的微信公众号文章将不再平凡，而是能够以独特的视觉效果吸引并留住更多的读者。
+```
+````
+
+#### 边框-01（Key: `Border01`）
+
+- 分类：边框
+
+示例：
+
+````markdown
+```Border01 
+墨格是一款专为微信公众号文章打造的高效排版工具。无论您是新媒体运营者、内容创作者还是偶尔需要美化文章的个人用户，墨格都能为您提供丰富的排版模板和便捷的设计功能，让您的文章脱颖而出。借助墨格，您可以轻松挑选符合文章风格的字体样式、颜色搭配以及图文布局，无需专业的设计技能就能制作出既专业又有吸引力的内容。此外，该工具还支持实时预览功能，确保您的每一次编辑都能立即看到效果，从而快速调整至最佳状态。无论是日常更新还是特别策划，墨格都是您理想的排版助手，让创作变得更加简单而充满乐趣。通过使用墨格，您的微信公众号文章将不再平凡，而是能够以独特的视觉效果吸引并留住更多的读者。
+```
+````
+
+#### 卡片-01（Key: `Card01`）
+
+- 分类：卡片
+
+示例：
+
+````markdown
+```Card01 
+墨格
+墨格是一款专为微信公众号文章打造的高效排版工具。无论您是新媒体运营者、内容创作者还是偶尔需要美化文章的个人用户，墨格都能为您提供丰富的排版模板和便捷的设计功能，让您的文章脱颖而出。借助墨格，您可以轻松挑选符合文章风格的字体样式、颜色搭配以及图文布局，无需专业的设计技能就能制作出既专业又有吸引力的内容。此外，该工具还支持实时预览功能，确保您的每一次编辑都能立即看到效果，从而快速调整至最佳状态。无论是日常更新还是特别策划，墨格都是您理想的排版助手，让创作变得更加简单而充满乐趣。通过使用墨格，您的微信公众号文章将不再平凡，而是能够以独特的视觉效果吸引并留住更多的读者。
+```
+````
+
+#### 卡片-02（Key: `Card02`）
+
+- 分类：卡片
+
+示例：
+
+````markdown
+```Card02 
+壹
+墨格是一款专为微信公众号文章打造的高效排版工具。无论您是新媒体运营者、内容创作者还是偶尔需要美化文章的个人用户，墨格都能为您提供丰富的排版模板和便捷的设计功能，让您的文章脱颖而出。借助墨格，您可以轻松挑选符合文章风格的字体样式、颜色搭配以及图文布局，无需专业的设计技能就能制作出既专业又有吸引力的内容。此外，该工具还支持实时预览功能，确保您的每一次编辑都能立即看到效果，从而快速调整至最佳状态。无论是日常更新还是特别策划，墨格都是您理想的排版助手，让创作变得更加简单而充满乐趣。通过使用墨格，您的微信公众号文章将不再平凡，而是能够以独特的视觉效果吸引并留住更多的读者。
+```
+````
+
+#### 卡片-03（Key: `Card03`）
+
+- 分类：卡片
+
+示例：
+
+````markdown
+```Card03 
+墨格
+墨格是一款专为微信公众号文章打造的高效排版工具。无论您是新媒体运营者、内容创作者还是偶尔需要美化文章的个人用户，墨格都能为您提供丰富的排版模板和便捷的设计功能，让您的文章脱颖而出。
+```
+````
+
+#### 卡片-04（Key: `Card04`）
+
+- 分类：卡片
+
+示例：
+
+````markdown
+```Card04 
+标题
+子标题
+墨格是一款专为微信公众号文章打造的高效排版工具。
+```
+````
+
+#### 卡片-05（Key: `Card05`）
+
+- 分类：卡片
+
+示例：
+
+````markdown
+```Card05 
+标签
+标题
+墨格是一款专为微信公众号文章打造的高效排版工具。无论您者。
+```
+````
+
+#### 卡片-06（Key: `Card06`）
+
+- 分类：卡片
+
+示例：
+
+````markdown
+```Card06 
+标题
+墨格是一款专为微信公众号文章打造的高效排版工具。无论您者。
+```
+````
+
+#### 卡片-07（Key: `Card07`）
+
+- 分类：卡片
+
+示例：
+
+````markdown
+```Card07 
+人物卡片
+墨格是一款专为微信公众号文章打造的高效排版工具。无论您是新媒体运营者、内容创作者还是偶尔需要美化文章的个人用户，墨格都能为您提供丰富的排版模板和便捷的设计功能，让您的文章脱颖而出。借助墨格，您可以轻松挑选符合文章风格的字体样式、颜色搭配以及图文布局，无需专业的设计技能就能制作出既专业又有吸引力的内容。此外，该工具还支持实时预览功能，确保您的每一次编辑都能立即看到效果，从而快速调整至最佳状态。无论是日常更新还是特别策划，墨格都是您理想的排版助手，让创作变得更加简单而充满乐趣。。
+```
+````
+
+#### 卡片-08（Key: `Card08`）
+
+- 分类：卡片
+
+示例：
+
+````markdown
+```Card08 
+姓名
+职称职位
+墨格是一款专为微信公众号文章打造的高效排版工具。无论您是新媒体运营者、内容创作者还是偶尔需要美化文章的个人用户，墨格都能为您提供丰富的排版模板和便捷的设计功能，让您的文章脱颖而出。借助墨格，您可以轻松挑选符合文章风格的字体样式、颜色搭配以及图文布局。
+```
+````
+
+#### 卡片-09（Key: `Card09`）
+
+- 分类：卡片
+
+示例：
+
+````markdown
+```Card09 
+墨格是一款专为微信公众号文章打造的高效排版工具。无论您者。
+```
+````
+
+#### 卡片-10（Key: `Card10`）
+
+- 分类：卡片
+
+示例：
+
+````markdown
+```Card10 
+01
+姓名
+职称职位
+墨格是一款专为微信公众号文章打造的高效排版工具。无论您是新媒体运营者、内容创作者还是偶尔需要美化文章的个人用户，墨格都能为您提供丰富的排版模板和便捷的设计功能，让您的文章脱颖而出。借助墨格，您可以轻松挑选符合文章风格的字体样式、颜色搭配以及图文布局。
+```
+````
+
+#### 时间轴-01（Key: `Timeline01`）
+
+- 分类：时间轴
+
+示例：
+
+````markdown
+```Timeline01 
+墨格是一款专为微信公众号文章打造的高效排版工具。无论您者。
+```
+````
+
+### 图表组件（Charts / Mermaid）
+
+#### 横向流程图（Key: `Mermaid01`）
+
+- 图表类型：`flowchart LR`
+- 分类：Mermaid
+
+示例：
+
+````markdown
+```mermaid
+graph LR
+    A[GraphCommand] --> B[update]
+    A --> C[goto]
+    A --> D[send]
+
+    B --> B1[更新状态]
+    C --> C1[流程控制]
+    D --> D1[消息传递]
+```
+````
+
+#### 纵向流程图（Key: `Mermaid02`）
+
+- 图表类型：`flowchart TD`
+- 分类：Mermaid
+
+示例：
+
+````markdown
+```mermaid
+graph TD
+    A[开始] --> B[编写内容]
+    B --> C{是否满意}
+    C -->|是| D[发布]
+    C -->|否| B
+```
+````
+
+#### 饼图（Key: `Mermaid03`）
+
+- 图表类型：`pie`
+- 分类：Mermaid
+
+示例：
+
+````markdown
+```mermaid
+pie
+  title 为什么总是宅在家里？
+  "喜欢宅" : 45
+  "天气太热" : 70
+  "穷" : 500
+  "没人约" : 95
+```
+````
+
+#### 思维导图（Key: `Mermaid04`）
+
+- 图表类型：`mindmap`
+- 分类：Mermaid
+
+示例：
+
+````markdown
+```mermaid
+mindmap
+  root((墨格排版))
+    内容生产
+      选题策划
+      资料整理
+    视觉呈现
+      主题配色
+      图表组件
+    发布分发
+      公众号
+      多平台同步
+```
+````
+
+#### 象限图（Key: `Mermaid05`）
+
+- 图表类型：`quadrantChart`
+- 分类：Mermaid
+
+示例：
+
+````markdown
+```mermaid
+quadrantChart
+  title 内容优先级评估
+  x-axis 低成本 --> 高成本
+  y-axis 低价值 --> 高价值
+  quadrant-1 优先投入
+  quadrant-2 快速尝试
+  quadrant-3 暂缓处理
+  quadrant-4 谨慎评估
+  深度长文: [0.72, 0.86]
+  系列教程: [0.58, 0.78]
+  热点快评: [0.26, 0.62]
+  日常随笔: [0.32, 0.36]
+  视频脚本: [0.78, 0.44]
+```
+````
+
+#### 雷达图（Key: `Mermaid06`）
+
+- 图表类型：`radar`
+- 分类：Mermaid
+
+示例：
+
+````markdown
+```mermaid
+radar
+  title 团队能力评估
+  axis content["内容"], design["设计"], tech["技术"], ops["运营"], team["协作"]
+  curve now["当前"]{75, 68, 82, 60, 78}
+  curve goal["目标"]{90, 85, 88, 80, 92}
+  max 100
+  min 0
+```
+````
+
+#### 泳道图（Key: `Mermaid07`）
+
+- 图表类型：`swimlane`
+- 分类：Mermaid
+
+示例：
+
+````markdown
+```mermaid
+swimlane TB
+  subgraph User[用户]
+    submit[提交需求]
+    accept[验收结果]
+  end
+  subgraph Product[产品]
+    analyze[梳理方案]
+    confirm[确认范围]
+  end
+  subgraph Dev[研发]
+    build[开发实现]
+    release[测试上线]
+  end
+  submit --> analyze
+  analyze --> confirm
+  confirm --> build
+  build --> release
+  release --> accept
+```
+````
+
+#### 时间图（Key: `Mermaid08`）
+
+- 图表类型：`timeline`
+- 分类：Mermaid
+
+示例：
+
+````markdown
+```mermaid
+timeline
+  title 产品发布节奏
+  section 准备阶段
+    第 1 月 : 需求调研 : 原型设计
+    第 2 月 : 视觉定稿 : 开发排期
+  section 发布阶段
+    第 3 月 : 内测反馈 : 问题修复
+    第 4 月 : 正式上线 : 内容推广
+```
+````
+
+#### 用例图（Key: `Mermaid09`）
+
+- 图表类型：`usecase`
+- 分类：Mermaid
+
+示例：
+
+````markdown
+```mermaid
+usecase
+direction LR
+actor Writer("创作者")
+actor Reader("读者")
+systemBoundary "墨格编辑器"
+  Write("编辑文章")
+  Format("一键排版")
+  Preview("实时预览")
+  Publish("复制发布")
+end
+Writer --> Write
+Writer --> Format
+Write --> Preview
+Format --> Preview
+Preview --> Publish
+Reader --> Publish
+Write ..> : include Preview
+```
+````
+
+#### 韦恩图（Key: `Mermaid10`）
+
+- 图表类型：`venn`
+- 分类：Mermaid
+
+示例：
+
+````markdown
+```mermaid
+venn
+  title 内容能力模型
+  set content["内容质量"]:30
+  set design["视觉设计"]:25
+  set tech["技术实现"]:20
+  union content,design["内容 + 设计"]:12
+  union content,tech["内容 + 技术"]:10
+  union design,tech["设计 + 技术"]:8
+  union content,design,tech["完整内容产品"]:5
+```
+````
+
+#### XY 图表（Key: `Mermaid11`）
+
+- 图表类型：`xychart-beta`
+- 分类：Mermaid
+
+示例：
+
+````markdown
+```mermaid
+xychart-beta
+  title "每周阅读量趋势"
+  x-axis ["第一周", "第二周", "第三周", "第四周", "第五周"]
+  y-axis "阅读量" 0 --> 1000
+  bar "阅读量" [420, 560, 510, 720, 860]
+  line "目标" [500, 600, 650, 750, 850]
+```
+````
+
+#### 实例关系图（Key: `Mermaid12`）
+
+- 图表类型：`erDiagram`
+- 分类：Mermaid
+
+示例：
+
+````markdown
+```mermaid
+erDiagram
+  AUTHOR ||--o{ ARTICLE : writes
+  ARTICLE ||--o{ BLOCK : contains
+  ARTICLE }o--|| CATEGORY : belongs_to
+  AUTHOR {
+    string id
+    string name
+    string email
+  }
+  ARTICLE {
+    string id
+    string title
+    string status
+  }
+  CATEGORY {
+    string id
+    string name
+  }
+```
+````
+
+#### 状态图（Key: `Mermaid13`）
+
+- 图表类型：`stateDiagram-v2`
+- 分类：Mermaid
+
+示例：
+
+````markdown
+```mermaid
+stateDiagram-v2
+  [*] --> Draft
+  state "草稿" as Draft
+  state "审核中" as Review
+  state "已发布" as Published
+  state "已归档" as Archived
+  Draft --> Review: 提交审核
+  Review --> Draft: 退回修改
+  Review --> Published: 审核通过
+  Published --> Archived: 归档
+  Archived --> [*]
+```
+````
+
+#### 类图（Key: `Mermaid14`）
+
+- 图表类型：`classDiagram`
+- 分类：Mermaid
+
+示例：
+
+````markdown
+```mermaid
+classDiagram
+  class Article {
+    +String id
+    +String title
+    +String status
+    +save()
+    +publish()
+  }
+  class Author {
+    +String name
+    +String email
+  }
+  class Category {
+    +String name
+  }
+  class StylePreset {
+    +String name
+    +apply()
+  }
+  Author "1" --> "*" Article : writes
+  Category "1" --> "*" Article : contains
+  Article "*" --> "1" StylePreset : uses
+```
+````
+
+#### 时序图（Key: `Mermaid15`）
+
+- 图表类型：`sequenceDiagram`
+- 分类：Mermaid
+
+示例：
+
+````markdown
+```mermaid
+sequenceDiagram
+  autonumber
+  actor User as 作者
+  participant Editor as 墨格编辑器
+  participant WeChat as 公众号后台
+  User->>Editor: 编写 Markdown
+  Editor-->>User: 实时预览
+  User->>Editor: 点击复制
+  Editor->>Editor: 渲染图表并处理样式
+  Editor-->>User: 写入剪贴板
+  User->>WeChat: 粘贴并发布
+```
+````
+
+#### 甘特图（Key: `Mermaid16`）
+
+- 图表类型：`gantt`
+- 分类：Mermaid
+
+示例：
+
+````markdown
+```mermaid
+gantt
+  title 内容项目排期
+  dateFormat YYYY-MM-DD
+  axisFormat %m/%d
+  section 策划
+    选题与大纲 :done, a1, 2026-01-01, 3d
+    资料收集 :active, a2, after a1, 4d
+  section 制作
+    初稿撰写 :a3, after a2, 5d
+    配图与排版 :a4, after a3, 3d
+  section 发布
+    审校发布 :a5, after a4, 2d
+```
+````
+
+#### 架构图（Key: `Mermaid17`）
+
+- 图表类型：`architecture`
+- 分类：Mermaid
+
+示例：
+
+````markdown
+```mermaid
+architecture
+  group client(cloud)[客户端]
+  group edge(server)[接入层]
+  group svc(server)[服务层]
+  group data(database)[数据层]
+  service web(server)[墨格 Web] in client
+  service gateway(internet)[API 网关] in edge
+  service markdown(server)[Markdown 服务] in svc
+  service media(server)[素材服务] in svc
+  service db(database)[文章数据库] in data
+  service storage(disk)[图片存储] in data
+  web:R --> L:gateway
+  gateway:B --> T:markdown
+  gateway:B --> T:media
+  markdown:B --> T:db
+  media:B --> T:storage
+```
+````
+
+## 示例：组合一篇文章
+
+````markdown
+# 文章标题
+
+引入段落，使用标准 Markdown 写作。
+
+```Heading01
+章节标题
+章节引入正文，可继续写多行。
+```
+
+```Card01
+要点标题
+要点内容 1
+要点内容 2
+```
+
+```Timeline01
+2026 年：完成第一版
+2027 年：发布正式版本
+```
+
+```mermaid
+graph LR
+  A[开始] --> B[完成]
+```
+````
+
+## 提示
+
+- 本文件可通过 MCP 接入页面中的「编辑器组件」标签在线查看、复制或下载。
+- 需要 MCP 操作说明时，请同时阅读内置 Skill：`/skills/moge-wechat-publisher/SKILL.md`。
