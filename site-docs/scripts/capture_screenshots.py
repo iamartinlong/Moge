@@ -322,7 +322,12 @@ console.log('让排版更简单', theme.primary)
 
         page.goto(f"{BASE}/mcp-access", wait_until="networkidle")
         page.wait_for_timeout(600)
+        page.get_by_role("tab", name="MCP 接入").click()
+        page.wait_for_timeout(400)
         page.screenshot(path=str(OUT_DIR / "mcp.jpg"), type="jpeg", quality=84)
+        page.get_by_role("tab", name="Skills").click()
+        page.wait_for_timeout(700)
+        page.screenshot(path=str(OUT_DIR / "mcp-skills.jpg"), type="jpeg", quality=84)
 
         page.goto(f"{BASE}/settings", wait_until="networkidle")
         page.wait_for_timeout(600)

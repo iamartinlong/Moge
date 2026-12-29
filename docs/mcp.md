@@ -8,6 +8,14 @@
 - MCP 客户端认证：独立访问令牌 `Authorization: Bearer mg_pat_...`
 - 两种凭据边界隔离，避免把登录态长期交给 AI 客户端
 
+Web 端「MCP 接入」页面按 **访问令牌 / MCP 接入 / Skills** 三个标签分栏：
+
+- **访问令牌**：创建、查看、吊销 MCP 独立令牌
+- **MCP 接入**：服务地址、客户端配置示例与可用工具清单
+- **Skills**：内置 Agent Skill（`moge-wechat-publisher`）的说明、复制/下载与 Skill 文件地址
+
+内置 Skill 源文件位于 `web/public/skills/moge-wechat-publisher/SKILL.md`，可通过 `/skills/moge-wechat-publisher/SKILL.md` 访问；它告诉 Agent 如何确认公众号、查询/上传图片并通过 `create_article` 创建带配图文章。
+
 ## 2. 访问令牌
 
 ### 2.1 生成与存储

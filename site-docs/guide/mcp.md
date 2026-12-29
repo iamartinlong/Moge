@@ -2,6 +2,8 @@
 
 墨格 MOGE 提供 MCP（Model Context Protocol）服务，让支持 Streamable HTTP 的 AI 客户端可以直接创建和查询文章，并支持查询、上传图片库素材用于文章配图。MCP 使用独立访问令牌鉴权，不使用浏览器登录状态。
 
+页面顶部按 **访问令牌 / MCP 接入 / Skills** 三个标签分栏，分别管理令牌、查看接入配置与获取 Agent 技能。
+
 ![MCP 接入](/screenshots/mcp.jpg)
 
 *MCP 接入页：服务地址、客户端配置示例与可用工具（图示为演示环境端口，默认地址为 `http://127.0.0.1:8199/mcp`）*
@@ -38,7 +40,23 @@
 
 将 `url` 和 `Authorization` 替换成你的实际服务地址与令牌，配置到支持 Streamable HTTP 的 MCP 客户端中即可。
 
-## 3. 可用的 MCP 工具
+## 3. Skills（Agent 技能）
+
+页面 **Skills** 标签提供内置技能 `moge-wechat-publisher`（墨格公众号文章创作）：
+
+- 告诉 Agent 如何确认目标公众号、查询样式方案与图片库
+- 指导 Agent 使用 `upload_image` 上传配图，并把返回的 Markdown 插入正文
+- 说明工具参数、权限、错误处理与安全边界（默认草稿、不泄露令牌等）
+- 支持 **复制 SKILL.md**、**下载 SKILL.md**，并展示可直接读取的 Skill 文件地址：
+  - `http://<你的服务地址>/skills/moge-wechat-publisher/SKILL.md`
+
+使用方式：将下载的 `SKILL.md` 放入 Agent 的 skills 目录（例如 Claude Code 的 `.claude/skills/moge-wechat-publisher/SKILL.md`），或添加到项目规则/自定义指令中。使用前确保 MCP 客户端已配置服务地址与令牌，且令牌包含 `article:read`、`article:write`、`image:read`、`image:write` 权限。
+
+![Skills 标签](/screenshots/mcp-skills.jpg)
+
+*Skills 标签：内置 moge-wechat-publisher 技能、复制/下载按钮与 SKILL.md 预览*
+
+## 4. 可用的 MCP 工具
 
 | 工具 | 所需权限 | 说明 |
 | --- | --- | --- |
@@ -86,7 +104,7 @@
 
 限制：PNG / JPG / GIF / WEBP，单张不超过 10MB，单次上传一张；上传的图片按当前公众号隔离。
 
-## 4. 令牌管理
+## 5. 令牌管理
 
 页面下方「访问令牌」列表显示：
 
@@ -98,7 +116,7 @@
 - 最近使用时间
 - **吊销** 按钮（确认后使用该令牌的客户端立即失效）
 
-## 5. 安全建议
+## 6. 安全建议
 
 - 访问令牌等同于账号敏感凭据，请只在可信设备上配置
 - 只为需要的公众号授权，避免不必要的全站权限

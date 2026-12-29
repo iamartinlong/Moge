@@ -2,9 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Check,
   Copy,
+  Download,
   KeyRound,
   Loader2,
+  Plug,
   Plus,
+  Sparkles,
   Trash2,
   TriangleAlert,
 } from 'lucide-react'
@@ -13,7 +16,7 @@ import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Checkbox } from '@/components/ui/primitives'
+import { Checkbox, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/primitives'
 import {
   Dialog,
   DialogContent,
@@ -40,6 +43,9 @@ const SCOPE_LABELS: Record<string, string> = {
   'image:write': '上传图片',
 }
 
+const SKILL_ID = 'moge-wechat-publisher'
+const SKILL_PATH = `/skills/${SKILL_ID}/SKILL.md`
+
 export function McpAccessPage() {
   const accounts = useAccountStore((s) => s.accounts)
   const activeAccountId = useAccountStore((s) => s.activeAccountId)
@@ -56,8 +62,30 @@ export function McpAccessPage() {
   const [creating, setCreating] = useState(false)
   const [createdToken, setCreatedToken] = useState<{ token: string; item: McpToken } | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<McpToken | null>(null)
+  const [skillContent, setSkillContent] = useState('')
+  const [skillLoading, setSkillLoading] = useState(true)
+  const [skillError, setSkillError] = useState('')
 
   const endpoint = `${window.location.origin}/mcp`
+  const skillFileUrl = `${window.location.origin}${SKILL_PATH}`
+
+  const loadSkill = useCallback(async () => {
+    setSkillLoading(true)
+    setSkillError('')
+    try {
+      const res = await fetch(SKILL_PATH, { credentials: 'same-origin' })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      setSkillContent(await res.text())
+    } catch (e) {
+      setSkillError(apiErrorText(e))
+    } finally {
+      setSkillLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void loadSkill()
+  }, [loadSkill])
 
   const openCreate = () => {
     setName('')
@@ -156,205 +184,315 @@ export function McpAccessPage() {
     }
   }
 
+  const downloadSkill = () => {
+    if (!skillContent) return
+    const blob = new Blob([skillContent], { type: 'text/markdown;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'SKILL.md'
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
   return (
     <div className="space-y-5">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">MCP 接入</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            为 AI 客户端创建独立访问令牌，可指定一个或多个公众号（或全部公众号），通过 MCP 协议直接管理对应公众号的文章与图片库。
-          </p>
-        </div>
-        <Button onClick={openCreate}>
-          <Plus /> 创建访问令牌
-        </Button>
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">MCP 接入</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          管理 MCP 访问令牌、客户端接入配置与 Agent Skills，让 AI 客户端安全地创建带配图的公众号文章。
+        </p>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">MCP 服务地址</CardTitle>
-            <CardDescription>使用 Streamable HTTP，兼容 MCP 2026-07-28 及旧版客户端的无状态接口</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 font-mono text-xs">
-              <span className="min-w-0 flex-1 truncate">{endpoint}</span>
-              <Button variant="ghost" size="icon-sm" onClick={() => void copy(endpoint)} title="复制地址">
-                <Copy />
+      <Tabs defaultValue="tokens">
+        <TabsList>
+          <TabsTrigger value="tokens">
+            <KeyRound className="mr-1.5 size-4" /> 访问令牌
+          </TabsTrigger>
+          <TabsTrigger value="mcp">
+            <Plug className="mr-1.5 size-4" /> MCP 接入
+          </TabsTrigger>
+          <TabsTrigger value="skills">
+            <Sparkles className="mr-1.5 size-4" /> Skills
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="tokens" className="space-y-4">
+          {error && (
+            <div className="flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
+              <span>{error}</span>
+              <Button variant="outline" size="sm" onClick={() => void load()}>
+                重试
               </Button>
             </div>
-            <div>
-              <div className="mb-2 flex items-center justify-between">
-                <span className="text-sm font-medium">客户端配置示例</span>
-                <Button variant="ghost" size="sm" onClick={() => void copy(configSnippet, '配置已复制')}>
-                  <Copy /> 复制配置
+          )}
+
+          <div className="overflow-hidden rounded-xl border bg-card">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
+              <div>
+                <div className="font-semibold">访问令牌</div>
+                <div className="mt-0.5 text-xs text-muted-foreground">
+                  令牌只在创建时显示一次完整内容；当前公众号：{activeAccount?.name || '未选择'}
+                </div>
+              </div>
+              <Button onClick={openCreate}>
+                <Plus /> 创建访问令牌
+              </Button>
+            </div>
+            {loading ? (
+              <div className="flex h-32 items-center justify-center text-muted-foreground">
+                <Loader2 className="size-5 animate-spin" />
+              </div>
+            ) : tokens.length === 0 ? (
+              <div className="flex flex-col items-center gap-3 py-12 text-sm text-muted-foreground">
+                <KeyRound className="size-8 opacity-40" />
+                还没有访问令牌
+                <Button size="sm" onClick={openCreate}>
+                  <Plus /> 创建访问令牌
                 </Button>
               </div>
-              <pre className="overflow-x-auto rounded-lg border bg-muted/40 p-3 font-mono text-xs leading-5">
-                {configSnippet}
-              </pre>
-            </div>
-            <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300">
-              <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-              <span>
-                访问令牌拥有创建文章、上传图片等权限，等同于账号敏感凭据。请只在可信设备上配置；通过公网访问时务必配合 HTTPS 反向代理。
-              </span>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">可用工具</CardTitle>
-            <CardDescription>当前开放给 MCP 客户端调用的能力</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            {[
-              {
-                name: 'list_accounts',
-                scope: 'article:read',
-                desc: '列出令牌可操作的公众号（ID、名称、简介），用于在工具中指定 account_id。',
-              },
-              {
-                name: 'create_article',
-                scope: 'article:write',
-                desc: '在指定公众号（account_id，缺省为默认公众号）创建文章（Markdown 正文），返回文章 ID、字数和排版链接。',
-              },
-              {
-                name: 'list_articles',
-                scope: 'article:read',
-                desc: '按关键词、状态分页查询指定公众号的文章列表，获取标题、作者、字数与更新时间。',
-              },
-              {
-                name: 'get_article',
-                scope: 'article:read',
-                desc: '按文章 ID 读取指定公众号文章的完整元信息与 Markdown 正文。',
-              },
-              {
-                name: 'list_presets',
-                scope: 'article:read',
-                desc: '列出可用样式方案，可在创建文章时指定 preset_id。',
-              },
-              {
-                name: 'list_images',
-                scope: 'image:read',
-                desc: '按名称/关键字搜索或按分组分页查询图片库，返回图片 URL 与可直接插入 Markdown 的图片语法。',
-              },
-              {
-                name: 'list_image_groups',
-                scope: 'image:read',
-                desc: '列出图片分组（ID、名称、图片数量），用于 list_images 或 upload_image 的 group_id。',
-              },
-              {
-                name: 'upload_image',
-                scope: 'image:write',
-                desc: '上传图片（PNG/JPG/GIF/WEBP，≤10MB，base64）到图片库，返回 URL 与 Markdown 图片语法。',
-              },
-            ].map((tool) => (
-              <div key={tool.name} className="rounded-lg border p-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-semibold">{tool.name}</span>
-                  <code className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">{tool.scope}</code>
-                </div>
-                <p className="mt-1.5 text-xs leading-5 text-muted-foreground">{tool.desc}</p>
-              </div>
-            ))}
-            <p className="text-xs leading-5 text-muted-foreground">
-              AI 创建的文章会出现在对应公众号的「文章库」中，默认保存为草稿，可随时进入排版工作台继续修改。
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {error && (
-        <div className="flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
-          <span>{error}</span>
-          <Button variant="outline" size="sm" onClick={() => void load()}>
-            重试
-          </Button>
-        </div>
-      )}
-
-      <div className="overflow-hidden rounded-xl border bg-card">
-        <div className="flex items-center justify-between border-b px-5 py-4">
-          <div>
-            <div className="font-semibold">访问令牌</div>
-            <div className="mt-0.5 text-xs text-muted-foreground">令牌只在创建时显示一次完整内容；当前公众号：{activeAccount?.name || '未选择'}</div>
-          </div>
-        </div>
-        {loading ? (
-          <div className="flex h-32 items-center justify-center text-muted-foreground">
-            <Loader2 className="size-5 animate-spin" />
-          </div>
-        ) : tokens.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 py-12 text-sm text-muted-foreground">
-            <KeyRound className="size-8 opacity-40" />
-            还没有访问令牌
-            <Button size="sm" onClick={openCreate}>
-              <Plus /> 创建访问令牌
-            </Button>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-muted/30 text-left text-xs text-muted-foreground">
-                <tr className="border-b">
-                  <th className="px-4 py-2.5 font-medium">名称</th>
-                  <th className="px-4 py-2.5 font-medium">公众号</th>
-                  <th className="px-4 py-2.5 font-medium">令牌前缀</th>
-                  <th className="px-4 py-2.5 font-medium">权限</th>
-                  <th className="px-4 py-2.5 font-medium">过期时间</th>
-                  <th className="px-4 py-2.5 font-medium">最近使用</th>
-                  <th className="px-4 py-2.5 text-right font-medium">操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                {tokens.map((tok) => {
-                  const expired = !!tok.expires_at && new Date(tok.expires_at).getTime() < Date.now()
-                  return (
-                    <tr key={tok.id} className="border-b last:border-0">
-                      <td className="px-4 py-3 font-medium">{tok.name}</td>
-                      <td className="px-4 py-3 text-muted-foreground">{accountLabel(tok)}</td>
-                      <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{tok.prefix}…</td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-wrap gap-1">
-                          {tok.scopes.map((scope) => (
-                            <Badge key={scope} variant="secondary">
-                              {SCOPE_LABELS[scope] || scope}
-                            </Badge>
-                          ))}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-muted-foreground">
-                        {tok.expires_at ? (
-                          <Badge variant={expired ? 'destructive' : 'outline'}>
-                            {expired ? '已过期' : formatDateTime(tok.expires_at)}
-                          </Badge>
-                        ) : (
-                          '永不过期'
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-muted-foreground">
-                        {tok.last_used_at ? formatDateTime(tok.last_used_at) : '从未使用'}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-destructive hover:text-destructive"
-                          onClick={() => setDeleteTarget(tok)}
-                        >
-                          <Trash2 /> 吊销
-                        </Button>
-                      </td>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="bg-muted/30 text-left text-xs text-muted-foreground">
+                    <tr className="border-b">
+                      <th className="px-4 py-2.5 font-medium">名称</th>
+                      <th className="px-4 py-2.5 font-medium">公众号</th>
+                      <th className="px-4 py-2.5 font-medium">令牌前缀</th>
+                      <th className="px-4 py-2.5 font-medium">权限</th>
+                      <th className="px-4 py-2.5 font-medium">过期时间</th>
+                      <th className="px-4 py-2.5 font-medium">最近使用</th>
+                      <th className="px-4 py-2.5 text-right font-medium">操作</th>
                     </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+                  </thead>
+                  <tbody>
+                    {tokens.map((tok) => {
+                      const expired = !!tok.expires_at && new Date(tok.expires_at).getTime() < Date.now()
+                      return (
+                        <tr key={tok.id} className="border-b last:border-0">
+                          <td className="px-4 py-3 font-medium">{tok.name}</td>
+                          <td className="px-4 py-3 text-muted-foreground">{accountLabel(tok)}</td>
+                          <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{tok.prefix}…</td>
+                          <td className="px-4 py-3">
+                            <div className="flex flex-wrap gap-1">
+                              {tok.scopes.map((scope) => (
+                                <Badge key={scope} variant="secondary">
+                                  {SCOPE_LABELS[scope] || scope}
+                                </Badge>
+                              ))}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 text-muted-foreground">
+                            {tok.expires_at ? (
+                              <Badge variant={expired ? 'destructive' : 'outline'}>
+                                {expired ? '已过期' : formatDateTime(tok.expires_at)}
+                              </Badge>
+                            ) : (
+                              '永不过期'
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-muted-foreground">
+                            {tok.last_used_at ? formatDateTime(tok.last_used_at) : '从未使用'}
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="text-destructive hover:text-destructive"
+                              onClick={() => setDeleteTarget(tok)}
+                            >
+                              <Trash2 /> 吊销
+                            </Button>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </TabsContent>
+
+        <TabsContent value="mcp" className="space-y-4">
+          <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">MCP 服务地址</CardTitle>
+                <CardDescription>使用 Streamable HTTP，兼容 MCP 2026-07-28 及旧版客户端的无状态接口</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 font-mono text-xs">
+                  <span className="min-w-0 flex-1 truncate">{endpoint}</span>
+                  <Button variant="ghost" size="icon-sm" onClick={() => void copy(endpoint)} title="复制地址">
+                    <Copy />
+                  </Button>
+                </div>
+                <div>
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="text-sm font-medium">客户端配置示例</span>
+                    <Button variant="ghost" size="sm" onClick={() => void copy(configSnippet, '配置已复制')}>
+                      <Copy /> 复制配置
+                    </Button>
+                  </div>
+                  <pre className="overflow-x-auto rounded-lg border bg-muted/40 p-3 font-mono text-xs leading-5">
+                    {configSnippet}
+                  </pre>
+                </div>
+                <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300">
+                  <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+                  <span>
+                    访问令牌拥有创建文章、上传图片等权限，等同于账号敏感凭据。请只在可信设备上配置；通过公网访问时务必配合 HTTPS 反向代理。
+                  </span>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">可用工具</CardTitle>
+                <CardDescription>当前开放给 MCP 客户端调用的能力</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                {[
+                  {
+                    name: 'list_accounts',
+                    scope: 'article:read',
+                    desc: '列出令牌可操作的公众号（ID、名称、简介），用于在工具中指定 account_id。',
+                  },
+                  {
+                    name: 'create_article',
+                    scope: 'article:write',
+                    desc: '在指定公众号（account_id，缺省为默认公众号）创建文章（Markdown 正文），返回文章 ID、字数和排版链接。',
+                  },
+                  {
+                    name: 'list_articles',
+                    scope: 'article:read',
+                    desc: '按关键词、状态分页查询指定公众号的文章列表，获取标题、作者、字数与更新时间。',
+                  },
+                  {
+                    name: 'get_article',
+                    scope: 'article:read',
+                    desc: '按文章 ID 读取指定公众号文章的完整元信息与 Markdown 正文。',
+                  },
+                  {
+                    name: 'list_presets',
+                    scope: 'article:read',
+                    desc: '列出可用样式方案，可在创建文章时指定 preset_id。',
+                  },
+                  {
+                    name: 'list_images',
+                    scope: 'image:read',
+                    desc: '按名称/关键字搜索或按分组分页查询图片库，返回图片 URL 与可直接插入 Markdown 的图片语法。',
+                  },
+                  {
+                    name: 'list_image_groups',
+                    scope: 'image:read',
+                    desc: '列出图片分组（ID、名称、图片数量），用于 list_images 或 upload_image 的 group_id。',
+                  },
+                  {
+                    name: 'upload_image',
+                    scope: 'image:write',
+                    desc: '上传图片（PNG/JPG/GIF/WEBP，≤10MB，base64）到图片库，返回 URL 与 Markdown 图片语法。',
+                  },
+                ].map((tool) => (
+                  <div key={tool.name} className="rounded-lg border p-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-semibold">{tool.name}</span>
+                      <code className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">{tool.scope}</code>
+                    </div>
+                    <p className="mt-1.5 text-xs leading-5 text-muted-foreground">{tool.desc}</p>
+                  </div>
+                ))}
+                <p className="text-xs leading-5 text-muted-foreground">
+                  AI 创建的文章会出现在对应公众号的「文章库」中，默认保存为草稿，可随时进入排版工作台继续修改。
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="skills" className="space-y-4">
+          <div className="grid gap-4 xl:grid-cols-[380px_1fr]">
+            <Card>
+              <CardHeader>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <Sparkles className="size-5" />
+                    </span>
+                    <div>
+                      <CardTitle className="text-base">墨格公众号文章创作</CardTitle>
+                      <CardDescription className="mt-1 font-mono text-xs">{SKILL_ID}</CardDescription>
+                    </div>
+                  </div>
+                  <Badge variant="secondary">内置</Badge>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                <p className="text-xs leading-5 text-muted-foreground">
+                  告诉 Agent 如何确认公众号、查询样式与图片库、上传配图，并通过 MCP 创建适合公众号排版的 Markdown 文章。
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {['文章创作', '图片库', 'MCP 工具', '草稿优先'].map((tag) => (
+                    <Badge key={tag} variant="outline">{tag}</Badge>
+                  ))}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" onClick={() => void copy(skillContent, 'Skill 内容已复制')} disabled={!skillContent || skillLoading}>
+                    <Copy /> 复制 SKILL.md
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={downloadSkill} disabled={!skillContent || skillLoading}>
+                    <Download /> 下载 SKILL.md
+                  </Button>
+                </div>
+                <div className="space-y-2 rounded-lg border bg-muted/30 p-3 text-xs leading-5 text-muted-foreground">
+                  <div className="font-medium text-foreground">使用方式</div>
+                  <p>
+                    将下载的 <code>SKILL.md</code> 放入 Agent 的 skills 目录（例如 Claude Code：<code>.claude/skills/{SKILL_ID}/SKILL.md</code>），或添加到项目规则/自定义指令。
+                  </p>
+                  <p>也可以让 Agent 直接读取当前 Skill 地址：</p>
+                  <div className="flex items-center gap-1.5 rounded-md border bg-background px-2 py-1.5 font-mono text-[11px]">
+                    <span className="min-w-0 flex-1 truncate">{skillFileUrl}</span>
+                    <Button variant="ghost" size="icon-sm" onClick={() => void copy(skillFileUrl)} title="复制 Skill 地址">
+                      <Copy />
+                    </Button>
+                  </div>
+                  <p>
+                    使用前请确认 MCP 客户端已配置「MCP 接入」中的服务地址与访问令牌，且令牌包含 <code>article:read</code>、<code>article:write</code>、<code>image:read</code>、<code>image:write</code> 权限。
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="min-w-0">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0">
+                <div>
+                  <CardTitle className="text-base">SKILL.md 预览</CardTitle>
+                  <CardDescription>Agent 可直接读取的完整技能内容</CardDescription>
+                </div>
+                <Badge variant="outline" className="font-mono text-[10px]">SKILL.md</Badge>
+              </CardHeader>
+              <CardContent className="min-w-0">
+                {skillLoading ? (
+                  <div className="flex h-40 items-center justify-center text-muted-foreground">
+                    <Loader2 className="size-5 animate-spin" />
+                  </div>
+                ) : skillError ? (
+                  <div className="flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
+                    <span>加载 Skill 失败：{skillError}</span>
+                    <Button variant="outline" size="sm" onClick={() => void loadSkill()}>重试</Button>
+                  </div>
+                ) : (
+                  <pre className="max-h-[560px] w-full max-w-full overflow-auto whitespace-pre-wrap break-words rounded-lg border bg-muted/40 p-4 font-mono text-xs leading-5">
+                    {skillContent}
+                  </pre>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+      </Tabs>
 
       {/* 创建令牌 */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>

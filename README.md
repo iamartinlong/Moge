@@ -111,6 +111,8 @@ make build
 
 创建成功的文章会立即出现在对应公众号的「文章库」中。AI 可先调用 `upload_image`（或 `list_images` 选择已有图片）取得 `markdown`，再插入 `create_article` 的 `body` 完成配图。
 
+MCP 接入页面分为「访问令牌 / MCP 接入 / Skills」三个标签；「Skills」中提供内置 Agent Skill `moge-wechat-publisher`（`web/public/skills/moge-wechat-publisher/SKILL.md`），可复制或下载后交给支持 Skills 的 AI 客户端使用。
+
 ## 目录结构
 
 ```
