@@ -221,6 +221,18 @@ export function solveForWeChat(root: HTMLElement, primaryColor: string) {
         grand.appendChild(section)
     })
 
+    // 微信公众号编辑器会通过 blockquote::before 给引用块叠加一条默认灰色左边框，
+    // 与主题自带的左边框形成“双竖线”。复制/导出前把 blockquote 换成携带相同
+    // 内联样式的 section，绕开微信的默认引用样式（参考 doocs/md 的做法）。
+    root.querySelectorAll(`blockquote`).forEach((quote) => {
+        const section = document.createElement(`section`)
+        for (const attr of Array.from(quote.attributes)) {
+            section.setAttribute(attr.name, attr.value)
+        }
+        section.append(...Array.from(quote.childNodes))
+        quote.replaceWith(section)
+    })
+
     return root.innerHTML
 }
 
