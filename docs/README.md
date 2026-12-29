@@ -17,3 +17,5 @@
 | [handover.md](./handover.md) | 项目交接文档：当前状态、入口、运维、验证与遗留项 |
 
 项目开发规范见仓库根目录 [AGENTS.md](../AGENTS.md)。
+
+> 面向产品使用者的操作手册在独立目录 `site-docs/`（VitePress 文档站），与本目录的开发/设计文档相互独立。

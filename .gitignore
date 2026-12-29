@@ -17,3 +17,9 @@ dist-ssr
 !/server/internal/webapp/dist
 /server/internal/webapp/dist/*
 !/server/internal/webapp/dist/.gitkeep
+
+# site-docs 构建产物与依赖
+site-docs/node_modules/
+site-docs/.vitepress/cache/
+site-docs/.vitepress/dist/
+

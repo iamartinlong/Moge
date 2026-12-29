@@ -55,7 +55,8 @@ make build
 
 ## 文档
 
-- 架构、数据模型、API、MCP、前端、编辑器、安全、开发、审计与交接文档见 [docs/README.md](docs/README.md)
+- **使用手册文档站**（面向产品使用者，VitePress）：`site-docs/`，发布在 GitHub Pages
+- **开发与设计文档**（面向开发者，仓库内 Markdown）：[docs/README.md](docs/README.md)
 - 面向贡献者与 AI 编码代理的项目规范见 [AGENTS.md](AGENTS.md)
 
 ## 数据与安全
