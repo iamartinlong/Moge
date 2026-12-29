@@ -79,7 +79,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/accounts': '公众号管理',
 }
 
-const COLLAPSE_KEY = 'weditor-sidebar-collapsed'
+const COLLAPSE_KEY = 'moge-sidebar-collapsed'
 
 export function AppShell() {
   const navigate = useNavigate()

@@ -38,8 +38,8 @@ Moge/
 │   │   ├── settings/             # 主题、字体、代码主题等预设
 │   │   └── utils/markdown/       # 渲染器、复制/导出后处理、格式化
 │   └── index.html
-├── server/                       # Go 后端（module: superweditor）
-│   ├── cmd/weditor/              # 入口：参数解析、HTTP Server、优雅退出
+├── server/                       # Go 后端（module: github.com/iamartinlong/Moge/server）
+│   ├── cmd/moge/              # 入口：参数解析、HTTP Server、优雅退出
 │   ├── internal/account/         # 公众号注册表、全局样式方案/设置、账号目录 Store
 │   ├── internal/auth/            # 管理员、JWT、MCP 访问令牌
 │   ├── internal/store/           # 文章/回收站/图片元数据存储
@@ -83,7 +83,7 @@ Moge/
 - `auth.db`：`users`、`auth_meta`（JWT 密钥、`token_version`）、`access_tokens`
 - 首次启动 `Setup` 创建唯一管理员并签发 JWT；后续仅允许 `Login`
 - JWT：HS256、7 天有效期、`iss=moge`、`ver` 版本校验；改密递增 `token_version` 使旧 JWT 失效
-- 管理员 Cookie：`weditor_token`，`HttpOnly`、`SameSite=Lax`、HTTPS 时 `Secure`
+- 管理员 Cookie：`moge_token`，`HttpOnly`、`SameSite=Lax`、HTTPS 时 `Secure`
 - MCP 访问令牌：`mg_pat_` 前缀 + 32 字节随机数；数据库只存 SHA-256 哈希和展示前缀；支持 `scopes`、`account_ids`、过期时间；`last_used_at` 最多每分钟落库一次
 - 令牌授权 `account_ids`：`["*"]` 表示全部公众号；未指定时默认仅 `["default"]`；`AllowsAccount` 空列表按拒绝处理
 
@@ -108,9 +108,9 @@ Moge/
 - 命中静态文件直接提供；`/assets/*` 设置 `Cache-Control: public, max-age=31536000, immutable`
 - 无扩展名的未知路径回落 `index.html`（SPA history 路由），带扩展名缺失则 404
 
-### 4.7 `cmd/weditor`
+### 4.7 `cmd/moge`
 
-- CLI 参数：`-addr`（默认 `127.0.0.1:8199`）、`-data`（默认可执行文件同目录 `data`，可用 `WEDITOR_DATA` 环境变量）、`-allow-public`
+- CLI 参数：`-addr`（默认 `127.0.0.1:8199`）、`-data`（默认可执行文件同目录 `data`，可用 `MOGE_DATA` 环境变量）、`-allow-public`
 - 默认拒绝非回环监听，除非显式 `-allow-public`
 - HTTP Server 超时：`ReadHeaderTimeout=5s`、`ReadTimeout=5m`、`WriteTimeout=10m`、`IdleTimeout=2m`、`MaxHeaderBytes=1MB`
 - 信号退出时优雅关闭并关闭所有 Store/DB 连接
@@ -123,7 +123,7 @@ Moge/
 Browser (React)
   └─ apiFetch()
        ├─ 自动带 X-Account-Id（除 /api/auth/*、/api/accounts*、/api/health）
-       └─ Cookie: weditor_token
+       └─ Cookie: moge_token
             ↓
 Go HTTP Server
   ├─ securityHeaders / Compress / originGuard
@@ -155,7 +155,7 @@ MCP Client (Authorization: Bearer mg_pat_...)
 - 公众号是数据隔离边界：文章、回收站、图片库、概览统计全部按账号隔离
 - 全局共享：样式方案、系统设置、管理员账号、MCP 接入页面
 - 前端通过 `useAccountStore` 管理账号列表与当前账号；切换后 `AppShell` 用 `key={activeAccountId}` 重新挂载页面数据
-- 当前账号写入 `localStorage["weditor-account-id"]`，并通过 `storage` 事件同步多标签页
+- 当前账号写入 `localStorage["moge-account-id"]`，并通过 `storage` 事件同步多标签页
 - 删除采用归档策略：数据移入 `data/archived-accounts/<id>-<timestamp>/`，账号记录删除，相关 MCP 令牌授权自动清理；禁止删除最后一个公众号
 
 ## 7. 本地开发拓扑

@@ -1,4 +1,4 @@
-module superweditor
+module github.com/iamartinlong/Moge/server
 
 go 1.27.0
 

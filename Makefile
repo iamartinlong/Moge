@@ -5,14 +5,14 @@
 dev: ## 前后端分离开发（Go API:8080 + Vite）
 	@bash scripts/dev.sh
 
-build: ## 前端产物内嵌进单二进制 server/bin/weditor.exe
+build: ## 前端产物内嵌进单二进制 server/bin/moge.exe
 	@bash scripts/build.sh
 
 api-run: ## 只起后端（数据目录 server/bin/data）
-	@cd server && go run ./cmd/weditor
+	@cd server && go run ./cmd/moge
 
 test: ## Go 单元测试 + 接口冒烟
-	@cd server && go test ./... && go build -o bin/weditor.exe ./cmd/weditor && bash scripts/smoke.sh
+	@cd server && go test ./... && go build -o bin/moge.exe ./cmd/moge && bash scripts/smoke.sh
 
 lint: ## 前端 TypeScript 检查
 	@pnpm -C web typecheck

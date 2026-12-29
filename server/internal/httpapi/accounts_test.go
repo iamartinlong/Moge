@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"superweditor/internal/account"
-	"superweditor/internal/auth"
+	"github.com/iamartinlong/Moge/server/internal/account"
+	"github.com/iamartinlong/Moge/server/internal/auth"
 )
 
 func authJSON(t *testing.T, method, url, token string, body any, accountID string) *http.Response {

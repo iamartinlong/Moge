@@ -2,7 +2,7 @@ import { create } from 'zustand'
 
 export type Theme = 'light' | 'dark'
 
-const STORAGE_KEY = 'weditor-theme'
+const STORAGE_KEY = 'moge-theme'
 
 function initialTheme(): Theme {
   try {

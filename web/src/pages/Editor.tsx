@@ -63,8 +63,8 @@ import { apiErrorText } from '@/lib/api'
 import { clampCodePoints, cn } from '@/lib/utils'
 import { solveForWeChat } from '@/utils/markdown'
 
-const SPLIT_KEY = 'weditor-editor-split'
-const MOBILE_WIDTH_KEY = 'weditor-mobile-width'
+const SPLIT_KEY = 'moge-editor-split'
+const MOBILE_WIDTH_KEY = 'moge-mobile-width'
 
 const MOBILE_SIZES = [
   { width: 320, label: '320px · 小屏' },

@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"superweditor/internal/store"
+	"github.com/iamartinlong/Moge/server/internal/store"
 )
 
 func TestLegacyMigrationAndIsolation(t *testing.T) {

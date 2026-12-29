@@ -79,3 +79,19 @@
 
 - 决策：所有页面 `React.lazy`；Mermaid、Prettier 插件动态 `import()`；Go 启用 gzip。
 - 理由：将首屏主包从约 3.6MB 降至约 710KB，非编辑器页面无需加载编辑器重依赖。
+
+## ADR-017 产品命名统一为 MOGE / moge
+
+- 决策：新仓库中的产品标识统一使用 `MOGE` / `moge` 命名；旧名称 `weditor` / `superweditor` 仅保留在历史仓库名说明中。
+  - 二进制与 Release 产物：`moge.exe`、`moge-windows-amd64.exe`、`moge-linux-amd64`
+  - 后端入口：`server/cmd/moge`
+  - Go module：`github.com/iamartinlong/Moge/server`
+  - 环境变量：`MOGE_DATA`、`MOGE_API`、`MOGE_BIN`
+  - 前端包名：`moge-web`
+  - Cookie：`moge_token`
+  - 浏览器存储/事件：`moge-*`、`moge:unauthorized`
+- 兼容性影响：
+  - 数据目录结构不变（`data/app.db`、`data/auth.db`、`data/accounts/...`），已有文章与配置完整保留
+  - Cookie 名称变化会使现有登录态失效，升级后需重新登录
+  - localStorage 键名变化会重置前端偏好（主题、侧栏折叠、分栏比例、手机预览宽度、当前公众号选择）
+- 理由：避免旧产品名 `weditor` 出现在可执行文件、Release 下载项、Cookie、日志、文档和开发者配置中，统一品牌识别。

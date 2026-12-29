@@ -14,20 +14,20 @@ export default defineConfig({
     port: 5174,
     proxy: {
       '/api': {
-        target: process.env.WEDITOR_API || 'http://127.0.0.1:8199',
+        target: process.env.MOGE_API || 'http://127.0.0.1:8199',
         changeOrigin: true,
       },
       '/uploads': {
-        target: process.env.WEDITOR_API || 'http://127.0.0.1:8199',
+        target: process.env.MOGE_API || 'http://127.0.0.1:8199',
         changeOrigin: true,
       },
       '/avatars': {
-        target: process.env.WEDITOR_API || 'http://127.0.0.1:8199',
+        target: process.env.MOGE_API || 'http://127.0.0.1:8199',
         changeOrigin: true,
       },
       // 仅代理精确的 /mcp，不能连带匹配前端路由 /mcp-access
       '^/mcp$': {
-        target: process.env.WEDITOR_API || 'http://127.0.0.1:8199',
+        target: process.env.MOGE_API || 'http://127.0.0.1:8199',
         changeOrigin: true,
       },
     },

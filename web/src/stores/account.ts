@@ -12,7 +12,7 @@ import {
   type AccountInput,
 } from '@/lib/api'
 
-const ACTIVE_ACCOUNT_KEY = 'weditor-account-id'
+const ACTIVE_ACCOUNT_KEY = 'moge-account-id'
 
 function readStoredAccountId() {
   try {

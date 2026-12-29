@@ -10,10 +10,10 @@ import (
 	"syscall"
 	"time"
 
-	"superweditor/internal/account"
-	"superweditor/internal/auth"
-	"superweditor/internal/config"
-	"superweditor/internal/httpapi"
+	"github.com/iamartinlong/Moge/server/internal/account"
+	"github.com/iamartinlong/Moge/server/internal/auth"
+	"github.com/iamartinlong/Moge/server/internal/config"
+	"github.com/iamartinlong/Moge/server/internal/httpapi"
 )
 
 var version = "dev"
@@ -73,7 +73,7 @@ func run() error {
 	select {
 	case err := <-errCh:
 		if err != nil {
-			return fmt.Errorf("监听 %s 失败: %w\n端口被占用时换一个：weditor -addr 127.0.0.1:8299", cfg.Addr, err)
+			return fmt.Errorf("监听 %s 失败: %w\n端口被占用时换一个：moge -addr 127.0.0.1:8299", cfg.Addr, err)
 		}
 		return nil
 	case <-ctx.Done():

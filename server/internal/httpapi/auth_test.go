@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"superweditor/internal/account"
-	"superweditor/internal/auth"
-	"superweditor/internal/store"
+	"github.com/iamartinlong/Moge/server/internal/account"
+	"github.com/iamartinlong/Moge/server/internal/auth"
+	"github.com/iamartinlong/Moge/server/internal/store"
 )
 
 func newTestAPI(t *testing.T) (*httptest.Server, *auth.Service, *store.Store) {

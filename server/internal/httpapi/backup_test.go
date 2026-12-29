@@ -12,9 +12,9 @@ import (
 	"strconv"
 	"testing"
 
-	"superweditor/internal/account"
-	"superweditor/internal/auth"
-	"superweditor/internal/store"
+	"github.com/iamartinlong/Moge/server/internal/account"
+	"github.com/iamartinlong/Moge/server/internal/auth"
+	"github.com/iamartinlong/Moge/server/internal/store"
 )
 
 func newServer(t *testing.T) (*httptest.Server, *store.Store, *account.Service, string) {

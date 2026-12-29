@@ -10,9 +10,9 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"superweditor/internal/account"
-	"superweditor/internal/auth"
-	"superweditor/internal/store"
+	"github.com/iamartinlong/Moge/server/internal/account"
+	"github.com/iamartinlong/Moge/server/internal/auth"
+	"github.com/iamartinlong/Moge/server/internal/store"
 )
 
 type authRoundTripper struct {

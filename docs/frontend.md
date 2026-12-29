@@ -53,13 +53,13 @@ web/src/
 ### 3.1 `useAuthStore`
 
 - `bootstrap()`：`/api/auth/status` → 若已初始化再 `/api/auth/me` 恢复会话
-- `setup/login/logout/changePassword`；`handleUnauthorized()` 响应全局 `weditor:unauthorized` 事件
+- `setup/login/logout/changePassword`；`handleUnauthorized()` 响应全局 `moge:unauthorized` 事件
 - 退出或 401 时同时 `useAccountStore.getState().reset()`
 
 ### 3.2 `useAccountStore`
 
 - 状态：`accounts`、`activeAccountId`、`activeAccount`、`ready/loading/error`
-- 当前账号持久化：`localStorage["weditor-account-id"]`，每次变更调用 `setApiAccountId()` 同步到 `apiFetch`
+- 当前账号持久化：`localStorage["moge-account-id"]`，每次变更调用 `setApiAccountId()` 同步到 `apiFetch`
 - `ensureLoaded()` 登录后按需加载账号列表；`switchAccount(id)` 切换；`createAccount/updateAccount/removeAccount` 自动维护列表与当前账号
 - `syncFromStorage()` 配合 `storage` 事件实现多标签页账号同步
 - 新建/编辑弹窗：`components/account/AccountDialog.tsx`（名称、简介、颜色色板、自定义颜色、头像上传/移除）；新建后自动切换到新公众号
@@ -78,7 +78,7 @@ web/src/
   - 非 FormData 自动设置 `Content-Type: application/json`
   - 自动注入 `X-Account-Id`（当前账号存在时；跳过 `/api/auth/*`、`/api/accounts*`、`/api/health`）
   - `credentials: 'same-origin'` 带 HttpOnly Cookie
-  - 401 时派发 `weditor:unauthorized` 事件（登录/初始化请求可跳过）
+  - 401 时派发 `moge:unauthorized` 事件（登录/初始化请求可跳过）
   - 非 2xx 解析 JSON `error` 抛出 `ApiError`；204 返回 `undefined`；非 JSON 返回 Blob（备份下载）
 - 所有接口返回值有 TS 类型（User、Account、ArticleMeta/Detail、Preset、DashboardData、McpToken、TrashItem、UploadItem、UploadGroup、HealthInfo 等）
 - 特殊：编辑器关闭前最终保存（`saveNow(true)`）使用原生 `fetch(..., keepalive: true)`，但同样手动注入 `X-Account-Id` 请求头
@@ -87,7 +87,7 @@ web/src/
 
 ### 5.1 AppShell
 
-- 展开宽度 260px / 收起 64px，收起状态持久化 `weditor-sidebar-collapsed`
+- 展开宽度 260px / 收起 64px，收起状态持久化 `moge-sidebar-collapsed`
 - 左上角品牌区：
   - 展开：品牌 Mark + 公众号名称 + 「公众号工作区」副标题 + `ChevronsUpDown` 上下箭头；**不显示账号头像**（避免与 Logo 重复）
   - 收起：只显示当前公众号头像按钮（点击展开账号下拉）

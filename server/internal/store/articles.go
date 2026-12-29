@@ -16,7 +16,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"superweditor/internal/doc"
+	"github.com/iamartinlong/Moge/server/internal/doc"
 )
 
 var (

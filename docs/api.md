@@ -4,7 +4,7 @@
 
 - Base URL：`http://127.0.0.1:8199`（Vite 开发代理同源 `/api`）
 - 请求/响应体：JSON（文件上传为 `multipart/form-data`；备份下载为 `application/zip`）
-- 认证：浏览器登录后使用 HttpOnly Cookie `weditor_token`；脚本可传 `Authorization: Bearer <JWT>`
+- 认证：浏览器登录后使用 HttpOnly Cookie `moge_token`；脚本可传 `Authorization: Bearer <JWT>`
 - 公众号上下文：需要访问业务数据的请求传 `X-Account-Id: <account_id>`；省略时回落到默认公众号；未知 ID 返回 404
   - 不注入该头的路径：`/api/auth/*`、`/api/accounts*`、`/api/health`
 - 错误格式：`{"error": "中文错误信息"}`；5xx 仅返回「服务器内部错误」，详细错误写服务端日志

@@ -6,7 +6,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 mkdir -p "$ROOT/data/dev"
 
 cd "$ROOT/server"
-go run ./cmd/weditor -addr 127.0.0.1:8199 -data "$ROOT/data/dev" &
+go run ./cmd/moge -addr 127.0.0.1:8199 -data "$ROOT/data/dev" &
 API=$!
 trap 'kill $API 2>/dev/null || true' EXIT
 

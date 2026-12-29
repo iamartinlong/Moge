@@ -12,6 +12,7 @@
 - GitHub：`https://github.com/iamartinlong/Moge.git`（`main` 已推送）
 - 项目结构：单仓 `web/`（React 前端）+ `server/`（Go 后端）+ `docs/` + `AGENTS.md`
 - 历史说明：新仓库使用全新初始提交（`69b426b`），已移除旧项目历史以及旧 `.workflow/`、`.husky/`、迁移计划等遗留文件；原 `Super.Weditor.Web` 仓库仅作为历史对照保留，不再作为本版本主开发目录
+- 当前发布：`v1.0.1` 起产品命名统一为 **MOGE / moge**（可执行文件 `moge.exe`、`moge-*-amd64`，环境变量 `MOGE_*`，Cookie `moge_token`）；`v1.0.0` 为历史 `weditor` 命名版本
 - 当前功能可用，`go test ./...`、`go vet ./...`、`pnpm typecheck`、`pnpm build` 均通过
 - 生产构建、CSP、编辑器 XSS 净化、公众号切换保存、备份导入配置隔离等关键路径已用 Playwright 实测验证
 
@@ -46,7 +47,7 @@
 
 | 模块 | 路径 |
 | --- | --- |
-| 后端入口 | `server/cmd/weditor/main.go` |
+| 后端入口 | `server/cmd/moge/main.go` |
 | 公众号/全局配置 | `server/internal/account/account.go` |
 | 认证/JWT/MCP 令牌 | `server/internal/auth/auth.go` |
 | 文章/回收站/图片元数据存储 | `server/internal/store/`（`articles.go`、`store.go`、`uploads.go`、`trash.go`） |
@@ -74,7 +75,7 @@ pnpm -C web install
 # 开发模式：后端 127.0.0.1:8199 + Vite http://localhost:5174
 bash scripts/dev.sh
 # 或手动：
-cd server && go run ./cmd/weditor -addr 127.0.0.1:8199 -data ../data/dev
+cd server && go run ./cmd/moge -addr 127.0.0.1:8199 -data ../data/dev
 
 # 测试/检查
 cd server && go test ./... && go vet ./...
@@ -82,12 +83,12 @@ pnpm -C web typecheck && pnpm -C web build
 
 # 构建单二进制：先构建前端并复制到 server/internal/webapp/dist（保留 .gitkeep）
 # 再执行：
-cd server && go build -trimpath -ldflags "-s -w -X main.version=20261228" -o bin/weditor.exe ./cmd/weditor
+cd server && go build -trimpath -ldflags "-s -w -X main.version=20261228" -o bin/moge.exe ./cmd/moge
 # 或一键脚本：
 bash scripts/build.sh 20261228
 ```
 
-启动参数：`-addr`（默认 `127.0.0.1:8199`）、`-data`（数据目录，环境变量 `WEDITOR_DATA`）、`-allow-public`（允许非回环监听，需严格同源）。首次访问会进入设置管理员密码页面。
+启动参数：`-addr`（默认 `127.0.0.1:8199`）、`-data`（数据目录，环境变量 `MOGE_DATA`）、`-allow-public`（允许非回环监听，需严格同源）。首次访问会进入设置管理员密码页面。
 
 ## 6. 数据目录与运维
 

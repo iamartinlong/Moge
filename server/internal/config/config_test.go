@@ -20,8 +20,8 @@ func parseArgs(t *testing.T, args ...string) (Config, error) {
 	if !seen {
 		args = append(args, "-data", filepath.Join(t.TempDir(), "data"))
 	}
-	t.Setenv("WEDITOR_DATA", "")
-	return parse(flag.NewFlagSet("weditor", flag.ContinueOnError), "test", args)
+	t.Setenv("MOGE_DATA", "")
+	return parse(flag.NewFlagSet("moge", flag.ContinueOnError), "test", args)
 }
 
 func TestLoopbackByDefault(t *testing.T) {

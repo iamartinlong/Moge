@@ -41,11 +41,11 @@ jobs:
         run: go vet ./...
 
       - name: Build backend
-        run: go build -trimpath -ldflags "-s -w -X main.version=ci" -o bin/weditor ./cmd/weditor
+        run: go build -trimpath -ldflags "-s -w -X main.version=ci" -o bin/moge ./cmd/moge
 
       - name: Run API smoke test
         env:
-          WEDITOR_BIN: ${{ github.workspace }}/server/bin/weditor
+          MOGE_BIN: ${{ github.workspace }}/server/bin/moge
         run: bash scripts/smoke.sh
 
   frontend:
@@ -119,7 +119,7 @@ jobs:
           mkdir -p bin
           GOOS=windows GOARCH=amd64 CGO_ENABLED=0 \
             go build -trimpath -ldflags "-s -w -X main.version=ci" \
-            -o bin/weditor-windows-amd64.exe ./cmd/weditor
+            -o bin/moge-windows-amd64.exe ./cmd/moge
 
       - name: Build Linux embedded binary
         working-directory: server
@@ -127,12 +127,12 @@ jobs:
           mkdir -p bin
           GOOS=linux GOARCH=amd64 CGO_ENABLED=0 \
             go build -trimpath -ldflags "-s -w -X main.version=ci" \
-            -o bin/weditor-linux-amd64 ./cmd/weditor
+            -o bin/moge-linux-amd64 ./cmd/moge
 
       - name: Verify embedded SPA health
         run: |
-          chmod +x server/bin/weditor-linux-amd64
-          server/bin/weditor-linux-amd64 -addr 127.0.0.1:18099 -data /tmp/moge-ci-data > /tmp/moge-ci.log 2>&1 &
+          chmod +x server/bin/moge-linux-amd64
+          server/bin/moge-linux-amd64 -addr 127.0.0.1:18099 -data /tmp/moge-ci-data > /tmp/moge-ci.log 2>&1 &
           PID=$!
           trap 'kill $PID 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do
@@ -150,6 +150,6 @@ jobs:
         with:
           name: moge-ci-binaries
           path: |
-            server/bin/weditor-windows-amd64.exe
-            server/bin/weditor-linux-amd64
+            server/bin/moge-windows-amd64.exe
+            server/bin/moge-linux-amd64
           retention-days: 7

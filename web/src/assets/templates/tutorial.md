@@ -41,7 +41,7 @@ function run(input) {
   return input.trim().toUpperCase();
 }
 
-console.log(run('hello weditor'));
+console.log(run('hello moge'));
 ```
 
 ## 第三步：验证与排查

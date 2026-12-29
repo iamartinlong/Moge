@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"superweditor/internal/doc"
+	"github.com/iamartinlong/Moge/server/internal/doc"
 )
 
 var ErrArticleExists = errors.New("同名文章已存在，请先处理文章库中的同名文章")

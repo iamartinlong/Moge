@@ -63,7 +63,7 @@ jobs:
           mkdir -p bin
           GOOS=windows GOARCH=amd64 CGO_ENABLED=0 \
             go build -trimpath -ldflags "-s -w -X main.version=${{ steps.version.outputs.value }}" \
-            -o bin/weditor-windows-amd64.exe ./cmd/weditor
+            -o bin/moge-windows-amd64.exe ./cmd/moge
 
       - name: Build Linux binary
         working-directory: server
@@ -71,20 +71,20 @@ jobs:
           mkdir -p bin
           GOOS=linux GOARCH=amd64 CGO_ENABLED=0 \
             go build -trimpath -ldflags "-s -w -X main.version=${{ steps.version.outputs.value }}" \
-            -o bin/weditor-linux-amd64 ./cmd/weditor
+            -o bin/moge-linux-amd64 ./cmd/moge
 
       - name: Generate checksums
         working-directory: server/bin
         run: |
-          sha256sum weditor-windows-amd64.exe weditor-linux-amd64 > SHA256SUMS.txt
+          sha256sum moge-windows-amd64.exe moge-linux-amd64 > SHA256SUMS.txt
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: moge-${{ steps.version.outputs.value }}
           path: |
-            server/bin/weditor-windows-amd64.exe
-            server/bin/weditor-linux-amd64
+            server/bin/moge-windows-amd64.exe
+            server/bin/moge-linux-amd64
             server/bin/SHA256SUMS.txt
           retention-days: 30
 
@@ -94,8 +94,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release create "${GITHUB_REF_NAME}" \
-            server/bin/weditor-windows-amd64.exe \
-            server/bin/weditor-linux-amd64 \
+            server/bin/moge-windows-amd64.exe \
+            server/bin/moge-linux-amd64 \
             server/bin/SHA256SUMS.txt \
             --title "墨格 MOGE ${GITHUB_REF_NAME}" \
             --generate-notes

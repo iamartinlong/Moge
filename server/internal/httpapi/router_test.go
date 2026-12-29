@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"superweditor/internal/store"
+	"github.com/iamartinlong/Moge/server/internal/store"
 )
 
 func guardHandler(t *testing.T, allowPublic bool) (http.Handler, *int) {

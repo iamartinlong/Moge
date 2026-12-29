@@ -131,13 +131,13 @@ export default function App() {
     const onUnauthorized = () => {
       useAuthStore.getState().handleUnauthorized()
     }
-    window.addEventListener('weditor:unauthorized', onUnauthorized)
+    window.addEventListener('moge:unauthorized', onUnauthorized)
     const onStorage = (e: StorageEvent) => {
-      if (e.key === 'weditor-account-id') useAccountStore.getState().syncFromStorage()
+      if (e.key === 'moge-account-id') useAccountStore.getState().syncFromStorage()
     }
     window.addEventListener('storage', onStorage)
     return () => {
-      window.removeEventListener('weditor:unauthorized', onUnauthorized)
+      window.removeEventListener('moge:unauthorized', onUnauthorized)
       window.removeEventListener('storage', onStorage)
     }
   }, [bootstrap])

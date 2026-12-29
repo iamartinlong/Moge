@@ -51,7 +51,7 @@ web/src/
   settings/markdown/    主题/样式预设
   utils/markdown/       渲染器、复制/导出、格式化
 server/
-  cmd/weditor/          入口与 HTTP Server（超时/优雅退出）
+  cmd/moge/          入口与 HTTP Server（超时/优雅退出）
   internal/account/     公众号注册表、全局 presets/settings、目录 Store、迁移
   internal/auth/        管理员/JWT/访问令牌（auth.db）
   internal/store/       文章、回收站、图片元数据、索引
@@ -69,7 +69,7 @@ docs/                   本仓库设计与开发文档
 ```bash
 # 本地开发（Go 8199 + Vite 5174）
 bash scripts/dev.sh        # 或 make dev
-cd server && go run ./cmd/weditor -addr 127.0.0.1:8199 -data ../data/dev
+cd server && go run ./cmd/moge -addr 127.0.0.1:8199 -data ../data/dev
 
 # 后端检查
 cd server && go test ./... && go vet ./...
@@ -81,7 +81,7 @@ pnpm -C web build
 # 构建单二进制
 # 1) pnpm -C web build
 # 2) 复制 web/dist/* 到 server/internal/webapp/dist/（保留 .gitkeep）
-# 3) cd server && go build -trimpath -ldflags "-s -w -X main.version=YYYYMMDD" -o bin/weditor.exe ./cmd/weditor
+# 3) cd server && go build -trimpath -ldflags "-s -w -X main.version=YYYYMMDD" -o bin/moge.exe ./cmd/moge
 # 或 bash scripts/build.sh YYYYMMDD
 ```
 

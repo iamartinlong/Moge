@@ -102,7 +102,7 @@ interface RequestOptions extends RequestInit {
   skipUnauthorizedEvent?: boolean
 }
 
-const ACTIVE_ACCOUNT_KEY = 'weditor-account-id'
+const ACTIVE_ACCOUNT_KEY = 'moge-account-id'
 let activeAccountId = typeof localStorage !== 'undefined' ? localStorage.getItem(ACTIVE_ACCOUNT_KEY) || '' : ''
 
 /** 由账号 Store 同步当前公众号，供 apiFetch 统一注入 X-Account-Id 请求头。 */
@@ -136,7 +136,7 @@ export async function apiFetch<T>(url: string, options: RequestOptions = {}): Pr
     throw new ApiError(0, '无法连接本机服务，请确认后端已启动')
   }
   if (res.status === 401 && !skipUnauthorizedEvent) {
-    window.dispatchEvent(new CustomEvent('weditor:unauthorized'))
+    window.dispatchEvent(new CustomEvent('moge:unauthorized'))
   }
   if (res.status === 204) {
     return undefined as T

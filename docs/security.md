@@ -16,7 +16,7 @@
 - `/api/auth/setup`：先检查用户表是否为空再做 bcrypt，避免已初始化后重复触发昂贵哈希；独立限流（10 次/5 分钟/IP）
 - `/api/auth/login`：不存在用户时执行 dummy bcrypt 比较，降低用户名枚举时间差；登录限流 10 次/5 分钟/IP
 - JWT：HS256，`iss=moge`，7 天过期，`token_version` 校验；改密后递增版本，旧 JWT 立即失效
-- Cookie：`weditor_token`，`HttpOnly`、`SameSite=Lax`、`Path=/`，HTTPS（含 `X-Forwarded-Proto: https`）时加 `Secure`
+- Cookie：`moge_token`，`HttpOnly`、`SameSite=Lax`、`Path=/`，HTTPS（含 `X-Forwarded-Proto: https`）时加 `Secure`
 - 登录响应仍兼容返回 `token` 字段供 Bearer 脚本使用；浏览器端仅依赖 HttpOnly Cookie，不落 localStorage
 - 管理员用户名在 `/api/auth/status` 返回用于登录页预填（单管理员本地工具；公网部署可自行权衡）
 

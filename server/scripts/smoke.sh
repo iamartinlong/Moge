@@ -7,7 +7,7 @@
 #       所以文件参数一律先经 wpath 转成 F:/... 形式。
 set -u
 SRCDIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-BIN="${WEDITOR_BIN:-$SRCDIR/bin/weditor.exe}"
+BIN="${MOGE_BIN:-$SRCDIR/bin/moge.exe}"
 D="$SRCDIR/.tmp-smoke"
 rm -rf "$D"; mkdir -p "$D"
 # 每次跑都用全新的数据目录：上一轮留下的文章会让检索断言假性失败

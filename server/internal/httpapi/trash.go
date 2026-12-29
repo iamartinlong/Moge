@@ -6,7 +6,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"superweditor/internal/store"
+	"github.com/iamartinlong/Moge/server/internal/store"
 )
 
 func (a *API) listTrash(w http.ResponseWriter, r *http.Request) {

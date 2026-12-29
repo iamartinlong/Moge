@@ -19,9 +19,9 @@ type Config struct {
 
 // Load 解析启动参数（命令行惯例：进程参数来自 os.Args）。
 func Load(version string) (Config, error) {
-	fs := flag.NewFlagSet("weditor", flag.ContinueOnError)
+	fs := flag.NewFlagSet("moge", flag.ContinueOnError)
 	fs.Usage = func() {
-		fmt.Fprintln(os.Stderr, "用法: weditor [-addr 127.0.0.1:8199] [-data 目录] [-allow-public]")
+		fmt.Fprintln(os.Stderr, "用法: moge [-addr 127.0.0.1:8199] [-data 目录] [-allow-public]")
 		fs.PrintDefaults()
 	}
 	return parse(fs, version, os.Args[1:])
@@ -31,7 +31,7 @@ func Load(version string) (Config, error) {
 // 显式给了相对路径时按当前工作目录解析（命令行惯例）。
 func parse(fs *flag.FlagSet, version string, args []string) (Config, error) {
 	addr := fs.String("addr", "127.0.0.1:8199", "监听地址，默认仅回环（本机单用户）")
-	data := fs.String("data", envOr("WEDITOR_DATA", ""), "数据目录，默认在可执行文件同级的 data/ 下")
+	data := fs.String("data", envOr("MOGE_DATA", ""), "数据目录，默认在可执行文件同级的 data/ 下")
 	allowPublic := fs.Bool("allow-public", false, "允许监听非回环地址；不打开时 -addr 填局域网 IP/0.0.0.0 会拒绝启动")
 	if err := fs.Parse(args); err != nil {
 		return Config{}, err

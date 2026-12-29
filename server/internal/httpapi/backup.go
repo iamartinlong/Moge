@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"superweditor/internal/store"
+	"github.com/iamartinlong/Moge/server/internal/store"
 )
 
 type snapshot struct {

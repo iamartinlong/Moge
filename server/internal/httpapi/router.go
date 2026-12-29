@@ -15,11 +15,11 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
-	"superweditor/internal/account"
-	"superweditor/internal/auth"
-	"superweditor/internal/mcpapi"
-	"superweditor/internal/store"
-	"superweditor/internal/webapp"
+	"github.com/iamartinlong/Moge/server/internal/account"
+	"github.com/iamartinlong/Moge/server/internal/auth"
+	"github.com/iamartinlong/Moge/server/internal/mcpapi"
+	"github.com/iamartinlong/Moge/server/internal/store"
+	"github.com/iamartinlong/Moge/server/internal/webapp"
 )
 
 type API struct {

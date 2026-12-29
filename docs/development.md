@@ -18,10 +18,10 @@ bash scripts/dev.sh
 # 仅启动后端（默认数据目录 server/data）
 make api-run
 # 或自定义端口/数据目录
-cd server && go run ./cmd/weditor -addr 127.0.0.1:8199 -data ../data/dev
+cd server && go run ./cmd/moge -addr 127.0.0.1:8199 -data ../data/dev
 ```
 
-Vite 已代理 `/api`、`/uploads`、`/avatars` 与精确 `/mcp` 到 `http://127.0.0.1:8199`（可通过环境变量 `WEDITOR_API` 覆盖）。前端代码只写相对路径。
+Vite 已代理 `/api`、`/uploads`、`/avatars` 与精确 `/mcp` 到 `http://127.0.0.1:8199`（可通过环境变量 `MOGE_API` 覆盖）。前端代码只写相对路径。
 
 首次访问 `http://localhost:5174` 会进入「首次使用，设置管理员密码」；之后使用用户名 + 密码登录。
 
@@ -30,7 +30,7 @@ Vite 已代理 `/api`、`/uploads`、`/avatars` 与精确 `/mcp` 到 `http://127
 | 参数 / 环境变量 | 默认 | 说明 |
 | --- | --- | --- |
 | `-addr` | `127.0.0.1:8199` | 监听地址；非回环地址必须加 `-allow-public` |
-| `-data` / `WEDITOR_DATA` | 可执行文件旁 `data/` | 数据目录；相对路径按当前工作目录解析 |
+| `-data` / `MOGE_DATA` | 可执行文件旁 `data/` | 数据目录；相对路径按当前工作目录解析 |
 | `-allow-public` | `false` | 允许非回环监听；写请求严格同源校验 |
 | 版本注入 | `dev` | `-ldflags "-X main.version=YYYYMMDD"` |
 
@@ -46,8 +46,8 @@ go vet ./...
 pnpm -C web typecheck
 pnpm -C web build
 
-# 接口冒烟（需先准备 server/bin/weditor.exe 或启动服务）
-cd server && go test ./... && go build -o bin/weditor.exe ./cmd/weditor && bash scripts/smoke.sh
+# 接口冒烟（需先准备 server/bin/moge.exe 或启动服务）
+cd server && go test ./... && go build -o bin/moge.exe ./cmd/moge && bash scripts/smoke.sh
 ```
 
 - `pnpm -C web build` 会先执行 `tsc --noEmit` 再 `vite build`
@@ -70,7 +70,7 @@ New-Item -ItemType File -Force server\internal\webapp\dist\.gitkeep | Out-Null
 
 # 3. 构建后端
 cd server
-go build -trimpath -ldflags "-s -w -X main.version=20261228" -o bin/weditor.exe ./cmd/weditor
+go build -trimpath -ldflags "-s -w -X main.version=20261228" -o bin/moge.exe ./cmd/moge
 ```
 
 或使用脚本：
@@ -79,7 +79,7 @@ go build -trimpath -ldflags "-s -w -X main.version=20261228" -o bin/weditor.exe 
 bash scripts/build.sh 20261228
 ```
 
-脚本会执行 `pnpm install --prefer-offline`、构建前端、复制产物并编译 `server/bin/weditor.exe`。
+脚本会执行 `pnpm install --prefer-offline`、构建前端、复制产物并编译 `server/bin/moge.exe`。
 
 > 注意：`server/internal/webapp/dist` 下的构建产物不入库，仅 `.gitkeep` 入库；修改前端后必须重新构建并内嵌，否则单二进制仍是旧界面。
 
@@ -113,13 +113,13 @@ Remove-Item -Recurse -Force data\dev
 
 | 现象 | 排查 |
 | --- | --- |
-| 页面接口 401 | 检查 Cookie `weditor_token` 是否过期；重新登录；`/api/auth/status` 是否已初始化 |
-| 切换公众号后接口 404 | 检查 `X-Account-Id` 是否指向已删除账号；清理 localStorage `weditor-account-id` 后刷新 |
+| 页面接口 401 | 检查 Cookie `moge_token` 是否过期；重新登录；`/api/auth/status` 是否已初始化 |
+| 切换公众号后接口 404 | 检查 `X-Account-Id` 是否指向已删除账号；清理 localStorage `moge-account-id` 后刷新 |
 | 编辑器保存报错 | 查看后端日志与文章 ID 是否合法；确认 `X-Account-Id` 对应公众号存在 |
 | 图片不显示 | 检查 `/uploads/<account>/<name>` 是否存在；旧地址回落默认公众号 |
 | 导入备份失败 | 检查 zip 大小/条目/单文件限制；查看响应错误信息；确认是否勾选恢复全局配置 |
 | 生产页面脚本被 CSP 拦截 | 不要把脚本写成内联；放到 `web/public/assets/` 并外链，或调整 `securityHeaders` 中间件 |
-| 端口被占用 | `-addr` 换端口，或结束占用 8199 的进程；开发代理设置 `WEDITOR_API` |
+| 端口被占用 | `-addr` 换端口，或结束占用 8199 的进程；开发代理设置 `MOGE_API` |
 
 ## 8. 发布前检查清单
 

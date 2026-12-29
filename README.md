@@ -47,7 +47,7 @@ make lint
 # 单元测试
 cd server && go test ./...
 
-# 构建单二进制（前端内嵌到 server/bin/weditor.exe）
+# 构建单二进制（前端内嵌到 server/bin/moge.exe）
 make build
 ```
 
@@ -109,7 +109,7 @@ make build
 ```
 web/                 新 React + shadcn/ui 前端（当前默认构建目标）
 server/                    Go 后端（API、认证、MCP、内嵌前端）
-  cmd/weditor/             程序入口
+  cmd/moge/             程序入口
   internal/account/        公众号工作区、全局样式方案与设置（app.db）
   internal/auth/           账号、JWT、MCP 访问令牌（auth.db）
   internal/mcpapi/         MCP 服务与文章工具

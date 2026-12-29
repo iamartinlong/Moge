@@ -14,8 +14,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"superweditor/internal/account"
-	"superweditor/internal/store"
+	"github.com/iamartinlong/Moge/server/internal/account"
+	"github.com/iamartinlong/Moge/server/internal/store"
 )
 
 const accountHeader = "X-Account-Id"

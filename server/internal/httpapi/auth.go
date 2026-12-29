@@ -11,11 +11,11 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"superweditor/internal/account"
-	"superweditor/internal/auth"
+	"github.com/iamartinlong/Moge/server/internal/account"
+	"github.com/iamartinlong/Moge/server/internal/auth"
 )
 
-const authCookieName = "weditor_token"
+const authCookieName = "moge_token"
 
 type userContextKey struct{}
 

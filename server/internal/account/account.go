@@ -19,7 +19,7 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	"superweditor/internal/store"
+	"github.com/iamartinlong/Moge/server/internal/store"
 )
 
 var (
