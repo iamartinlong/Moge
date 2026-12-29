@@ -1,0 +1,49 @@
+# 工作日志与待办
+
+> 记录近期已完成事项、验证结果和后续待办；更完整的交接信息见 [handover.md](./handover.md)，历史审计遗留项见 [audit-report.md](./audit-report.md)。
+
+## 2026-12-29
+
+### 已完成
+
+- **v1.1.0 发版**
+  - 同步确认 `VERSION`、`web/package.json`、`site-docs/package.json` 为 `1.1.0`
+  - 推送 `main` 与 Tag `v1.1.0`，GitHub Release 工作流执行成功
+  - Release 产物：`moge-windows-amd64.exe`、`moge-linux-amd64`、`SHA256SUMS.txt`
+- **MCP 图片库与 Skills**
+  - 新增工具 `list_images`、`list_image_groups`、`upload_image`、`create_image_group`
+  - 增加 `image:read` / `image:write` 权限，MCP 请求体上限提升至 20MB
+  - MCP 接入页面拆分为「访问令牌 / MCP 接入 / Skills」标签，内置 `moge-wechat-publisher` Skill
+  - 修复 MCP 令牌创建弹窗横向溢出
+- **编辑器 Mermaid 优化**
+  - 新增 `web/src/lib/mermaidRuntime.ts`、`web/src/lib/mermaidTheme.ts`，统一按需加载、渲染、错误处理和主题生成
+  - 图表跟随右侧面板的主题风格、主题主色、字体、字号自动重绘，5 种文章主题对应不同视觉变体
+  - 新增 14 种图表组件（思维导图、象限图、雷达图、泳道图、时间图、用例图、韦恩图、XY 图表、实例关系图、状态图、类图、时序图、甘特图、架构图），Mermaid 组件共 17 个
+  - 组件面板支持按中文名、英文图表类型和关键字搜索；修复生产构建中的导出/复制链路，按当前主题生成完整 SVG
+  - 非法 Mermaid 语法显示错误卡片，修正后可恢复
+- **编辑器滚动同步**
+  - 源码区滚动时按比例同步右侧预览
+  - 预览区滚动时反向同步源码区，并增加防抖/防回环保护
+- **文章库操作栏**
+  - 「排版」「发布 / 转草稿」「删除」按钮补充图标与加载状态，并增加悬停提示
+- **文档**
+  - 更新 `README.md`、`AGENTS.md`、`docs/`、`site-docs/` 中的组件数量、Mermaid 说明、样式联动与发布说明
+  - 构建验证通过：`go test ./...`、`go vet ./...`、`pnpm -C web typecheck`、`pnpm -C web build`、`pnpm -C site-docs docs:build`
+
+## 待办
+
+### 高优先级
+
+- [ ] 将临时 Playwright 回归脚本整理为仓库内自动化 E2E 用例并接入 CI
+- [ ] 引入 ESLint / Prettier 检查并接入 CI
+- [ ] 进一步适配 Mermaid SVG 粘贴到微信公众号后台的兼容性（当前优先保证预览与导出正确）
+- [ ] 拆分图片库大组件 `ImageLibraryModal.tsx` 为 hooks 与独立弹窗组件
+- [ ] 提供包含图片库、回收站、头像的「完整公众号备份」
+
+### 其他改进
+
+- [ ] 清理历史遗留的 per-account `store` 中 `presets/settings` 表与旧方法（当前全局配置以 `app.db` 为准）
+- [ ] 图片库全量列表增加分页或虚拟滚动，优化大图片量体验
+- [ ] 编辑器长文输入性能优化（预览渲染 debounce / CSS 缓存 / Web Worker）
+- [ ] 低风险安全项整改：静态 `/uploads`、`/avatars` 访问策略、数据文件权限、登录页返回管理员用户名策略，详见 `docs/security.md` 第 9 节
+- [ ] 组件数量/界面变更后重新生成文档站截图

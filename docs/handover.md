@@ -119,6 +119,11 @@ bash scripts/build.sh 20261228
 - 公众号切换后文章保存归属正确；关闭页面前最终保存带 `X-Account-Id` 归入当前公众号
 - 备份导入默认不覆盖全局样式方案/设置；勾选恢复配置时替换
 - 图片库：分组/搜索/重命名/预览/批量移动/批量删除/顶部选中浮动条交互
+- MCP 图片库工具与分组：`list_images`、`list_image_groups`、`upload_image`、`create_image_group` 及 `image:read` / `image:write` 权限实测通过
+- Mermaid：17 种示例图表离线渲染、5 种主题/主色/字体/字号切换重绘、非法语法错误提示、复制/导出包含当前主题 SVG 均验证通过
+- 编辑器源码区与预览区双向滚动同步验证通过
+- 文章库操作栏按钮图标与状态切换渲染验证通过
+- `v1.1.0` GitHub Release 工作流完成，Windows / Linux 产物与校验和文件已发布
 
 前端暂无仓库内自动化 E2E 用例（此前使用临时 Playwright 脚本验证）；建议后续把冒烟/回归用例纳入仓库与 CI。
 
@@ -133,6 +138,9 @@ bash scripts/build.sh 20261228
 5. 图片库全量列表、无虚拟滚动，图片量大时建议分页/虚拟列表
 6. 编辑器每次输入同步渲染预览，长文性能可通过 debounce/CSS 缓存/Web Worker 进一步优化
 7. 低风险安全项：静态 `/uploads`、`/avatars` 为公开访问（随机文件名）、数据文件权限 0644/0755、登录页返回管理员用户名等，详见 `docs/security.md` 第 9 节
+8. Mermaid SVG 粘贴到微信公众号后台的进一步兼容适配（当前优先保证预览与导出正确）
+
+日常进展与待办勾选记录在 [worklog.md](./worklog.md)。
 
 ## 9. 接手注意事项
 

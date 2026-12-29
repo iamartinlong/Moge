@@ -16,6 +16,7 @@
 | [audit-report.md](./audit-report.md) | 2026-12-28 全量审计发现、整改记录与遗留项 |
 | [decisions.md](./decisions.md) | 关键设计决策记录（ADR 摘要） |
 | [handover.md](./handover.md) | 项目交接文档：当前状态、入口、运维、验证与遗留项 |
+| [worklog.md](./worklog.md) | 近期工作日志、发布记录与待办清单 |
 
 项目开发规范见仓库根目录 [AGENTS.md](../AGENTS.md)。
 
