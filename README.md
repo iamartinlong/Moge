@@ -2,6 +2,8 @@
 
 > 落笔有章，排版有格。
 
+📖 **使用手册**：<https://iamartinlong.github.io/Moge/>
+
 面向微信公众号创作者的本地排版与文章管理平台：Markdown 写作、实时预览、主题与自定义 CSS、文章模板、一键复制到公众号，并提供 MCP 服务让 AI 直接创建文章。
 
 ## 功能特性
@@ -55,7 +57,7 @@ make build
 
 ## 文档
 
-- **使用手册文档站**（面向产品使用者，VitePress）：`site-docs/`，发布在 GitHub Pages
+- **使用手册文档站**（面向产品使用者，VitePress）：<https://iamartinlong.github.io/Moge/>（源码在 `site-docs/`）
 - **开发与设计文档**（面向开发者，仓库内 Markdown）：[docs/README.md](docs/README.md)
 - 面向贡献者与 AI 编码代理的项目规范见 [AGENTS.md](AGENTS.md)
 
