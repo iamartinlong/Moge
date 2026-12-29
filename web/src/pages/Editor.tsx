@@ -127,26 +127,85 @@ async function inlineLocalImages(root: HTMLElement) {
 }
 
 /**
+ * 判断是否为 Safari / WebKit 内核（不含 Chrome、Edge、Opera 等 Chromium 浏览器）。
+ * WebKit 对 copy 事件里自定义 clipboardData 支持不完整，需要走隐藏 iframe 选区复制。
+ */
+function isWebKitBrowser() {
+  const ua = navigator.userAgent || ''
+  return /AppleWebKit/.test(ua) && !/Chrome|Chromium|Edg|OPR|Android/i.test(ua)
+}
+
+/**
  * 写入渲染后的富文本剪贴板。
- * 优先选中最终渲染结果用 execCommand 复制（各浏览器兼容性最好，且不会用到
- * Markdown 编辑器里的源码选区）；失败时再用 Clipboard API 明确写入 text/html 与
- * text/plain。两者都失败返回 false，由调用方提示复制失败。
+ * - Chromium / Firefox：在 copy 事件中显式写入 text/html 与 text/plain，内容与
+ *   solveForWeChat 结果完全一致，不会带入编辑器页面的背景色、字体等计算样式。
+ * - Safari / WebKit：用隔离的隐藏 iframe 选中最终结果后复制，避免页面样式污染。
+ * - 仍然失败时再尝试 Clipboard API；全部失败返回 false 由调用方提示错误。
  */
 async function writeRichClipboard(holder: HTMLElement, html: string, plain: string): Promise<boolean> {
-  const range = document.createRange()
-  range.selectNodeContents(holder)
-  const selection = window.getSelection()
-  selection?.removeAllRanges()
-  selection?.addRange(range)
-  let copied = false
-  try {
-    copied = document.execCommand('copy')
-  } catch {
-    copied = false
-  } finally {
+  if (!isWebKitBrowser()) {
+    let handled = false
+    const onCopy = (e: ClipboardEvent) => {
+      if (!e.clipboardData) return
+      e.clipboardData.setData('text/html', html)
+      e.clipboardData.setData('text/plain', plain)
+      e.preventDefault()
+      handled = true
+    }
+    const range = document.createRange()
+    range.selectNodeContents(holder)
+    const selection = window.getSelection()
     selection?.removeAllRanges()
+    selection?.addRange(range)
+    document.addEventListener('copy', onCopy, true)
+    let copied = false
+    try {
+      copied = document.execCommand('copy')
+    } catch {
+      copied = false
+    } finally {
+      document.removeEventListener('copy', onCopy, true)
+      selection?.removeAllRanges()
+    }
+    if (copied && handled) return true
   }
-  if (copied) return true
+
+  // WebKit 兜底：在无页面样式的隐藏 iframe 中选中最终 HTML 后复制
+  let iframe: HTMLIFrameElement | null = null
+  try {
+    iframe = document.createElement('iframe')
+    iframe.setAttribute('aria-hidden', 'true')
+    iframe.style.cssText = 'position:fixed;left:-9999px;top:0;width:800px;height:600px;border:0;'
+    document.body.appendChild(iframe)
+    const doc = iframe.contentDocument
+    if (!doc) throw new Error('iframe document unavailable')
+    doc.open()
+    doc.write(
+      '<!doctype html><html><head><meta charset="utf-8"><style>' +
+        'html,body{margin:0;padding:0;background:transparent;}' +
+        'body{font-family:ui-sans-serif,system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#13221f;}' +
+        '</style></head><body>' + html + '</body></html>'
+    )
+    doc.close()
+    const docRange = doc.createRange()
+    docRange.selectNodeContents(doc.body)
+    const docSelection = iframe.contentWindow?.getSelection()
+    docSelection?.removeAllRanges()
+    docSelection?.addRange(docRange)
+    iframe.contentWindow?.focus()
+    let copied = false
+    try {
+      copied = doc.execCommand('copy')
+    } catch {
+      copied = false
+    }
+    docSelection?.removeAllRanges()
+    iframe.remove()
+    iframe = null
+    if (copied) return true
+  } catch {
+    if (iframe) iframe.remove()
+  }
 
   try {
     if (navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') {
@@ -159,7 +218,7 @@ async function writeRichClipboard(holder: HTMLElement, html: string, plain: stri
       return true
     }
   } catch {
-    /* 两种方式都失败时返回 false */
+    /* 所有路径都失败时返回 false */
   }
   return false
 }
