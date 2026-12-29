@@ -185,19 +185,46 @@ export function solveForWeChat(root: HTMLElement, primaryColor: string) {
     const images = root.getElementsByTagName(`img`)
     for (let i = 0; i < images.length; i++) {
         const image = images[i]
-        const width = image.getAttribute(`width`)!
-        const height = image.getAttribute(`height`)!
-        image.removeAttribute(`width`)
-        image.removeAttribute(`height`)
-        image.style.width = width
-        image.style.height = height
+        const width = image.getAttribute(`width`)
+        const height = image.getAttribute(`height`)
+        if (width) {
+            image.removeAttribute(`width`)
+            image.style.width = /^\d+$/.test(width) ? `${width}px` : width
+        }
+        if (height) {
+            image.removeAttribute(`height`)
+            image.style.height = /^\d+$/.test(height) ? `${height}px` : height
+        }
     }
 
     root.innerHTML = toWeChatHtml(root.innerHTML, primaryColor)
-        // 列表渲染器会输出字面量 "1. " 前缀；公众号新版的 Markdown 检测会把行首
-        // 数字加句点识别成 Markdown 有序列表，这里把句点后的空格换成 span 右边距，
-        // 视觉保持不变，但纯文本中不再出现 "1. " 语法。
-        .replace(/<li([^>]*)>(\d+)\. /g, `<li$1><span style="margin-right:0.35em;">$2.</span>`)
+
+    // 参考 doocs/md 的公众号结构修正：
+    // 1. display: table 的标题在部分手机宽度下会撑出容器
+    root.querySelectorAll<HTMLElement>(`h1, h2`).forEach((heading) => {
+        const display = heading.style.display
+        if (display !== `table` && display !== `inline-table`) return
+        heading.style.display = `block`
+        heading.style.width = `fit-content`
+        heading.style.maxWidth = `100%`
+        heading.style.boxSizing = `border-box`
+        heading.style.marginLeft = `auto`
+        heading.style.marginRight = `auto`
+        heading.style.whiteSpace = `normal`
+        heading.style.wordBreak = `break-word`
+    })
+    // 2. 表格与代码块允许横向滚动，声明 data-ignore-width 避免被公众号结构检查误报
+    root.querySelectorAll<HTMLElement>(`table`).forEach((table) => {
+        table.setAttribute(`data-ignore-width`, ``)
+        const wrapper = table.parentElement
+        if (wrapper?.tagName === `SECTION`) wrapper.setAttribute(`data-ignore-width`, ``)
+    })
+    root.querySelectorAll<HTMLElement>(`pre`).forEach((pre) => {
+        pre.setAttribute(`data-ignore-width`, ``)
+        if (pre.style.width.trim() === `100%`) pre.style.width = `auto`
+        const overflowX = pre.style.overflowX || pre.style.overflow
+        if (overflowX !== `auto` && overflowX !== `scroll`) pre.style.overflowX = `auto`
+    })
 
     const spacer = document.createElement(`p`)
     spacer.style.fontSize = `0`
