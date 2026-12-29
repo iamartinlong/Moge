@@ -40,6 +40,7 @@ import { BrandMark } from '@/components/BrandMark'
 import { AccountAvatar } from '@/components/account/AccountAvatar'
 import { AccountDialog } from '@/components/account/AccountDialog'
 import { cn } from '@/lib/utils'
+import appVersion from 'virtual:moge-version'
 
 const NAV_GROUPS = [
   {
@@ -80,6 +81,7 @@ const ROUTE_TITLES: Record<string, string> = {
 }
 
 const COLLAPSE_KEY = 'moge-sidebar-collapsed'
+const APP_VERSION = appVersion.trim().replace(/^v/i, '')
 
 export function AppShell() {
   const navigate = useNavigate()
@@ -143,7 +145,17 @@ export function AppShell() {
               <span className="block truncate text-sm font-semibold">
                 {activeAccount?.name || '我的公众号'}
               </span>
-              <span className="block truncate text-[11px] text-muted-foreground">公众号工作区</span>
+              <span className="flex min-w-0 items-center gap-1.5 text-[11px] leading-tight text-muted-foreground">
+                <span className="truncate">公众号工作区</span>
+                {APP_VERSION && (
+                  <span
+                    className="shrink-0 text-[10px] font-medium tabular-nums text-muted-foreground/80"
+                    title={`当前版本 v${APP_VERSION}`}
+                  >
+                    v{APP_VERSION}
+                  </span>
+                )}
+              </span>
             </span>
             <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" />
           </button>

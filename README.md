@@ -59,6 +59,7 @@ make build
 
 - **使用手册文档站**（面向产品使用者，VitePress）：<https://iamartinlong.github.io/Moge/>（源码在 `site-docs/`）
 - **开发与设计文档**（面向开发者，仓库内 Markdown）：[docs/README.md](docs/README.md)
+- 版本号规则与发布流程见 [docs/release.md](docs/release.md)
 - 面向贡献者与 AI 编码代理的项目规范见 [AGENTS.md](AGENTS.md)
 
 ## 数据与安全

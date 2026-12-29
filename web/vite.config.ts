@@ -1,10 +1,31 @@
-import { defineConfig } from 'vite'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { resolve } from 'path'
+
+const appVersion =
+  process.env.MOGE_VERSION?.trim() ||
+  readFileSync(resolve(import.meta.dirname, '../VERSION'), 'utf8').trim()
+
+function appVersionPlugin(version: string): Plugin {
+  const id = 'virtual:moge-version'
+  const resolvedId = `\0${id}`
+  return {
+    name: 'moge-app-version',
+    resolveId(source) {
+      if (source === id) return resolvedId
+    },
+    load(source) {
+      if (source === resolvedId) {
+        return `export default ${JSON.stringify(version.replace(/^v/i, ''))}`
+      }
+    },
+  }
+}
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [appVersionPlugin(appVersion), react(), tailwindcss()],
   resolve: {
     alias: {
       '@': resolve(import.meta.dirname, 'src'),

@@ -81,8 +81,8 @@ pnpm -C web build
 # 构建单二进制
 # 1) pnpm -C web build
 # 2) 复制 web/dist/* 到 server/internal/webapp/dist/（保留 .gitkeep）
-# 3) cd server && go build -trimpath -ldflags "-s -w -X main.version=YYYYMMDD" -o bin/moge.exe ./cmd/moge
-# 或 bash scripts/build.sh YYYYMMDD
+# 3) cd server && go build -trimpath -ldflags "-s -w -X main.version=$(tr -d '\r\n' < ../VERSION)" -o bin/moge.exe ./cmd/moge
+# 或 bash scripts/build.sh（默认读取根目录 VERSION）
 ```
 
 - 修改前端后如需单二进制运行，必须重新构建并更新 `server/internal/webapp/dist`（仅 `.gitkeep` 入库，构建产物不入库）
@@ -111,6 +111,7 @@ pnpm -C web build
 
 ## 7. 数据与版本变更
 
+- 版本号唯一来源为根目录 `VERSION`（SemVer，不带 `v`）；`web/package.json`、`site-docs/package.json` 必须同步；发布前更新 `VERSION` 并打 `vX.Y.Z` Tag，详见 [docs/release.md](docs/release.md)；前端版本号通过 `__APP_VERSION__` 注入，不得在组件中硬编码
 - 修改 per-account `index.db` schema 时：更新 `store/store.go` 的 `CREATE TABLE`，并对旧库写幂等 `ALTER TABLE ... ADD COLUMN`（忽略 duplicate column），同时保证 `Reindex()` 能重建新字段
 - 修改 `app.db` / `auth.db` schema 同理需要兼容已有数据库（`CREATE TABLE IF NOT EXISTS` + `ALTER TABLE` 兼容）
 - 任何影响备份导入/导出格式的改动需更新 `docs/data-model.md`、`docs/api.md` 与测试

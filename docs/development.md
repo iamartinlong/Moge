@@ -32,7 +32,7 @@ Vite 已代理 `/api`、`/uploads`、`/avatars` 与精确 `/mcp` 到 `http://127
 | `-addr` | `127.0.0.1:8199` | 监听地址；非回环地址必须加 `-allow-public` |
 | `-data` / `MOGE_DATA` | 可执行文件旁 `data/` | 数据目录；相对路径按当前工作目录解析 |
 | `-allow-public` | `false` | 允许非回环监听；写请求严格同源校验 |
-| 版本注入 | `dev` | `-ldflags "-X main.version=YYYYMMDD"` |
+| 版本注入 | `dev`（脚本传入 `VERSION`） | 发布构建 `-ldflags "-X main.version=X.Y.Z"`，见 [release.md](./release.md) |
 
 ## 3. 检查与测试
 
@@ -68,18 +68,19 @@ New-Item -ItemType Directory -Force server\internal\webapp\dist | Out-Null
 Copy-Item -Recurse -Force web\dist\* server\internal\webapp\dist\
 New-Item -ItemType File -Force server\internal\webapp\dist\.gitkeep | Out-Null
 
-# 3. 构建后端
+# 3. 构建后端（版本号读取根目录 VERSION）
+$ver = (Get-Content ..\VERSION -Raw).Trim()
 cd server
-go build -trimpath -ldflags "-s -w -X main.version=20261228" -o bin/moge.exe ./cmd/moge
+go build -trimpath -ldflags "-s -w -X main.version=$ver" -o bin/moge.exe ./cmd/moge
 ```
 
 或使用脚本：
 
 ```bash
-bash scripts/build.sh 20261228
+bash scripts/build.sh
 ```
 
-脚本会执行 `pnpm install --prefer-offline`、构建前端、复制产物并编译 `server/bin/moge.exe`。
+脚本默认从仓库根目录 `VERSION` 读取版本号并同时注入前端（`MOGE_VERSION`）与后端（`main.version`）。版本号规则、发布步骤与校验见 [release.md](./release.md)。
 
 > 注意：`server/internal/webapp/dist` 下的构建产物不入库，仅 `.gitkeep` 入库；修改前端后必须重新构建并内嵌，否则单二进制仍是旧界面。
 
@@ -123,9 +124,13 @@ Remove-Item -Recurse -Force data\dev
 
 ## 8. 发布前检查清单
 
+完整发布规范见 [release.md](./release.md)（版本号来源、递增规则、Tag 与 Release 工作流）。
+
+- [ ] 已更新根目录 `VERSION`，并与 `web/package.json`、`site-docs/package.json` 保持一致
 - [ ] `go test ./...`、`go vet ./...` 通过
 - [ ] `pnpm -C web typecheck`、`pnpm -C web build` 通过
 - [ ] 更新 `server/internal/webapp/dist` 并重新构建二进制
-- [ ] 手工/自动化验证：登录、账号切换、文章保存（含关闭前保存）、图片库、备份导入配置勾选、MCP 令牌、编辑器预览 XSS 净化
+- [ ] 手工/自动化验证：登录、账号切换、文章保存（含关闭前保存）、图片库、备份导入配置勾选、MCP 令牌、编辑器预览 XSS 净化、复制到公众号
+- [ ] 确认左上角版本号与 `/api/health.version` 均为新版本
 - [ ] 更新 `docs/` 与 `README.md` 中受影响的行为说明
 - [ ] 使用规范的提交信息（`feat:` / `fix:` / `docs:` / `perf:` / `refactor:` / `build:` / `chore:`）

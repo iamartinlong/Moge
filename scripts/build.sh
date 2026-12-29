@@ -3,11 +3,11 @@
 # 用法：bash scripts/build.sh [版本标记]
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VER="${1:-$(date +%Y%m%d%H%M)}"
+VER="${1:-$(tr -d '\r\n' < "$ROOT/VERSION")}"
 
-echo "==> 1/3 构建前端 (web)"
+echo "==> 1/3 构建前端 (web)，版本 $VER"
 pnpm -C "$ROOT/web" install --prefer-offline
-pnpm -C "$ROOT/web" build
+MOGE_VERSION="$VER" pnpm -C "$ROOT/web" build
 
 echo "==> 2/3 内嵌前端产物"
 rm -rf "$ROOT/server/internal/webapp/dist"
