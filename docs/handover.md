@@ -12,7 +12,7 @@
 - GitHub：`https://github.com/iamartinlong/Moge.git`（`main` 已推送）
 - 项目结构：单仓 `web/`（React 前端）+ `server/`（Go 后端）+ `docs/` + `AGENTS.md`
 - 历史说明：新仓库使用全新初始提交（`69b426b`），已移除旧项目历史以及旧 `.workflow/`、`.husky/`、迁移计划等遗留文件；原 `Super.Weditor.Web` 仓库仅作为历史对照保留，不再作为本版本主开发目录
-- 当前发布：`v1.0.1` 起产品命名统一为 **MOGE / moge**（可执行文件 `moge.exe`、`moge-*-amd64`，环境变量 `MOGE_*`，Cookie `moge_token`）；`v1.0.0` 为历史 `weditor` 命名版本
+- 当前发布：`v1.1.0`（MCP 图片库查询/上传/图片分组与 Skills 接入、Mermaid 主题跟随与 17 种图表组件、编辑器源码/预览双向滚动同步、文章库操作按钮图标）；`v1.0.1` 起产品命名统一为 **MOGE / moge**（可执行文件 `moge.exe`、`moge-*-amd64`，环境变量 `MOGE_*`，Cookie `moge_token`）；`v1.0.0` 为历史 `weditor` 命名版本
 - 当前功能可用，`go test ./...`、`go vet ./...`、`pnpm typecheck`、`pnpm build` 均通过
 - 生产构建、CSP、编辑器 XSS 净化、公众号切换保存、备份导入配置隔离等关键路径已用 Playwright 实测验证
 
@@ -28,7 +28,7 @@
 - **图片库**：第一格上传卡片、拖拽/多选上传、分组新建/重命名/删除、关键字与名称搜索（搜索图标原地宽度动画展开）、图片预览弹窗、名称内联编辑、编辑名称/关键字/分组、timeago 时间、三点悬浮/点击操作按钮、批量选择/移动/删除、顶部居中选中浮动条（从上到下淡入动画）
 - **样式方案**：全局共享，新建/编辑/删除，内置方案不可删除
 - **备份与导入**：下载/导入当前公众号备份（zip），导入前自动安全快照；全局样式方案/设置默认不覆盖，勾选恢复配置时才替换；导出不包含图片/回收站/令牌
-- **MCP 接入**：访问令牌（`mg_pat_...`，只存哈希）、多公众号授权（默认仅 `default`，显式 `*` 才全部）、过期时间、吊销；Streamable HTTP MCP 工具：`list_accounts`、`create_article`、`list_articles`、`get_article`、`list_presets`
+- **MCP 接入**：访问令牌（`mg_pat_...`，只存哈希）、多公众号授权（默认仅 `default`，显式 `*` 才全部）、过期时间、吊销；Streamable HTTP MCP 工具：`list_accounts`、`create_article`、`list_articles`、`get_article`、`list_presets`、`list_images`、`list_image_groups`、`upload_image`（base64，≤10MB，PNG/JPG/GIF/WEBP）、`create_image_group`（9 个工具，`image:read` / `image:write` 独立权限）；MCP 接入页面分「访问令牌 / MCP 接入 / Skills」标签，内置 `moge-wechat-publisher` Skill
 - **其他**：概览 Dashboard、浅色/深色主题、shadcn/Radix UI 组件（下拉统一 Radix Select）
 
 ## 3. 安全与审计整改摘要
