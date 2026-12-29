@@ -353,6 +353,13 @@ export function EditorPage() {
     document.body.style.userSelect = 'none'
   }
 
+  const syncPreviewScroll = useCallback((ratio: number) => {
+    const preview = previewScrollRef.current
+    if (!preview) return
+    const max = preview.scrollHeight - preview.clientHeight
+    preview.scrollTop = max > 0 ? max * Math.min(1, Math.max(0, ratio)) : 0
+  }, [])
+
   // 预览 DOM 每次随 store.output 更新；主题/主色/字体/字号变化会更新 output 并触发重绘。
   // Mermaid 初始化与渲染统一走 mermaidRuntime，按当前样式生成主题并支持取消旧任务。
   useEffect(() => {
@@ -741,7 +748,7 @@ ${content}
             </div>
             <EditorToolbar />
             <div className="editor-host min-h-0 flex-1 overflow-hidden bg-card">
-              <MarkdownEditor />
+              <MarkdownEditor onScroll={syncPreviewScroll} />
             </div>
             <div className="flex h-7 shrink-0 items-center justify-between border-t bg-muted/25 px-3 text-[11px] text-muted-foreground">
               <div className="flex items-center gap-3">

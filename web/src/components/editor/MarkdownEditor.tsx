@@ -6,9 +6,11 @@ import { useThemeStore } from '@/stores/theme'
 import { formatDoc } from '@/utils/markdown'
 import { altKey, ctrlKey, shiftKey } from '@/settings/markdown'
 
-export function MarkdownEditor() {
+export function MarkdownEditor({ onScroll }: { onScroll?: (ratio: number) => void } = {}) {
   const hostRef = useRef<HTMLTextAreaElement | null>(null)
   const editorRef = useRef<CodeMirror.EditorFromTextArea | null>(null)
+  const onScrollRef = useRef(onScroll)
+  onScrollRef.current = onScroll
   const theme = useThemeStore((s) => s.theme)
 
   useEffect(() => {
@@ -62,7 +64,23 @@ export function MarkdownEditor() {
       useEditorStore.getState().setEditorContent(instance.getValue())
     })
 
+    // 源码区滚动时把滚动进度同步给预览区，让右侧预览跟随滚动
+    const scroller = instance.getScrollerElement()
+    let scrollFrame = 0
+    const handleScroll = () => {
+      if (scrollFrame) return
+      scrollFrame = requestAnimationFrame(() => {
+        scrollFrame = 0
+        const max = scroller.scrollHeight - scroller.clientHeight
+        const ratio = max > 0 ? scroller.scrollTop / max : 0
+        onScrollRef.current?.(Math.min(1, Math.max(0, ratio)))
+      })
+    }
+    scroller.addEventListener('scroll', handleScroll, { passive: true })
+
     return () => {
+      scroller.removeEventListener('scroll', handleScroll)
+      if (scrollFrame) cancelAnimationFrame(scrollFrame)
       cm.setEditor(null)
       editorRef.current = null
       try {
