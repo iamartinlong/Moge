@@ -358,7 +358,7 @@ export function McpAccessPage() {
 
       {/* 创建令牌 */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto">
           <DialogHeader>
             <DialogTitle>创建访问令牌</DialogTitle>
             <DialogDescription>为指定 MCP 客户端创建一个独立令牌，便于随时吊销。</DialogDescription>
@@ -462,7 +462,7 @@ export function McpAccessPage() {
 
       {/* 新令牌只显示一次 */}
       <Dialog open={!!createdToken} onOpenChange={(open) => !open && setCreatedToken(null)}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-h-[90vh] max-w-lg overflow-x-hidden overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Check className="size-5 text-emerald-600" /> 令牌已创建
@@ -471,24 +471,25 @@ export function McpAccessPage() {
               请立即复制并妥善保存。关闭此窗口后将无法再次查看完整令牌。
             </DialogDescription>
           </DialogHeader>
-          <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2.5 font-mono text-xs">
+          <div className="flex min-w-0 items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2.5 font-mono text-xs">
             <span className="min-w-0 flex-1 break-all">{createdToken?.token}</span>
             <Button
               variant="outline"
               size="sm"
+              className="shrink-0"
               onClick={() => createdToken && void copy(createdToken.token, '令牌已复制')}
             >
               <Copy /> 复制
             </Button>
           </div>
-          <div>
-            <div className="mb-2 flex items-center justify-between">
+          <div className="min-w-0">
+            <div className="mb-2 flex items-center justify-between gap-2">
               <span className="text-sm font-medium">客户端配置</span>
-              <Button variant="ghost" size="sm" onClick={() => void copy(configSnippet, '配置已复制')}>
+              <Button variant="ghost" size="sm" className="shrink-0" onClick={() => void copy(configSnippet, '配置已复制')}>
                 <Copy /> 复制配置
               </Button>
             </div>
-            <pre className="overflow-x-auto rounded-lg border bg-muted/40 p-3 font-mono text-xs leading-5">
+            <pre className="w-full max-w-full min-w-0 overflow-x-auto whitespace-pre-wrap break-all rounded-lg border bg-muted/40 p-3 font-mono text-xs leading-5">
               {configSnippet}
             </pre>
           </div>
