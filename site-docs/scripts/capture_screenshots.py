@@ -178,7 +178,18 @@ def main():
         def ensure_article(title, body, author="墨格编辑", summary="", status="draft"):
             existing = next((a for a in articles if a["title"] == title), None)
             if existing:
-                return existing
+                detail = api(f"/api/articles/{existing['id']}", headers=hdr)
+                if (
+                    detail["body"] != body
+                    or detail.get("author") != author
+                    or detail.get("summary") != summary
+                    or detail.get("status") != status
+                ):
+                    detail = api(f"/api/articles/{detail['id']}", "PUT", {
+                        **detail, "body": body, "author": author, "summary": summary, "status": status,
+                    }, headers=hdr)
+                    articles[articles.index(existing)] = detail
+                return detail
             created = api("/api/articles", "POST", {"title": title, "body": body}, headers=hdr)
             if status != created["status"] or author != created.get("author") or summary != created.get("summary"):
                 created = api(f"/api/articles/{created['id']}", "PUT", {
@@ -246,15 +257,6 @@ console.log('让排版更简单', theme.primary)
                 "account_ids": [aid], "expires_in_days": 30,
             }, headers=hdr)
 
-        # 演示样式方案（如不存在则创建）
-        presets = api("/api/presets")["items"]
-        if not any(p["name"] == "春日清新" for p in presets):
-            api("/api/presets", "POST", {
-                "name": "春日清新",
-                "css": "/* 春日清新：适用于生活与设计类文章 */\np { line-height: 1.8; letter-spacing: 0.04em; }",
-                "style": {},
-            })
-
         # 截图：管理页面
         page.goto(f"{BASE}/dashboard", wait_until="networkidle")
         page.wait_for_timeout(700)
@@ -271,10 +273,6 @@ console.log('让排版更简单', theme.primary)
         page.goto(f"{BASE}/templates", wait_until="networkidle")
         page.wait_for_timeout(600)
         page.screenshot(path=str(OUT_DIR / "templates.jpg"), type="jpeg", quality=84)
-
-        page.goto(f"{BASE}/presets", wait_until="networkidle")
-        page.wait_for_timeout(600)
-        page.screenshot(path=str(OUT_DIR / "presets.jpg"), type="jpeg", quality=84)
 
         # 图片库：默认视图
         page.goto(f"{BASE}/images", wait_until="networkidle")
@@ -305,6 +303,18 @@ console.log('让排版更简单', theme.primary)
         page.keyboard.press("Escape")
         page.wait_for_timeout(200)
         page.screenshot(path=str(OUT_DIR / "editor.jpg"), type="jpeg", quality=84)
+
+        # 样式方案页放在编辑器之后截图：编辑器首次打开会创建默认方案
+        presets = api("/api/presets")["items"]
+        if not any(p["name"] == "春日清新" for p in presets):
+            api("/api/presets", "POST", {
+                "name": "春日清新",
+                "css": "/* 春日清新：适用于生活与设计类文章 */\np { line-height: 1.8; letter-spacing: 0.04em; }",
+                "style": {},
+            })
+        page.goto(f"{BASE}/presets", wait_until="networkidle")
+        page.wait_for_timeout(600)
+        page.screenshot(path=str(OUT_DIR / "presets.jpg"), type="jpeg", quality=84)
 
         page.goto(f"{BASE}/backup", wait_until="networkidle")
         page.wait_for_timeout(600)
