@@ -24,7 +24,7 @@ web/src/
 ├── pages/                  # Login、Dashboard、Articles、Templates、Images、Presets、Trash、Backup、McpAccess、Settings、Accounts、Editor
 ├── stores/                 # auth.ts、account.ts、editor.ts、theme.ts
 ├── lib/                    # api.ts、markdownEngine.ts、articleTemplates.ts、cm.ts、utils.ts
-├── packages/               # 46 个排版组件（Mermaid、卡片、边框、标题、装饰等，纯 TS 渲染函数）
+├── packages/               # 49 个排版组件（17 种 Mermaid 图表 + 卡片、边框、标题、装饰等，纯 TS 渲染函数）
 ├── settings/markdown/      # theme.ts、style.ts（字体、颜色、代码主题预设）
 └── utils/markdown/         # renderer.ts、MDAlert.ts、MDKatex.js、index.ts（复制/导出/格式化）
 ```
@@ -155,7 +155,7 @@ web/src/
 ## 8. 构建与分包
 
 - 页面组件全部 `React.lazy`；主入口 JS 约 700KB（未压缩）
-- Mermaid 在渲染器中使用动态 `import('mermaid')`；Prettier 在 `formatDoc` 中动态加载插件；避免进入首屏主包
+- Mermaid 在 `lib/mermaidRuntime.ts` 中按需动态 `import('mermaid')`，由 `lib/mermaidTheme.ts` 按文章主题/主色/字体/字号生成 5 套视觉变体；`renderer.ts` 只输出占位节点；Prettier 在 `formatDoc` 中动态加载插件；避免进入首屏主包
 - 编辑器/模板页加载独立的 `markdownEngine` chunk（约 1.4MB，含 highlight.js 等）
 - Go 服务启用 gzip 压缩；静态资源长缓存 `immutable`
 - `index.html` 中 MathJax 配置必须保持外置文件（CSP `script-src 'self'`）

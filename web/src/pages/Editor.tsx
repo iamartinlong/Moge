@@ -61,6 +61,7 @@ import { cm } from '@/lib/cm'
 import { ARTICLE_TEMPLATES } from '@/lib/articleTemplates'
 import { apiErrorText } from '@/lib/api'
 import { clampCodePoints, cn } from '@/lib/utils'
+import { renderMermaidInElement } from '@/lib/mermaidRuntime'
 import { solveForWeChat } from '@/utils/markdown'
 
 const SPLIT_KEY = 'moge-editor-split'
@@ -304,6 +305,7 @@ export function EditorPage() {
   const navigatingAwayRef = useRef(false)
   const splitRef = useRef<HTMLDivElement | null>(null)
   const previewScrollRef = useRef<HTMLDivElement | null>(null)
+  const previewRef = useRef<HTMLDivElement | null>(null)
   const draggingRef = useRef(false)
 
   useEffect(() => {
@@ -350,6 +352,36 @@ export function EditorPage() {
     document.body.style.cursor = 'col-resize'
     document.body.style.userSelect = 'none'
   }
+
+  // 预览 DOM 每次随 store.output 更新；主题/主色/字体/字号变化会更新 output 并触发重绘。
+  // Mermaid 初始化与渲染统一走 mermaidRuntime，按当前样式生成主题并支持取消旧任务。
+  useEffect(() => {
+    const root = previewRef.current
+    if (!root || !ready) return
+    // 如果主题/主色/字体/字号变化但 output 字符串恰好没变，React 不会重写 innerHTML，
+    // 此时预览里仍是旧 SVG 或上一轮尚未完成的占位节点，需要先从最新 output 恢复源码占位节点再按新主题重绘。
+    if (
+      root.querySelector(
+        '[data-mermaid-rendered], [data-mermaid-error], pre[data-mermaid-rendering]'
+      )
+    ) {
+      root.innerHTML = store.output
+    }
+    const controller = new AbortController()
+    void renderMermaidInElement(
+      root,
+      {
+        theme: store.theme,
+        primaryColor: store.primaryColor,
+        fontFamily: store.fontFamily,
+        fontSize: store.fontSize,
+      },
+      { signal: controller.signal }
+    ).catch((error) => {
+      console.error('渲染 Mermaid 图表失败', error)
+    })
+    return () => controller.abort()
+  }, [ready, store.output, store.theme, store.primaryColor, store.fontFamily, store.fontSize, viewType])
 
   const loadFromRoute = useCallback(async (routeId: string, routeTemplateId: string) => {
     const state = useEditorStore.getState()
@@ -448,10 +480,19 @@ export function EditorPage() {
   }
 
   const exportHtml = async () => {
+    const editorState = useEditorStore.getState()
+    editorState.refreshPreview()
+    const latest = useEditorStore.getState()
     const holder = document.createElement('div')
-    holder.innerHTML = store.output
+    holder.innerHTML = latest.output
+    await renderMermaidInElement(holder, {
+      theme: latest.theme,
+      primaryColor: latest.primaryColor,
+      fontFamily: latest.fontFamily,
+      fontSize: latest.fontSize,
+    })
     await inlineLocalImages(holder)
-    const content = solveForWeChat(holder, store.primaryColor)
+    const content = solveForWeChat(holder, latest.primaryColor)
     const html = `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -482,6 +523,12 @@ ${content}
       editorState.refreshPreview()
       const latest = useEditorStore.getState()
       holder.innerHTML = latest.output
+      await renderMermaidInElement(holder, {
+        theme: latest.theme,
+        primaryColor: latest.primaryColor,
+        fontFamily: latest.fontFamily,
+        fontSize: latest.fontSize,
+      })
       await inlineLocalImages(holder)
       const html = solveForWeChat(holder, latest.primaryColor)
       const plain = buildPlainText(holder)
@@ -795,6 +842,7 @@ ${content}
                     <span className="h-1.5 w-16 rounded-full bg-zinc-200" />
                   </div>
                   <div
+                    ref={previewRef}
                     className="preview-paper min-h-[560px] p-5 pt-4"
                     style={{ ['--md-primary-color' as string]: store.primaryColor }}
                     dangerouslySetInnerHTML={{ __html: store.output }}
@@ -809,6 +857,7 @@ ${content}
                     <span className="ml-2 text-[10px] text-muted-foreground">文章预览</span>
                   </div>
                   <div
+                    ref={previewRef}
                     className="preview-paper min-h-[560px] p-8"
                     style={{ ['--md-primary-color' as string]: store.primaryColor }}
                     dangerouslySetInnerHTML={{ __html: store.output }}

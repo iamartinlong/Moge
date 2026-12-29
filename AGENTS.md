@@ -48,7 +48,7 @@ web/src/
   pages/                路由页面（App.tsx 中全部 lazy 加载）
   stores/               Zustand：auth/account/editor/theme
   lib/                  api.ts（统一请求）、markdownEngine.ts（渲染+净化）
-  packages/             46 个排版组件（纯渲染）
+  packages/             49 个排版组件（纯渲染）
   settings/markdown/    主题/样式预设
   utils/markdown/       渲染器、复制/导出、格式化
 server/

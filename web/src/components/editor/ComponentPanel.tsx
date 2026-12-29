@@ -30,7 +30,10 @@ export function ComponentPanel({ className }: { className?: string }) {
     return CATEGORIES.filter((cat) => tab === 'all' || tab === cat.key).map((cat) => {
       const list = (packagesList[cat.key] || []).filter((item) => {
         if (!q) return true
-        return `${item.title} ${item.categoryName}`.toLowerCase().includes(q)
+        const keywords = Array.isArray(item.keywords) ? item.keywords.join(' ') : ''
+        return `${item.title} ${item.categoryName} ${item.diagramType || ''} ${keywords} ${item.key}`
+          .toLowerCase()
+          .includes(q)
       })
       return { ...cat, items: list }
     })
@@ -64,7 +67,7 @@ export function ComponentPanel({ className }: { className?: string }) {
           <Input
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
-            placeholder="搜索排版组件"
+            placeholder="搜索组件或图表类型"
             className="h-8 rounded-lg bg-muted/40 pl-8 text-xs shadow-none focus-visible:bg-background"
           />
         </div>
@@ -128,7 +131,7 @@ export function ComponentPanel({ className }: { className?: string }) {
                         <span className="truncate text-[11px] font-medium leading-4">{item.title}</span>
                       </span>
                       <span className="truncate pl-3 text-[10px] leading-3 text-muted-foreground">
-                        {item.categoryName}
+                        {item.diagramType ? `${item.categoryName} · ${item.diagramType}` : item.categoryName}
                       </span>
                     </button>
                   ))}

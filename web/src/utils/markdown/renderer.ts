@@ -95,11 +95,17 @@ const macCodeSvg = `
   </svg>
 `.trim()
 
+function escapeHtml(text: string): string {
+    return text
+        .replace(/&/g, `&amp;`)
+        .replace(/</g, `&lt;`)
+        .replace(/>/g, `&gt;`)
+}
+
 export function initRenderer(opts: IOpts) {
     const footnotes: [number, string, string][] = []
     let footnoteIndex: number = 0
     let styleMapping: ThemeStyles = buildTheme(opts)
-    let codeIndex: number = 0
     let listIndex: number = 0
     let isOrdered: boolean = false
 
@@ -164,15 +170,10 @@ export function initRenderer(opts: IOpts) {
         },
 
         code({ text, lang = `` }: Tokens.Code): string {
-            // 扩展1：mermaid图表
+            // 扩展1：mermaid图表。只输出带源码的占位节点，由预览/导出链路按当前主题统一渲染，
+            // 避免渲染器内部裸调用 mermaid.run() 导致主题不跟随、竞态和导出缺失 SVG。
             if (lang.startsWith(`mermaid`)) {
-                clearTimeout(codeIndex)
-                codeIndex = setTimeout(() => {
-                    void import('mermaid')
-                        .then(({ default: mermaid }) => mermaid.run())
-                        .catch(() => {})
-                }, 0) as any as number
-                return `<pre class="mermaid">${text}</pre>`
+                return `<pre class="mermaid" data-mermaid-pending="true">${escapeHtml(text)}</pre>`
             }
             // 扩展2：滚动代码块
             if (lang.startsWith('scroll')) {

@@ -228,6 +228,23 @@
 .preview-paper table {
   max-width: 100%;
 }
+.preview-paper .mermaid-diagram {
+  max-width: 100%;
+}
+.preview-paper .mermaid-diagram svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+.preview-paper pre.mermaid[data-mermaid-pending] {
+  overflow-x: auto;
+  padding: 12px;
+  border-radius: 8px;
+  background: #f7f7f7;
+  font-size: 12px;
+  line-height: 1.5;
+}
 
 /* 图片选中浮动条：出现时从上往下展开 */
 @keyframes selection-bar-in {

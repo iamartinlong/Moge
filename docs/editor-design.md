@@ -16,12 +16,14 @@ Markdown (CodeMirror)
   └─ marked.parse + MDKatex + markedAlert + 自定义 renderer
        ├─ 主题/CSS：css2json → customCssWithTemplate → buildTheme
        ├─ 代码块：highlight.js（代码主题通过 <link id="hljs"> 切换）
-       ├─ Mermaid：动态 import('mermaid') 后 mermaid.run()
-       ├─ 排版组件：packages 中 46 个纯函数 render（Card/Heading/Border/Timeline/Mermaid 等）
+       ├─ Mermaid：只输出 `<pre class="mermaid" data-mermaid-pending>` 占位源码，不在此处调用 Mermaid
+       ├─ 排版组件：packages 中 49 个纯函数 render（Card/Heading/Border/Timeline/Mermaid 等）
        └─ 脚注/附加 <style>
   └─ DOMPurify 净化（允许 style 标签与安全 SVG/MathML，清理脚本/事件/危险样式）
   └─ 包装为 <section data-tools="stylelish-editor">... 写入 store.output
   └─ 预览区 dangerouslySetInnerHTML（仅接收净化后 HTML）
+  └─ 预览 effect 调用 lib/mermaidRuntime.renderMermaidInElement：动态 import('mermaid')，
+     buildMermaidConfig 按 theme/primaryColor/fontFamily/fontSize 生成配置，逐个替换占位节点为 SVG
 ```
 
 安全要求：
@@ -52,8 +54,9 @@ Markdown (CodeMirror)
 
 - `toWeChatHtml`：`juice` 内联 CSS、处理 li 嵌套列表、适配微信不支持的 position/变量/节点
 - `solveForWeChat`：图片宽高内联 → `toWeChatHtml` → 顶部补零高度空段（纯 SVG 内容复制兼容）→ Mermaid `.nodeLabel` 外层补 xmlns
-- 复制流程（`Editor.tsx`）：`inlineLocalImages` 把正文中 `/uploads/...` 图片转 data URL → 先写入隐藏容器 → `solveForWeChat` → `document.execCommand('copy')`
-- 导出 HTML 使用同一 `solveForWeChat` 链路，保证粘贴/导出结果一致
+- Mermaid 渲染统一由 `lib/mermaidRuntime.ts` 负责：预览与复制/导出共用 `renderMermaidInElement`，按当前样式生成 `theme: 'base' + themeVariables` 配置，并设置 `output.cssVariables = false` 让导出的 SVG 颜色为字面量；单个图表语法错误显示错误卡片
+- 复制流程（`Editor.tsx`）：`refreshPreview` → 在隐藏容器写入 output → `renderMermaidInElement` 生成当前主题 SVG → `inlineLocalImages` 把 `/uploads/...` 图片转 data URL → `solveForWeChat` → `document.execCommand('copy')`
+- 导出 HTML 使用同一 `renderMermaidInElement` + `solveForWeChat` 链路，保证粘贴/导出结果一致且包含渲染后的 SVG
 - 导出 Markdown 直接下载正文；导出 HTML 下载完整文档
 - `inlineLocalImages` 对 `/uploads/` 开头的图片执行同源 `fetch`；图片路径已包含账号 ID，天然隔离
 
@@ -74,13 +77,13 @@ Markdown (CodeMirror)
 ## 7. 模板与组件
 
 - `ARTICLE_TEMPLATES`（`web/src/lib/articleTemplates.ts`）：6 套场景模板（编辑手记、实战教程、活动预告、人物专访、周报盘点、节日散文），`/templates` 页面可预览与用模板新建
-- `packages/`：按分类组织（Charts/Mermaid、Decorates/Cards/Borders/Timelines/Scrolls、Heading/Common/Recommand/Mores）；`findComponent(lang)` 按代码块语言查找并渲染
+- `packages/`：按分类组织（Charts/Mermaid 17 种图表配置、Decorates/Cards/Borders/Timelines/Scrolls、Heading/Common/Recommand/Mores）；`findComponent(lang)` 按代码块语言查找并渲染；组件面板支持按中文名/英文图表类型/关键字搜索
 - `TemplateModal` 模板快速插入；`ComponentPanel` 组件面板；`TableModal`、`ReadmoreModal`、`CssEditorModal` 等弹窗
 - 模板预览同样通过 `renderMarkdown`（已净化）
 
 ## 8. 已知限制与演进方向
 
 - 预览在每次正文变更时同步渲染（含 CSS 解析、marked 扩展注册、highlight.js）；长文输入性能可通过渲染防抖、CSS 解析缓存、Web Worker 进一步优化
-- Mermaid/远端代码高亮主题依赖网络（代码高亮主题 URL）；离线场景需本地化主题资源
+- 远端代码高亮主题依赖网络（代码高亮主题 URL）；离线场景需本地化主题资源。Mermaid 13 及其图表插件随前端构建产物打包为本地动态 chunk，不依赖外网 CDN
 - 编辑器状态模块级单例，后续可拆分为多实例会话、补充单元测试
 - `packages` 与 `utils/markdown` 为迁移自旧版 Vue 编辑器的复用代码，存在 `any` 与旧拼写（如 `babckgroundTexture`），改动时保持兼容并逐步类型化
