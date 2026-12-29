@@ -2,6 +2,10 @@
 
 墨格 MOGE 提供 MCP（Model Context Protocol）服务，让支持 Streamable HTTP 的 AI 客户端可以直接创建和查询文章。MCP 使用独立访问令牌鉴权，不使用浏览器登录状态。
 
+![MCP 接入](/screenshots/mcp.jpg)
+
+*MCP 接入页：服务地址、客户端配置示例与可用工具（图示为演示环境端口，默认地址为 `http://127.0.0.1:8199/mcp`）*
+
 ## 1. 创建访问令牌
 
 进入侧边栏 **MCP 接入** 页面，点击 **创建访问令牌**：

@@ -39,6 +39,7 @@ export default defineConfig({
           items: [
             { text: '快速上手', link: '/guide/getting-started' },
             { text: '登录与账号安全', link: '/guide/login' },
+            { text: '部署与更新', link: '/guide/deploy' },
           ],
         },
         {

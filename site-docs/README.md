@@ -30,11 +30,13 @@ site-docs/
 │       └── custom.css       # 品牌色 #0f766e 主题
 ├── public/
 │   ├── favicon.svg
-│   └── logo.svg
+│   ├── logo.svg
+│   └── screenshots/         # 由脚本驱动的真实界面截图
 ├── index.md                 # 首页
 ├── guide/                   # 使用手册内容
 │   ├── getting-started.md
 │   ├── login.md
+│   ├── deploy.md
 │   ├── accounts.md
 │   ├── dashboard.md
 │   ├── articles.md
@@ -47,8 +49,27 @@ site-docs/
 │   ├── mcp.md
 │   ├── settings.md
 │   └── faq.md
+├── scripts/
+│   └── capture_screenshots.py   # 驱动真实页面生成界面截图
 └── README.md
 ```
+
+## 界面截图
+
+`guide/` 中的界面截图保存在 `site-docs/public/screenshots/`，由 `scripts/capture_screenshots.py` 通过 Playwright 驱动真实页面生成（不是手绘或静态拼图）：
+
+```bash
+# 1. 准备一个演示数据目录并启动二进制（示例端口 18200）
+./server/bin/moge-demo.exe -addr 127.0.0.1:18200 -data /tmp/moge-docs-demo-data
+
+# 2. 运行截图脚本（默认连接 http://127.0.0.1:18200）
+python site-docs/scripts/capture_screenshots.py
+```
+
+- 脚本依赖 Python 3、`playwright`（Chromium）与 `pillow`
+- 可用环境变量 `MOGE_DEMO_URL` 指定演示服务地址
+- 脚本会创建演示公众号「有颜设计」、示例文章、图片分组、样式方案与 MCP 示例令牌，并在可重复运行时清理旧素材
+- 截图文件为 JPEG，VitePress 页面中以 `/screenshots/<name>.jpg` 引用
 
 ## 发布
 

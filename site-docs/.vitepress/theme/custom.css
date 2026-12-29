@@ -40,3 +40,21 @@
 .vp-doc kbd {
   font-size: 12px;
 }
+
+/* 手册界面截图：轻微描边与阴影，图注居中弱化 */
+.vp-doc p > img {
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(15, 118, 110, 0.12);
+}
+
+.vp-doc p:has(> img) {
+  margin-bottom: 8px;
+}
+
+.vp-doc p:has(> img) + p > em:only-child {
+  display: block;
+  text-align: center;
+  font-size: 13px;
+  color: var(--vp-c-text-3);
+}

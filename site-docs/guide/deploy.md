@@ -1,0 +1,218 @@
+# 部署与更新
+
+墨格 MOGE 是**单文件可执行程序**：前端页面与后端服务都打包在一个二进制文件里，文章与配置保存在本机 `data/` 目录，不依赖外部数据库或云端服务。本章介绍如何部署、作为后台服务运行，以及如何安全升级到新版本。
+
+## 1. 获取程序
+
+前往 GitHub Releases 下载对应系统的发行包：
+
+- **Windows 64 位**：`moge-windows-amd64.exe`
+- **Linux 64 位**：`moge-linux-amd64`
+- **校验文件**：`SHA256SUMS.txt`
+
+Release 页面：<https://github.com/iamartinlong/Moge/releases>
+
+下载后建议核对 SHA-256 校验值：
+
+```powershell
+# Windows PowerShell
+Get-FileHash .\moge-windows-amd64.exe -Algorithm SHA256
+```
+
+```bash
+# Linux
+sha256sum moge-linux-amd64
+```
+
+将输出与 `SHA256SUMS.txt` 中对应文件的值对比，一致后再运行。
+
+## 2. 首次启动
+
+### Windows
+
+将 `moge-windows-amd64.exe` 重命名为 `moge.exe`，放到一个可写目录（例如 `D:\Moge\`），双击运行或在终端执行：
+
+```powershell
+.\moge.exe
+```
+
+### Linux
+
+```bash
+chmod +x moge-linux-amd64
+./moge-linux-amd64
+```
+
+程序启动后会打印访问地址：
+
+```text
+墨格 MOGE 1.0.1  数据目录: /path/to/data  全文检索: true
+打开 http://127.0.0.1:8199
+```
+
+在浏览器打开 `http://127.0.0.1:8199`，按 [快速上手](./getting-started) 完成管理员初始化即可。
+
+> [!NOTE]
+> 默认数据目录是可执行文件同级的 `data/`。如果希望把程序和数据库分开存放，请使用 `-data` 参数或 `MOGE_DATA` 环境变量指定数据目录。
+
+## 3. 启动参数
+
+| 参数 | 默认值 | 说明 |
+| --- | --- | --- |
+| `-addr` | `127.0.0.1:8199` | 监听地址与端口；仅监听本机回环地址 |
+| `-data` | 可执行文件同级 `data/` | 数据目录；相对路径按当前工作目录解析 |
+| `-allow-public` | 关闭 | 允许监听非回环地址（局域网/公网部署时必须显式开启） |
+
+也可以通过环境变量 `MOGE_DATA` 指定数据目录；同时传入 `-data` 时以命令行为准。
+
+示例：更换端口并把数据放到独立磁盘：
+
+```bash
+./moge -addr 127.0.0.1:8299 -data /var/lib/moge
+```
+
+> [!TIP]
+> 端口被占用时程序会提示启动失败，换一个端口即可。
+
+## 4. 作为后台服务运行
+
+### Linux（systemd 示例）
+
+假设程序位于 `/opt/moge/moge-linux-amd64`，数据目录为 `/var/lib/moge`：
+
+```ini
+# /etc/systemd/system/moge.service
+[Unit]
+Description=Moge MOGE
+After=network.target
+
+[Service]
+Type=simple
+User=moge
+WorkingDirectory=/opt/moge
+ExecStart=/opt/moge/moge-linux-amd64 -addr 127.0.0.1:8199 -data /var/lib/moge
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now moge
+sudo systemctl status moge
+```
+
+确保 `moge` 用户对数据目录有读写权限：`sudo chown -R moge:moge /var/lib/moge`。
+
+### Windows
+
+可以把启动命令写入 `.bat` 脚本，用「任务计划程序」设置为登录时启动；或用 NSSM 等工具注册为 Windows 服务。请保持程序窗口常驻，数据目录需要有写入权限。
+
+## 5. 局域网与公网访问
+
+默认只允许本机访问。需要让局域网或公网访问时：
+
+1. 显式监听非回环地址并加 `-allow-public`：
+
+   ```bash
+   ./moge-linux-amd64 -addr 0.0.0.0:8199 -allow-public -data /var/lib/moge
+   ```
+
+2. **公网访问必须放在 HTTPS 反向代理之后**，不要直接暴露明文端口。
+
+Nginx 反向代理示例：
+
+```nginx
+server {
+    listen 443 ssl http2;
+    server_name moge.example.com;
+
+    ssl_certificate     /etc/letsencrypt/live/moge.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/moge.example.com/privkey.pem;
+
+    # 备份包最大 512MB，同时给图片上传留足空间
+    client_max_body_size 520m;
+    proxy_read_timeout 600s;
+
+    location / {
+        proxy_pass http://127.0.0.1:8199;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}
+```
+
+注意事项：
+
+- `Host` 必须与浏览器访问的域名一致（`proxy_set_header Host $host`），否则写操作会被同源校验拒绝
+- `X-Forwarded-Proto https` 让登录 Cookie 带上 `Secure` 标记
+- 局域网临时给同事使用可执行 `./moge -addr 0.0.0.0:8199 -allow-public`，访问 `http://<本机IP>:8199`
+- 不要通过 Nginx 将 `data/` 目录作为静态文件目录暴露出去
+- 个人使用仍建议优先只监听 `127.0.0.1`，需要远程访问时再走反向代理
+
+## 6. 升级到新版本
+
+### 第 1 步：停止服务
+
+先停止正在运行的墨格 MOGE（systemd 用 `sudo systemctl stop moge`，Windows 关闭程序窗口或结束进程）。停止前尽量等待页面显示已保存，正常退出会让 SQLite 事务完整落盘。
+
+### 第 2 步：备份数据
+
+备份整个数据目录（默认是可执行文件同级的 `data/`）：
+
+```bash
+# 先停服务再复制，确保数据库文件一致
+cp -a /var/lib/moge /var/lib/moge-backup-$(date +%Y%m%d)
+```
+
+同时保留 `uploads/` 图片目录；如果使用界面中的「导入与备份」，它的备份包只包含文章与全局配置，不包含图片库（见 [导入与备份](./backup)）。
+
+### 第 3 步：替换程序
+
+将新版本可执行文件替换旧文件：
+
+- 保持原数据目录位置不变；新程序启动时会自动读取并迁移数据结构
+- 如果新程序放在不同目录，启动时用 `-data` 指向原有 `data/` 目录
+- 从旧版 `weditor-*` 升级到 `moge-*` 时：将新程序放到旧程序所在目录即可继续使用同级 `data/`；若换了目录，请用 `-data` 指定旧数据路径
+
+### 第 4 步：启动并检查
+
+启动新版本，登录后确认：
+
+1. 登录页可以正常进入（升级后可能需要重新登录）
+2. 侧边栏 **导入与备份 → 系统状态与索引** 显示的版本号已更新
+3. 文章库、图片库中的内容完整，抽查一篇旧文章可以正常打开和预览
+4. 如果搜索异常，点击 **重建搜索索引**
+
+### 升级说明
+
+- **登录状态**：v1.0.1 起产品命名统一为 MOGE，登录 Cookie 名称也同步更新，升级后需要重新登录一次；文章、图片与配置不会丢失
+- **界面偏好**：浏览器中保存的本地偏好（浅色/深色、侧边栏折叠、手机预览宽度、当前公众号选择）可能恢复默认，重新选择即可
+- **搜索索引**：升级后如果搜索不到旧文章，可在「导入与备份」中点击「重建搜索索引」
+- **不要跳过备份**：升级前保留一份完整 `data/` 副本，便于异常时回退
+
+### 回滚
+
+如果新版本异常，请停止服务，将升级前备份的 `data/` 目录恢复回去，并换回旧版本可执行文件后启动。不要只替换程序而不恢复数据备份，以免新旧数据结构不兼容。
+
+## 7. 文档站如何更新
+
+本使用手册是独立的 VitePress 文档站，托管在 GitHub Pages：
+
+- 在线地址：<https://iamartinlong.github.io/Moge/>
+- 源码目录：仓库 `site-docs/`
+- 自动部署：推送到 `main` 且 `site-docs/**` 有变更时，`.github/workflows/docs.yml` 会构建并发布到 GitHub Pages
+
+维护者在本地预览与构建：
+
+```bash
+cd site-docs
+pnpm install
+pnpm docs:dev     # http://localhost:5175/Moge/
+pnpm docs:build   # 输出到 site-docs/.vitepress/dist
+```
+
+本手册页面中的界面截图由 `site-docs/scripts/capture_screenshots.py` 驱动真实页面生成，界面变动后可重新运行脚本更新 `site-docs/public/screenshots/`。
