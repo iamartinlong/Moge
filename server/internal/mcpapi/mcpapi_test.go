@@ -2,10 +2,13 @@ package mcpapi
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -84,7 +87,7 @@ func TestMCPCreateArticle(t *testing.T) {
 	for _, tool := range tools.Tools {
 		names[tool.Name] = true
 	}
-	for _, want := range []string{"create_article", "list_articles", "get_article", "list_presets", "list_accounts"} {
+	for _, want := range []string{"create_article", "list_articles", "get_article", "list_presets", "list_accounts", "list_images", "list_image_groups", "upload_image"} {
 		if !names[want] {
 			t.Errorf("tools/list 应包含 %s: %+v", want, names)
 		}
@@ -274,5 +277,156 @@ func TestMCPRejectsBadTokenAndScope(t *testing.T) {
 	}
 	if !res.IsError {
 		t.Errorf("只有 article:write 的令牌调用 list_articles 应返回 isError")
+	}
+}
+
+const mcpTinyPNGBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+
+func decodeStructured[T any](t *testing.T, res *mcp.CallToolResult) T {
+	t.Helper()
+	var out T
+	raw, err := json.Marshal(res.StructuredContent)
+	if err != nil {
+		t.Fatalf("marshal structured content: %v", err)
+	}
+	if err := json.Unmarshal(raw, &out); err != nil {
+		t.Fatalf("unmarshal structured content: %v", err)
+	}
+	return out
+}
+
+func TestMCPImageTools(t *testing.T) {
+	srv, st, as, accSvc := setupMCP(t)
+	group, err := st.CreateUploadGroup("封面")
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _, err := as.CreateAccessToken("image-agent", []string{
+		auth.ScopeArticleWrite, auth.ScopeArticleRead, auth.ScopeImageRead, auth.ScopeImageWrite,
+	}, nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	session := connectMCP(t, srv, raw)
+
+	groupRes, err := session.CallTool(context.Background(), &mcp.CallToolParams{Name: "list_image_groups", Arguments: map[string]any{}})
+	if err != nil || groupRes.IsError {
+		t.Fatalf("list_image_groups 应成功: err=%v res=%+v", err, groupRes)
+	}
+	groups := decodeStructured[listImageGroupsOutput](t, groupRes)
+	if len(groups.Items) != 1 || groups.Items[0].ID != group.ID || groups.Items[0].Count != 0 {
+		t.Errorf("分组结果不对: %+v", groups.Items)
+	}
+
+	uploadRes, err := session.CallTool(context.Background(), &mcp.CallToolParams{
+		Name: "upload_image",
+		Arguments: map[string]any{
+			"image_base64": "data:image/png;base64," + mcpTinyPNGBase64,
+			"filename":     "文章配图.png",
+			"group_id":     group.ID,
+			"keywords":     "春日, 配图",
+		},
+	})
+	if err != nil || uploadRes.IsError {
+		t.Fatalf("upload_image 应成功: err=%v res=%+v", err, uploadRes)
+	}
+	uploaded := decodeStructured[imageItem](t, uploadRes)
+	if uploaded.URL == "" || uploaded.Name == "" || uploaded.DisplayName != "文章配图.png" {
+		t.Errorf("上传结果不对: %+v", uploaded)
+	}
+	if uploaded.Markdown != "![文章配图.png]("+uploaded.URL+")" {
+		t.Errorf("Markdown 链接不对: %q", uploaded.Markdown)
+	}
+	if _, err := os.Stat(filepath.Join(st.UploadDir(), uploaded.Name)); err != nil {
+		t.Errorf("上传文件应落到图片库: %v", err)
+	}
+
+	listRes, err := session.CallTool(context.Background(), &mcp.CallToolParams{
+		Name:      "list_images",
+		Arguments: map[string]any{"query": "春日", "group_id": group.ID, "limit": 10, "offset": 0},
+	})
+	if err != nil || listRes.IsError {
+		t.Fatalf("list_images 应成功: err=%v res=%+v", err, listRes)
+	}
+	list := decodeStructured[listImagesOutput](t, listRes)
+	if list.Total != 1 || len(list.Items) != 1 || list.Items[0].Name != uploaded.Name || list.Items[0].GroupName != "封面" {
+		t.Errorf("图片查询结果不对: %+v", list)
+	}
+	ungroupedRes, err := session.CallTool(context.Background(), &mcp.CallToolParams{
+		Name:      "list_images",
+		Arguments: map[string]any{"group_id": "ungrouped"},
+	})
+	if err != nil || ungroupedRes.IsError {
+		t.Fatalf("未分组查询应成功: err=%v res=%+v", err, ungroupedRes)
+	}
+	if ungrouped := decodeStructured[listImagesOutput](t, ungroupedRes); ungrouped.Total != 0 {
+		t.Errorf("未分组应为空: %+v", ungrouped)
+	}
+
+	articleRes, err := session.CallTool(context.Background(), &mcp.CallToolParams{
+		Name: "create_article",
+		Arguments: map[string]any{
+			"title": "带配图的文章",
+			"body":  "# 带配图\n\n" + uploaded.Markdown + "\n\n正文",
+		},
+	})
+	if err != nil || articleRes.IsError {
+		t.Fatalf("用上传图片创建文章应成功: err=%v res=%+v", err, articleRes)
+	}
+
+	for _, bad := range []map[string]any{
+		{"image_base64": "not-base64!!"},
+		{"image_base64": base64.StdEncoding.EncodeToString([]byte("hello"))},
+		{"image_base64": base64.StdEncoding.EncodeToString([]byte("<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>"))},
+		{"image_base64": mcpTinyPNGBase64, "group_id": "missing-group"},
+		{"image_base64": mcpTinyPNGBase64, "display_name": strings.Repeat("长", 101)},
+	} {
+		res, err := session.CallTool(context.Background(), &mcp.CallToolParams{Name: "upload_image", Arguments: bad})
+		if err != nil {
+			t.Fatalf("非法上传应返回工具错误而不是协议错误: %v", err)
+		}
+		if !res.IsError {
+			t.Errorf("非法上传应被拒绝: %+v", bad)
+		}
+	}
+
+	// 只有 article 权限的令牌不能访问图片工具
+	articleOnly, _, err := as.CreateAccessToken("article-only", []string{auth.ScopeArticleWrite, auth.ScopeArticleRead}, nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	session2 := connectMCP(t, srv, articleOnly)
+	denied, err := session2.CallTool(context.Background(), &mcp.CallToolParams{Name: "list_images", Arguments: map[string]any{}})
+	if err != nil || !denied.IsError {
+		t.Errorf("缺少 image:read 应返回 isError: err=%v res=%+v", err, denied)
+	}
+	deniedUpload, err := session2.CallTool(context.Background(), &mcp.CallToolParams{
+		Name: "upload_image", Arguments: map[string]any{"image_base64": mcpTinyPNGBase64},
+	})
+	if err != nil || !deniedUpload.IsError {
+		t.Errorf("缺少 image:write 应返回 isError: err=%v res=%+v", err, deniedUpload)
+	}
+
+	// 公众号隔离：只授权其他公众号的令牌不能访问默认公众号图片库
+	other, err := accSvc.CreateAccount(account.AccountInput{Name: "另一个公众号"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	otherToken, _, err := as.CreateAccessToken("other-image", []string{auth.ScopeImageRead, auth.ScopeImageWrite}, []string{other.ID}, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	session3 := connectMCP(t, srv, otherToken)
+	crossList, err := session3.CallTool(context.Background(), &mcp.CallToolParams{
+		Name: "list_images", Arguments: map[string]any{"account_id": "default"},
+	})
+	if err != nil || !crossList.IsError {
+		t.Errorf("跨公众号查询应返回 isError: err=%v res=%+v", err, crossList)
+	}
+	crossUpload, err := session3.CallTool(context.Background(), &mcp.CallToolParams{
+		Name: "upload_image", Arguments: map[string]any{"account_id": "default", "image_base64": mcpTinyPNGBase64},
+	})
+	if err != nil || !crossUpload.IsError {
+		t.Errorf("跨公众号上传应返回 isError: err=%v res=%+v", err, crossUpload)
 	}
 }

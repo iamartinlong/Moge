@@ -30,6 +30,8 @@ import (
 const (
 	ScopeArticleWrite = "article:write"
 	ScopeArticleRead  = "article:read"
+	ScopeImageWrite   = "image:write"
+	ScopeImageRead    = "image:read"
 
 	jwtIssuer     = "moge"
 	jwtTTL        = 7 * 24 * time.Hour
@@ -441,7 +443,7 @@ func normalizeScopes(scopes []string) ([]string, error) {
 	for _, sc := range scopes {
 		sc = strings.TrimSpace(sc)
 		switch sc {
-		case ScopeArticleWrite, ScopeArticleRead:
+		case ScopeArticleWrite, ScopeArticleRead, ScopeImageWrite, ScopeImageRead:
 		default:
 			return nil, ErrInvalidScope
 		}

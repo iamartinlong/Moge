@@ -114,7 +114,7 @@ func New(accounts *account.Service, authSvc *auth.Service, version string, opt O
 	})
 
 	// MCP 使用独立访问令牌鉴权，不走浏览器 JWT；限制单次请求体避免内存/磁盘滥用。
-	r.Handle("/mcp", limitRequestBody(16<<20, a.mcp))
+	r.Handle("/mcp", limitRequestBody(20<<20, a.mcp))
 	// 文章图片静态访问：/uploads/<account_id>/<name>，也兼容旧版 /uploads/<name>
 	r.Handle("/uploads/*", uploadStaticHandler(accounts))
 	// 公众号头像静态访问

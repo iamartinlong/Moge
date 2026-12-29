@@ -1,6 +1,6 @@
 # MCP 接入
 
-墨格 MOGE 提供 MCP（Model Context Protocol）服务，让支持 Streamable HTTP 的 AI 客户端可以直接创建和查询文章。MCP 使用独立访问令牌鉴权，不使用浏览器登录状态。
+墨格 MOGE 提供 MCP（Model Context Protocol）服务，让支持 Streamable HTTP 的 AI 客户端可以直接创建和查询文章，并支持查询、上传图片库素材用于文章配图。MCP 使用独立访问令牌鉴权，不使用浏览器登录状态。
 
 ![MCP 接入](/screenshots/mcp.jpg)
 
@@ -13,7 +13,7 @@
 | 配置项 | 说明 |
 | --- | --- |
 | 令牌名称 | 1-50 字，例如「Claude Code」「Cursor」 |
-| 权限范围 | `article:write`（创建文章）、`article:read`（读取公众号/文章/样式方案）；至少选一个 |
+| 权限范围 | `article:write`（创建文章）、`article:read`（读取公众号/文章/样式方案）、`image:read`（查询图片库/分组）、`image:write`（上传图片）；至少选一个。需要配图可点击「文章 + 配图（全选）」 |
 | 可操作的公众号 | 勾选 **全部公众号**（包括以后新建的），或勾选一个/多个具体公众号；不选时默认仅授权默认公众号 |
 | 有效期 | 30 天、90 天、1 年或永不过期 |
 
@@ -47,6 +47,9 @@
 | `list_articles` | `article:read` | 按关键词、状态分页查询文章列表 |
 | `get_article` | `article:read` | 按文章 ID 读取完整元信息与 Markdown 正文 |
 | `list_presets` | `article:read` | 列出全局可用的样式方案 |
+| `list_images` | `image:read` | 按关键词、分组分页查询图片库，返回 URL 与可直接插入 Markdown 的图片语法 |
+| `list_image_groups` | `image:read` | 列出图片分组及图片数量 |
+| `upload_image` | `image:write` | 上传图片（PNG/JPG/GIF/WEBP，≤10MB，base64）到图片库 |
 
 ### 公众号选择规则
 
@@ -68,6 +71,20 @@
 - `preset_id`：可选，必须是已存在的全局样式方案 ID
 
 创建成功后文章会出现在对应公众号的「文章库」中，可直接在排版工作台继续修改。
+
+### 图片库与配图
+
+需要让 AI 创建文章时同时插入配图，请为令牌勾选 `article:read`、`article:write`、`image:read`、`image:write`（旧令牌需要重新创建才能获得图片权限）。
+
+推荐流程：
+
+1. 调用 `list_accounts` 确认目标公众号
+2. 调用 `list_image_groups` / `list_images` 查找已有素材与分组
+3. 调用 `upload_image` 上传新图（`image_base64` 必填，支持纯 base64 或 `data:image/png;base64,...`；可选 `display_name`、`group_id`、`keywords`）
+4. 从返回结果中取 `markdown` 字段（例如 `![春日封面](/uploads/<公众号ID>/xxx.png)`），放进 `create_article` 的 `body`
+5. 在排版工作台预览并复制到公众号，本机图片会自动内嵌
+
+限制：PNG / JPG / GIF / WEBP，单张不超过 10MB，单次上传一张；上传的图片按当前公众号隔离。
 
 ## 4. 令牌管理
 

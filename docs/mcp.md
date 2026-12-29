@@ -22,8 +22,10 @@
 | --- | --- |
 | `article:write` | 创建文章（`create_article`） |
 | `article:read` | 查询公众号/文章/样式方案（`list_accounts`、`list_articles`、`get_article`、`list_presets`） |
+| `image:read` | 查询图片库与分组（`list_images`、`list_image_groups`） |
+| `image:write` | 上传图片到图片库（`upload_image`） |
 
-省略 scope 时默认 `["article:write"]`。
+省略 scope 时默认 `["article:write"]`（保持最小权限与向后兼容）。需要让 AI 在创建文章时配图，请为令牌勾选 `article:read`、`article:write`、`image:read`、`image:write`；升级前创建的旧令牌需要重新创建才能获得图片权限。
 
 ### 2.3 公众号授权（account_ids）
 
@@ -118,6 +120,71 @@
 
 输出：`{items: [{id,name,built_in,updated_at}]}`
 
+### 4.6 `list_images`（`image:read`）
+
+分页查询指定公众号的图片库，返回图片元数据与可直接写入 Markdown 的图片语法。
+
+| 参数 | 必填 | 说明 |
+| --- | --- | --- |
+| `account_id` | 否 | 目标公众号 ID；留空使用令牌可用的默认公众号 |
+| `query` | 否 | 搜索显示名、文件名或关键字；多个关键词用空格分隔，需全部匹配 |
+| `group_id` | 否 | 按分组 ID 过滤；传 `ungrouped` 查询未分组图片 |
+| `limit` | 否 | 默认 20，最大 100 |
+| `offset` | 否 | 默认 0 |
+
+输出：
+```json
+{
+  "total": 1,
+  "limit": 20,
+  "offset": 0,
+  "items": [
+    {
+      "name": "20261229-xxxx.png",
+      "url": "/uploads/<account_id>/20261229-xxxx.png",
+      "display_name": "春日封面",
+      "group_id": "group-id",
+      "group_name": "封面",
+      "keywords": "春日, 封面",
+      "size": 35124,
+      "created_at": "2026-12-29T...",
+      "markdown": "![春日封面](/uploads/<account_id>/20261229-xxxx.png)"
+    }
+  ]
+}
+```
+
+### 4.7 `list_image_groups`（`image:read`）
+
+列出指定公众号的图片分组及数量。
+
+输入：`{account_id?: string}`
+
+输出：`{items: [{id,name,count,created_at}]}`
+
+### 4.8 `upload_image`（`image:write`）
+
+上传图片到指定公众号图片库，返回图片信息与 Markdown 图片语法。
+
+| 参数 | 必填 | 说明 |
+| --- | --- | --- |
+| `account_id` | 否 | 目标公众号 ID |
+| `image_base64` | 是 | 图片 base64；支持纯 base64 或 `data:image/png;base64,...` 形式 |
+| `filename` | 否 | 原始文件名，用作默认显示名（最多 100 字） |
+| `display_name` | 否 | 图片显示名（1-100 字）；留空使用 `filename`，都未填时为「上传图片」 |
+| `group_id` | 否 | 目标图片分组 ID；留空为未分组 |
+| `keywords` | 否 | 图片关键字，最多 200 字 |
+
+限制：PNG / JPG / GIF / WEBP（按文件内容检测，拒绝 SVG 等非图片），解码后 ≤10MB，单次上传一张。输出与 `list_images` 的 item 相同（含 `url` 与 `markdown`）。
+
+推荐配图工作流：
+
+1. `list_accounts` 确认 `account_id`
+2. `list_image_groups` / `list_images` 查找已有图片与分组
+3. `upload_image` 上传新图片，获取 `markdown`
+4. 把 `markdown` 插入 `create_article` 的 `body`
+5. 在排版工作台预览并复制到公众号（本机图片会自动内嵌）
+
 ## 5. 目标公众号解析规则（`resolveStore`）
 
 1. 显式传入 `account_id`：
@@ -132,7 +199,7 @@
 
 - 缺少/无效/过期令牌：HTTP 401，`WWW-Authenticate: Bearer realm="moge", error="invalid_token"`
 - 缺少 scope / 账号越权 / 公众号不存在 / 参数不合法：作为工具错误返回（`isError`），让模型能理解并纠正
-- 请求体上限 16MB（`http.MaxBytesReader`）
+- 请求体上限 20MB（`http.MaxBytesReader`）；`upload_image` 解码后图片 ≤10MB
 - MCP 路由同样经过全局 `originGuard`（跨站浏览器请求被拒；本机/服务端客户端无 Origin 头放行）
 
 ## 7. 安全注意事项
@@ -140,3 +207,5 @@
 - 令牌等同敏感凭据，应只在可信设备配置；公网使用必须配合 HTTPS 反向代理
 - 令牌创建页面会列出已有令牌的名称、前缀、权限、授权公众号、过期/最近使用，但不回显明文
 - MCP 写入的文章进入对应公众号文章库，排版工作台预览时会经过 DOMPurify 净化，避免 AI 写入 HTML 造成 XSS
+- MCP 图片上传只接受 base64 传入，不接受服务端本地路径或远程 URL（避免本地文件读取与 SSRF）；图片按文件内容检测类型并限制 10MB，拒绝 SVG
+- 图片库按公众号隔离；`list_images` / `list_image_groups` / `upload_image` 均受令牌 `account_ids` 约束

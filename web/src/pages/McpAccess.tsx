@@ -36,6 +36,8 @@ import { copyText, formatDateTime } from '@/lib/utils'
 const SCOPE_LABELS: Record<string, string> = {
   'article:write': '创建文章',
   'article:read': '读取文章',
+  'image:read': '查询图片',
+  'image:write': '上传图片',
 }
 
 export function McpAccessPage() {
@@ -160,7 +162,7 @@ export function McpAccessPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">MCP 接入</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            为 AI 客户端创建独立访问令牌，可指定一个或多个公众号（或全部公众号），通过 MCP 协议直接管理对应公众号的文章。
+            为 AI 客户端创建独立访问令牌，可指定一个或多个公众号（或全部公众号），通过 MCP 协议直接管理对应公众号的文章与图片库。
           </p>
         </div>
         <Button onClick={openCreate}>
@@ -195,7 +197,7 @@ export function McpAccessPage() {
             <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300">
               <TriangleAlert className="mt-0.5 size-4 shrink-0" />
               <span>
-                访问令牌拥有创建文章的权限，等同于账号敏感凭据。请只在可信设备上配置；通过公网访问时务必配合 HTTPS 反向代理。
+                访问令牌拥有创建文章、上传图片等权限，等同于账号敏感凭据。请只在可信设备上配置；通过公网访问时务必配合 HTTPS 反向代理。
               </span>
             </div>
           </CardContent>
@@ -232,6 +234,21 @@ export function McpAccessPage() {
                 name: 'list_presets',
                 scope: 'article:read',
                 desc: '列出可用样式方案，可在创建文章时指定 preset_id。',
+              },
+              {
+                name: 'list_images',
+                scope: 'image:read',
+                desc: '按名称/关键字搜索或按分组分页查询图片库，返回图片 URL 与可直接插入 Markdown 的图片语法。',
+              },
+              {
+                name: 'list_image_groups',
+                scope: 'image:read',
+                desc: '列出图片分组（ID、名称、图片数量），用于 list_images 或 upload_image 的 group_id。',
+              },
+              {
+                name: 'upload_image',
+                scope: 'image:write',
+                desc: '上传图片（PNG/JPG/GIF/WEBP，≤10MB，base64）到图片库，返回 URL 与 Markdown 图片语法。',
               },
             ].map((tool) => (
               <div key={tool.name} className="rounded-lg border p-2.5">
@@ -357,29 +374,37 @@ export function McpAccessPage() {
               />
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium">权限范围</label>
-              <label className="flex cursor-pointer items-center gap-2 text-sm">
-                <Checkbox
-                  checked={scopes.includes('article:write')}
-                  onCheckedChange={(v) =>
-                    setScopes((prev) =>
-                      v === true ? Array.from(new Set([...prev, 'article:write'])) : prev.filter((s) => s !== 'article:write')
-                    )
-                  }
-                />
-                创建文章 <span className="text-muted-foreground">article:write</span>
-              </label>
-              <label className="flex cursor-pointer items-center gap-2 text-sm">
-                <Checkbox
-                  checked={scopes.includes('article:read')}
-                  onCheckedChange={(v) =>
-                    setScopes((prev) =>
-                      v === true ? Array.from(new Set([...prev, 'article:read'])) : prev.filter((s) => s !== 'article:read')
-                    )
-                  }
-                />
-                读取文章 <span className="text-muted-foreground">article:read</span>
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-sm font-medium">权限范围</label>
+                <button
+                  type="button"
+                  className="text-xs text-primary underline-offset-2 hover:underline"
+                  onClick={() => setScopes(['article:read', 'article:write', 'image:read', 'image:write'])}
+                >
+                  文章 + 配图（全选）
+                </button>
+              </div>
+              {[
+                { scope: 'article:write', label: '创建文章' },
+                { scope: 'article:read', label: '读取文章' },
+                { scope: 'image:read', label: '查询图片' },
+                { scope: 'image:write', label: '上传图片' },
+              ].map((item) => (
+                <label key={item.scope} className="flex cursor-pointer items-center gap-2 text-sm">
+                  <Checkbox
+                    checked={scopes.includes(item.scope)}
+                    onCheckedChange={(v) =>
+                      setScopes((prev) =>
+                        v === true ? Array.from(new Set([...prev, item.scope])) : prev.filter((s) => s !== item.scope)
+                      )
+                    }
+                  />
+                  {item.label} <span className="text-muted-foreground">{item.scope}</span>
+                </label>
+              ))}
+              <p className="text-xs leading-5 text-muted-foreground">
+                需要 AI 在创建文章时插入配图，请同时勾选图片库查询与上传权限。
+              </p>
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium">可操作的公众号</label>

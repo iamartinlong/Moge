@@ -18,7 +18,7 @@
 - **文章模板**：6 套内置场景模板（编辑手记、实战教程、活动预告、人物专访、周报盘点、节日散文），支持预览与推荐主色
 - **样式方案**：全局共享自定义 CSS 方案（所有公众号可用），工作台内自动保存并同步服务端
 - **导入与备份**：按当前公众号下载/导入备份（自动安全快照；全局样式方案与设置默认不覆盖，需显式勾选恢复）、Markdown 导入、搜索索引重建
-- **MCP 接入**：创建/吊销独立访问令牌，可为令牌指定一个或多个公众号（或全部公众号），通过 Streamable HTTP MCP 服务操作对应公众号的文章；未指定公众号时按最小权限仅授权默认公众号
+- **MCP 接入**：创建/吊销独立访问令牌，可为令牌指定一个或多个公众号（或全部公众号），通过 Streamable HTTP MCP 服务操作对应公众号的文章与图片库（查询/上传配图，`image:read` / `image:write` 独立权限）；未指定公众号时按最小权限仅授权默认公众号
 - **浅色 / 深色主题**：默认浅色 shadcn/zinc 风格，支持切换深色
 
 ## 技术栈
@@ -80,7 +80,7 @@ make build
 
 ## MCP 接入
 
-1. 登录后进入「MCP 接入」页面，创建访问令牌（选择权限范围、可操作的公众号与有效期；省略公众号范围时默认仅授权 `default`，选「全部公众号」才授权 `*`），令牌明文只显示一次
+1. 登录后进入「MCP 接入」页面，创建访问令牌（选择权限范围与可操作的公众号；需要配图请勾选 `article:read`、`article:write`、`image:read`、`image:write`；省略公众号范围时默认仅授权 `default`，选「全部公众号」才授权 `*`），令牌明文只显示一次
 2. 在支持 Streamable HTTP 的 MCP 客户端中配置：
 
 ```json
@@ -105,8 +105,11 @@ make build
 | `list_articles` | `article:read` | 按 `account_id`、关键词、状态分页查询文章列表 |
 | `get_article` | `article:read` | 按文章 ID 读取指定公众号文章的完整元信息与 Markdown 正文 |
 | `list_presets` | `article:read` | 列出全局可用样式方案 |
+| `list_images` | `image:read` | 按关键词/分组分页查询图片库，返回 URL 与可直接插入 Markdown 的图片语法 |
+| `list_image_groups` | `image:read` | 列出图片分组及图片数量 |
+| `upload_image` | `image:write` | 上传图片（PNG/JPG/GIF/WEBP，≤10MB，base64）并返回 URL 与 Markdown |
 
-创建成功的文章会立即出现在对应公众号的「文章库」中。
+创建成功的文章会立即出现在对应公众号的「文章库」中。AI 可先调用 `upload_image`（或 `list_images` 选择已有图片）取得 `markdown`，再插入 `create_article` 的 `body` 完成配图。
 
 ## 目录结构
 

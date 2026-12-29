@@ -135,4 +135,4 @@
 | 图片上传 | 10MB（multipart 总请求额外 +2MB） |
 | 头像上传 | 5MB（multipart 总请求额外 +1MB） |
 | 备份导入 | 512MB zip（请求体额外 +16MB 边界） |
-| MCP `/mcp` | 16MB |
+| MCP `/mcp` | 20MB |

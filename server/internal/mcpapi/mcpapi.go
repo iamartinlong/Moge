@@ -6,29 +6,32 @@ package mcpapi
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"strings"
+	"unicode"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/iamartinlong/Moge/server/internal/account"
 	"github.com/iamartinlong/Moge/server/internal/auth"
+	"github.com/iamartinlong/Moge/server/internal/media"
 	"github.com/iamartinlong/Moge/server/internal/store"
 )
 
 type tokenCtxKey struct{}
 
 type createArticleInput struct {
-	AccountID string `json:"account_id,omitempty" jsonschema:"目标公众号 ID；留空使用默认公众号，可用 list_accounts 查看"` 
-	Title    string `json:"title,omitempty" jsonschema:"文章标题，最多 64 字，留空则为未命名文章"`
-	Body     string `json:"body" jsonschema:"Markdown 正文，必填"`
-	Summary  string `json:"summary,omitempty" jsonschema:"文章摘要，最多 120 字"`
-	Author   string `json:"author,omitempty" jsonschema:"作者名，最多 8 字"`
-	Status   string `json:"status,omitempty" jsonschema:"文章状态：draft（草稿）或 published（已发布），默认 draft"`
-	PresetID string `json:"preset_id,omitempty" jsonschema:"可选，已存在的样式方案 ID"`
+	AccountID string `json:"account_id,omitempty" jsonschema:"目标公众号 ID；留空使用默认公众号，可用 list_accounts 查看"`
+	Title     string `json:"title,omitempty" jsonschema:"文章标题，最多 64 字，留空则为未命名文章"`
+	Body      string `json:"body" jsonschema:"Markdown 正文，必填"`
+	Summary   string `json:"summary,omitempty" jsonschema:"文章摘要，最多 120 字"`
+	Author    string `json:"author,omitempty" jsonschema:"作者名，最多 8 字"`
+	Status    string `json:"status,omitempty" jsonschema:"文章状态：draft（草稿）或 published（已发布），默认 draft"`
+	PresetID  string `json:"preset_id,omitempty" jsonschema:"可选，已存在的样式方案 ID"`
 }
 
 type createArticleOutput struct {
@@ -42,10 +45,10 @@ type createArticleOutput struct {
 
 type listArticlesInput struct {
 	AccountID string `json:"account_id,omitempty" jsonschema:"目标公众号 ID；留空使用默认公众号"`
-	Query  string `json:"query,omitempty" jsonschema:"可选，搜索标题、摘要与正文的关键词"`
-	Status string `json:"status,omitempty" jsonschema:"可选，按状态过滤：draft 或 published"`
-	Limit  int    `json:"limit,omitempty" jsonschema:"返回数量，默认 20，最大 100"`
-	Offset int    `json:"offset,omitempty" jsonschema:"分页偏移量，默认 0"`
+	Query     string `json:"query,omitempty" jsonschema:"可选，搜索标题、摘要与正文的关键词"`
+	Status    string `json:"status,omitempty" jsonschema:"可选，按状态过滤：draft 或 published"`
+	Limit     int    `json:"limit,omitempty" jsonschema:"返回数量，默认 20，最大 100"`
+	Offset    int    `json:"offset,omitempty" jsonschema:"分页偏移量，默认 0"`
 }
 
 type articleSummary struct {
@@ -68,7 +71,7 @@ type listArticlesOutput struct {
 
 type getArticleInput struct {
 	AccountID string `json:"account_id,omitempty" jsonschema:"目标公众号 ID；留空使用默认公众号"`
-	ID string `json:"id" jsonschema:"文章 ID"`
+	ID        string `json:"id" jsonschema:"文章 ID"`
 }
 
 type getArticleOutput struct {
@@ -100,6 +103,57 @@ type presetSummary struct {
 
 type listPresetsOutput struct {
 	Items []presetSummary `json:"items"`
+}
+
+type listImagesInput struct {
+	AccountID string `json:"account_id,omitempty" jsonschema:"目标公众号 ID；留空使用默认公众号"`
+	Query     string `json:"query,omitempty" jsonschema:"可选，搜索图片显示名、文件名或关键字；多个关键词用空格分隔"`
+	GroupID   string `json:"group_id,omitempty" jsonschema:"可选，按分组 ID 过滤；传 ungrouped 查询未分组图片"`
+	Limit     int    `json:"limit,omitempty" jsonschema:"返回数量，默认 20，最大 100"`
+	Offset    int    `json:"offset,omitempty" jsonschema:"分页偏移量，默认 0"`
+}
+
+type imageItem struct {
+	Name        string `json:"name"`
+	URL         string `json:"url"`
+	DisplayName string `json:"display_name"`
+	GroupID     string `json:"group_id"`
+	GroupName   string `json:"group_name,omitempty"`
+	Keywords    string `json:"keywords"`
+	Size        int64  `json:"size"`
+	CreatedAt   string `json:"created_at"`
+	Markdown    string `json:"markdown"`
+}
+
+type listImagesOutput struct {
+	Total  int         `json:"total"`
+	Limit  int         `json:"limit"`
+	Offset int         `json:"offset"`
+	Items  []imageItem `json:"items"`
+}
+
+type listImageGroupsInput struct {
+	AccountID string `json:"account_id,omitempty" jsonschema:"目标公众号 ID；留空使用默认公众号"`
+}
+
+type imageGroupSummary struct {
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Count     int    `json:"count"`
+	CreatedAt string `json:"created_at"`
+}
+
+type listImageGroupsOutput struct {
+	Items []imageGroupSummary `json:"items"`
+}
+
+type uploadImageInput struct {
+	AccountID   string `json:"account_id,omitempty" jsonschema:"目标公众号 ID；留空使用默认公众号"`
+	ImageBase64 string `json:"image_base64" jsonschema:"必填，图片的 base64 编码；支持纯 base64 或 data:image/png;base64,... 形式"`
+	FileName    string `json:"filename,omitempty" jsonschema:"可选，原始文件名，用作默认显示名（最多 100 字）"`
+	DisplayName string `json:"display_name,omitempty" jsonschema:"可选，图片显示名（1-100 字）；留空使用 filename"`
+	GroupID     string `json:"group_id,omitempty" jsonschema:"可选，目标图片分组 ID；留空表示未分组"`
+	Keywords    string `json:"keywords,omitempty" jsonschema:"可选，图片关键字，最多 200 字"`
 }
 
 func boolPtr(v bool) *bool { return &v }
@@ -173,6 +227,70 @@ func summarize(m store.Meta) articleSummary {
 		UpdatedAt:  m.UpdatedAt,
 		EditorPath: "/design/" + m.ID,
 	}
+}
+
+func imageMarkdown(displayName, url string) string {
+	alt := strings.TrimSpace(displayName)
+	if alt == "" {
+		alt = "图片"
+	}
+	alt = strings.NewReplacer(`\`, `\\`, `[`, `\[`, `]`, `\]`).Replace(alt)
+	return "![" + alt + "](" + url + ")"
+}
+
+func summarizeImage(it media.Item, groupName string) imageItem {
+	return imageItem{
+		Name:        it.Name,
+		URL:         it.URL,
+		DisplayName: it.DisplayName,
+		GroupID:     it.GroupID,
+		GroupName:   groupName,
+		Keywords:    it.Keywords,
+		Size:        it.Size,
+		CreatedAt:   it.CreatedAt,
+		Markdown:    imageMarkdown(it.DisplayName, it.URL),
+	}
+}
+
+func decodeImageBase64(raw string) ([]byte, error) {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return nil, errors.New("image_base64 不能为空：请提供图片的 base64 编码")
+	}
+	if strings.HasPrefix(strings.ToLower(s), "data:") {
+		idx := strings.Index(s, ",")
+		if idx < 0 {
+			return nil, errors.New("image_base64 的 data URL 格式不正确")
+		}
+		header := strings.ToLower(s[:idx])
+		if !strings.Contains(header, ";base64") {
+			return nil, errors.New("image_base64 的 data URL 必须使用 base64 编码")
+		}
+		s = s[idx+1:]
+	}
+	s = strings.Map(func(r rune) rune {
+		if unicode.IsSpace(r) {
+			return -1
+		}
+		return r
+	}, s)
+	if s == "" {
+		return nil, errors.New("image_base64 不能为空：请提供图片的 base64 编码")
+	}
+	if len(s) > base64.StdEncoding.EncodedLen(media.MaxImageBytes)+4 {
+		return nil, media.ErrImageTooLarge
+	}
+	data, err := base64.StdEncoding.DecodeString(s)
+	if err != nil {
+		data, err = base64.RawStdEncoding.DecodeString(s)
+	}
+	if err != nil {
+		return nil, errors.New("image_base64 不是合法的 base64 编码")
+	}
+	if len(data) > media.MaxImageBytes {
+		return nil, media.ErrImageTooLarge
+	}
+	return data, nil
 }
 
 func requireToken(authSvc *auth.Service, next http.Handler) http.Handler {
@@ -428,6 +546,169 @@ func New(accounts *account.Service, authSvc *auth.Service, version string) http.
 		}
 		return &mcp.CallToolResult{
 			Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("共 %d 个可操作公众号。", len(out.Items))}},
+		}, out, nil
+	})
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "list_images",
+		Title:       "查询图片库",
+		Description: "分页查询指定公众号的图片库，返回图片元数据与可直接写入 Markdown 正文的图片语法。可按名称/文件名/关键字搜索，或按分组过滤。需要 image:read 权限。",
+		Annotations: &mcp.ToolAnnotations{
+			Title:           "查询图片库",
+			ReadOnlyHint:    true,
+			DestructiveHint: boolPtr(false),
+			IdempotentHint:  true,
+			OpenWorldHint:   boolPtr(false),
+		},
+	}, func(ctx context.Context, req *mcp.CallToolRequest, in listImagesInput) (*mcp.CallToolResult, listImagesOutput, error) {
+		var out listImagesOutput
+		if err := requireScope(ctx, auth.ScopeImageRead); err != nil {
+			return nil, out, err
+		}
+		st, acc, err := resolveStore(accounts, ctx, in.AccountID)
+		if err != nil {
+			return nil, out, err
+		}
+		limit := in.Limit
+		if limit <= 0 {
+			limit = 20
+		}
+		if limit > 100 {
+			limit = 100
+		}
+		offset := in.Offset
+		if offset < 0 {
+			offset = 0
+		}
+		items, err := media.List(st, acc.ID, in.Query, in.GroupID)
+		if err != nil {
+			return nil, out, fmt.Errorf("查询图片库失败: %w", err)
+		}
+		groups, err := media.ListGroups(st)
+		if err != nil {
+			return nil, out, fmt.Errorf("查询图片分组失败: %w", err)
+		}
+		groupNames := make(map[string]string, len(groups))
+		for _, g := range groups {
+			groupNames[g.ID] = g.Name
+		}
+		total := len(items)
+		start := offset
+		if start > total {
+			start = total
+		}
+		end := start + limit
+		if end > total {
+			end = total
+		}
+		out = listImagesOutput{Total: total, Limit: limit, Offset: offset, Items: make([]imageItem, 0, end-start)}
+		for _, it := range items[start:end] {
+			out.Items = append(out.Items, summarizeImage(it, groupNames[it.GroupID]))
+		}
+		return &mcp.CallToolResult{
+			Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("共 %d 张图片，本次返回 %d 张。", total, len(out.Items))}},
+		}, out, nil
+	})
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "list_image_groups",
+		Title:       "查询图片分组",
+		Description: "列出指定公众号图片库的分组（ID、名称、图片数量），可在 upload_image 或 list_images 中作为 group_id 使用。需要 image:read 权限。",
+		Annotations: &mcp.ToolAnnotations{
+			Title:           "查询图片分组",
+			ReadOnlyHint:    true,
+			DestructiveHint: boolPtr(false),
+			IdempotentHint:  true,
+			OpenWorldHint:   boolPtr(false),
+		},
+	}, func(ctx context.Context, req *mcp.CallToolRequest, in listImageGroupsInput) (*mcp.CallToolResult, listImageGroupsOutput, error) {
+		var out listImageGroupsOutput
+		if err := requireScope(ctx, auth.ScopeImageRead); err != nil {
+			return nil, out, err
+		}
+		st, _, err := resolveStore(accounts, ctx, in.AccountID)
+		if err != nil {
+			return nil, out, err
+		}
+		groups, err := media.ListGroups(st)
+		if err != nil {
+			return nil, out, fmt.Errorf("查询图片分组失败: %w", err)
+		}
+		out.Items = make([]imageGroupSummary, 0, len(groups))
+		for _, g := range groups {
+			out.Items = append(out.Items, imageGroupSummary{ID: g.ID, Name: g.Name, Count: g.Count, CreatedAt: g.CreatedAt})
+		}
+		return &mcp.CallToolResult{
+			Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("共 %d 个图片分组。", len(out.Items))}},
+		}, out, nil
+	})
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "upload_image",
+		Title:       "上传图片到图片库",
+		Description: "上传一张图片（PNG/JPG/GIF/WEBP，≤10MB，base64 传入）到指定公众号的图片库，返回图片 URL 与可直接插入 Markdown 正文的图片语法。需要 image:write 权限。",
+		Annotations: &mcp.ToolAnnotations{
+			Title:           "上传图片到图片库",
+			ReadOnlyHint:    false,
+			DestructiveHint: boolPtr(false),
+			IdempotentHint:  false,
+			OpenWorldHint:   boolPtr(false),
+		},
+	}, func(ctx context.Context, req *mcp.CallToolRequest, in uploadImageInput) (*mcp.CallToolResult, imageItem, error) {
+		var out imageItem
+		if err := requireScope(ctx, auth.ScopeImageWrite); err != nil {
+			return nil, out, err
+		}
+		st, acc, err := resolveStore(accounts, ctx, in.AccountID)
+		if err != nil {
+			return nil, out, err
+		}
+		displayName := strings.TrimSpace(in.DisplayName)
+		if displayName != "" {
+			clean, ok := media.ValidDisplayName(displayName)
+			if !ok {
+				return nil, out, media.ErrInvalidDisplayName
+			}
+			displayName = clean
+		}
+		fileName := strings.TrimSpace(in.FileName)
+		if displayName == "" && fileName != "" {
+			clean, ok := media.ValidDisplayName(fileName)
+			if ok {
+				displayName = clean
+			} else {
+				return nil, out, errors.New("filename 最多 100 字")
+			}
+		}
+		if displayName == "" {
+			displayName = "上传图片"
+		}
+		keywords, ok := media.ValidKeywords(in.Keywords)
+		if !ok {
+			return nil, out, media.ErrInvalidKeywords
+		}
+		data, err := decodeImageBase64(in.ImageBase64)
+		if err != nil {
+			return nil, out, err
+		}
+		saved, err := media.Save(st, acc.ID, data, media.UploadInput{
+			FileName:    fileName,
+			DisplayName: displayName,
+			GroupID:     in.GroupID,
+			Keywords:    keywords,
+		})
+		if err != nil {
+			return nil, out, err
+		}
+		groupName := ""
+		if saved.GroupID != "" {
+			if g, gerr := st.GetUploadGroup(saved.GroupID); gerr == nil {
+				groupName = g.Name
+			}
+		}
+		out = summarizeImage(saved, groupName)
+		return &mcp.CallToolResult{
+			Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf("已上传图片「%s」到公众号「%s」，Markdown: %s", out.DisplayName, acc.Name, out.Markdown)}},
 		}, out, nil
 	})
 
