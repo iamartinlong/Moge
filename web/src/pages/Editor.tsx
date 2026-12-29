@@ -126,6 +126,44 @@ async function inlineLocalImages(root: HTMLElement) {
   )
 }
 
+/**
+ * 写入渲染后的富文本剪贴板。
+ * 优先选中最终渲染结果用 execCommand 复制（各浏览器兼容性最好，且不会用到
+ * Markdown 编辑器里的源码选区）；失败时再用 Clipboard API 明确写入 text/html 与
+ * text/plain。两者都失败返回 false，由调用方提示复制失败。
+ */
+async function writeRichClipboard(holder: HTMLElement, html: string, plain: string): Promise<boolean> {
+  const range = document.createRange()
+  range.selectNodeContents(holder)
+  const selection = window.getSelection()
+  selection?.removeAllRanges()
+  selection?.addRange(range)
+  let copied = false
+  try {
+    copied = document.execCommand('copy')
+  } catch {
+    copied = false
+  } finally {
+    selection?.removeAllRanges()
+  }
+  if (copied) return true
+
+  try {
+    if (navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          'text/html': new Blob([html], { type: 'text/html' }),
+          'text/plain': new Blob([plain], { type: 'text/plain' }),
+        }),
+      ])
+      return true
+    }
+  } catch {
+    /* 两种方式都失败时返回 false */
+  }
+  return false
+}
+
 export function EditorPage() {
   const navigate = useNavigate()
   const params = useParams<{ id?: string }>()
@@ -330,18 +368,21 @@ ${content}
     holder.style.left = '-9999px'
     holder.style.top = '0'
     holder.style.whiteSpace = 'pre-wrap'
-    holder.innerHTML = store.output
     document.body.appendChild(holder)
     try {
+      // 复制前按当前正文与样式刷新一次，保证复制的是最新渲染结果
+      const editorState = useEditorStore.getState()
+      editorState.refreshPreview()
+      const latest = useEditorStore.getState()
+      holder.innerHTML = latest.output
       await inlineLocalImages(holder)
-      solveForWeChat(holder, store.primaryColor)
-      const range = document.createRange()
-      range.selectNodeContents(holder)
-      const selection = window.getSelection()
-      selection?.removeAllRanges()
-      selection?.addRange(range)
-      document.execCommand('copy')
-      selection?.removeAllRanges()
+      const html = solveForWeChat(holder, latest.primaryColor)
+      const plain = (holder.innerText || holder.textContent || '').trim()
+      const copied = await writeRichClipboard(holder, html, plain)
+      if (!copied) {
+        toast.error('复制失败：浏览器阻止了剪贴板写入，请点击页面后重试')
+        return
+      }
       toast.success('已复制渲染后的文章，可直接粘贴到公众号后台')
     } catch (e) {
       toast.error(`复制失败：${apiErrorText(e)}`)
