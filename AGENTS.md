@@ -144,9 +144,25 @@ pnpm -C web typecheck && pnpm -C web build
 - 编辑器预览含 `<img onerror>` 等恶意 HTML 时不执行，Mermaid 正常渲染
 - 绘图回归：`scripts/e2e/drawings_mvp.py` 覆盖绘图 CRUD、自动保存、缩略图、SVG/JSON 导出、损坏导入拒绝、备份恢复、账号切换、浏览器后退保存与生产 CSP
 
-## 9. Git 与提交规范
+## 9. Git 分支与提交规范
 
-- 提交信息使用约定式前缀：`feat:`、`fix:`、`docs:`、`perf:`、`refactor:`、`build:`、`chore:`
+### 9.1 分支模型（main / develop / 短生命周期分支）
+
+- `main`：稳定发布分支，始终对应已发布版本；只接受 `develop` 或 `hotfix/*` 的合并，不直接在 `main` 上开发/提交；Release Tag `vX.Y.Z` 只打在 `main` 上。
+- `develop`：日常集成分支，汇总已完成的功能与修复；应保持可构建、`go test ./...`、`go vet ./...`、`pnpm -C web typecheck`、`pnpm -C web build` 通过；所有功能分支统一合入此分支。
+- 功能/修复分支：从 `develop` 切出，短生命周期，完成后合回 `develop` 并删除；命名为 `<type>/<scope>-<summary>`（小写 kebab-case、ASCII），例如：
+  - `feat/drawings-export-image`（新功能）
+  - `fix/editor-autosave-race`（Bug 修复）
+  - `refactor/image-library-hooks`、`perf/editor-preview-render`、`docs/git-branching`、`chore/bump-deps`
+- 紧急修复（hotfix）：从 `main` 切出 `hotfix/<scope>-<summary>`，修复后合入 `main` 并按 `docs/release.md` 发布新版本；随后必须同步合回 `develop`，避免修复缺失。
+- 发布流程：在 `develop` 完成版本号递增（`VERSION`、`web/package.json`、`site-docs/package.json`）与文档更新 → 合并到 `main` → 在 `main` 打 `vX.Y.Z` Tag 并推送，详见 [docs/release.md](docs/release.md)。不在 `main` 上直接修改代码或文档。
+- 分支同步与合并：功能分支合入前先同步最新 `develop` 并解决冲突；功能分支合入 `develop` 建议使用 squash merge 或 rebase merge（保持单条约定式提交标题、线性历史），`develop` → `main` 使用 merge commit（`--no-ff`）保留发布节点。
+- 保护公共分支：禁止 force push 或重写 `main` / `develop` 历史；推送前确认 `git status` 干净、测试通过。协作仓库应为 `main`、`develop` 启用分支保护（禁止直接推送，要求 PR 与 CI 通过）。
+- 首次启用说明：如需从当前仅 `main` 的仓库迁移到该模型，从最新 `main` 创建 `develop` 并推送，后续开发一律走特性分支；CI 已在 `push main/develop` 与 `pull_request` 时触发。
+
+### 9.2 提交信息与内容
+
+- 提交信息使用约定式前缀：`feat:`、`fix:`、`docs:`、`perf:`、`refactor:`、`build:`、`chore:`；可带 scope，如 `feat(drawings): ...`
 - 只提交与本次改动相关的文件；不要把运行时数据、构建产物、临时脚本带入提交
 - 推送前确认 `git status` 干净、测试通过；不要强制推送覆盖他人历史
 - 文档修改与对应功能修改保持同步

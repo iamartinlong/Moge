@@ -29,10 +29,13 @@
 
 ## 3. 发布步骤
 
+分支模型（`main` / `develop` / 短生命周期分支）见 [AGENTS.md](../AGENTS.md) 第 9.1 节：日常开发在 `develop` 及其特性分支完成，`main` 只接收发布合并，Tag 只打在 `main` 上。
+
 以下以发布 `1.0.2` 为例：
 
 ```bash
-# 1. 确保工作区干净且测试通过
+# 1. 在 develop 上确保工作区干净且测试通过
+git switch develop
 git status
 cd server && go test ./... && go vet ./...
 cd ..
@@ -45,15 +48,23 @@ echo "1.0.2" > VERSION
 # 3. 更新受版本号影响的文档（如 docs/handover.md 当前发布版本）
 #    以及本次改动的 README / docs / site-docs
 
-# 4. 提交版本号变更
+# 4. 在 develop 提交版本号变更
 git add VERSION web/package.json site-docs/package.json docs README.md site-docs
 git commit -m "chore(release): v1.0.2"
+git push origin develop
 
-# 5. 打 Tag 并推送（Tag 必须与 VERSION 一致）
-git tag -a v1.0.2 -m "墨格 MOGE v1.0.2"
+# 5. 合并到 main 并推送
+git switch main
+git pull --ff-only origin main
+git merge --no-ff develop -m "chore(release): 合并 develop 发布 v1.0.2"
 git push origin main
+
+# 6. 在 main 打 Tag 并推送（Tag 必须与 VERSION 一致）
+git tag -a v1.0.2 -m "墨格 MOGE v1.0.2"
 git push origin v1.0.2
 ```
+
+> 合并到 `main` 前确保 `develop` 与 `main` 测试均通过；发布后如 `develop` 落后于 `main`（例如 hotfix 合并回 main），需将 `main` 同步回 `develop`。
 
 推送 Tag 后，[`.github/workflows/release.yml`](../.github/workflows/release.yml) 会自动执行：
 

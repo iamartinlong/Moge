@@ -16,6 +16,10 @@
   - 验证通过：`go test ./...`、`go vet ./...`、`pnpm -C web typecheck`、`pnpm -C web build`、单二进制构建、`python scripts/e2e/drawings_mvp.py`（`DRAWINGS E2E PASS`，生产 CSP 无报错、无外部网络请求）
 - **本地服务**
   - 重建 `server/bin/moge.exe` 并重启 8199；后续开发统一在 `Moge` 仓库进行，`Super.Weditor.Web` 仅作历史对照
+- **Git 分支规范**
+  - `AGENTS.md` 第 9 节补充 `main` / `develop` / `feat|fix|refactor|perf|docs|chore|hotfix/<scope>-<summary>` 分支模型、发布与 hotfix 回流规则
+  - `docs/release.md` 发布步骤改为在 `develop` 提交版本号并合并到 `main` 后打 Tag
+  - CI 在 `push main/develop` 与 `pull_request` 时触发；后续从最新 `main` 创建 `develop` 分支后启用
 
 ## 2026-12-29
 
