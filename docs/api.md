@@ -108,11 +108,11 @@
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| GET | `/api/backup` | 下载当前公众号备份 zip（流式、含 Content-Length） |
+| GET | `/api/backup` | 下载当前公众号备份 zip（流式、含 Content-Length；含文章与绘图，格式 `moge/2`） |
 | POST | `/api/import` | 导入备份 zip；支持 multipart 字段 `archive` 或请求体直传 zip；可选 `restore_config=1`（表单字段或 query）才会用包内 `presets/settings` 替换全局配置，默认保持不变 |
 | POST | `/api/reindex` | 重建当前公众号索引：`{articles,fts}` |
 
-导入响应：`{imported_articles, article_total, safety_backup, config_restored}`。
+导入响应：`{imported_articles, article_total, imported_drawings, imported_drawing_ids, drawing_total, safety_backup, config_restored}`。
 
 限制：压缩包 ≤512MB、解压总大小 ≤512MB、条目 ≤5000、单条目 ≤64MB；请求体在解析 multipart 前即受 `MaxBytesReader` 限制。
 
@@ -136,3 +136,23 @@
 | 头像上传 | 5MB（multipart 总请求额外 +1MB） |
 | 备份导入 | 512MB zip（请求体额外 +16MB 边界） |
 | MCP `/mcp` | 20MB |
+| 绘图保存/创建 | 场景 JSON ≤32MB（请求体额外 +1MB 边界）；超限返回 413 |
+| 绘图缩略图 | 8MB（PNG/WebP/JPEG） |
+
+## 12. 绘图（Excalidraw）
+
+全部接口位于登录后的 `requireAuth + withAccount` 分组，按 `X-Account-Id` 隔离公众号：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/drawings?q=&limit=&offset=` | 标题搜索分页列表，返回 `{items: DrawingMeta[], total}` |
+| POST | `/api/drawings` | `{title?, scene?}` → 201 创建空白或导入绘图（场景可选，缺省为空画布） |
+| GET | `/api/drawings/{id}` | `DrawingMeta + scene` |
+| PUT | `/api/drawings/{id}` | `{title, scene, base_version}` 保存；版本不一致返回 409，成功后 `version+1` |
+| PATCH | `/api/drawings/{id}` | `{title}` 仅重命名并递增版本，不读取/重写场景文件 |
+| DELETE | `/api/drawings/{id}` | 删除场景文件、缩略图与元数据，204 |
+| POST | `/api/drawings/{id}/duplicate` | 复制绘图（标题追加「副本」，缩略图一并复制），201 |
+| GET | `/api/drawings/{id}/thumbnail` | 认证后读取缩略图（PNG/WebP/JPEG，`Cache-Control: private, no-store`） |
+| PUT | `/api/drawings/{id}/thumbnail` | 上传缩略图字节，204 |
+
+`DrawingMeta`：`id,title,version,element_count,size_bytes,has_thumbnail,created_at,updated_at`。场景文件为 `data/accounts/<id>/drawings/<id>.excalidraw`，校验 `type="excalidraw"` 且 `elements` 为数组；空画布保存时清空缩略图。缩略图不作为公开静态目录暴露，前端通过 `apiFetch` 拉取 Blob。

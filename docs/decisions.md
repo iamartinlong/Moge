@@ -95,3 +95,8 @@
   - Cookie 名称变化会使现有登录态失效，升级后需重新登录
   - localStorage 键名变化会重置前端偏好（主题、侧栏折叠、分栏比例、手机预览宽度、当前公众号选择）
 - 理由：避免旧产品名 `weditor` 出现在可执行文件、Release 下载项、Cookie、日志、文档和开发者配置中，统一品牌识别。
+
+## ADR-018 绘图模块采用 Excalidraw 自托管 + 场景文件为真相源
+
+- 决策：绘图以每账号 `drawings/<id>.excalidraw` 为内容真相源，`index.db` 的 `drawings` 表只保存标题、版本与统计；缩略图是派生数据。编辑器固定 `@excalidraw/excalidraw@0.18.1`，字体全部自托管并过滤 FontFace 的 esm.sh 兜底源，生产 CSP 不允许 `unsafe-eval` 时 SVG 导出不内嵌字体。浏览器后退通过 data router `useBlocker` 先保存再离开。
+- 理由：与文章文件真相源和公众号隔离一致；避免 CSP/离线环境依赖 CDN；防止多标签页覆盖与浏览器后退丢失修改。

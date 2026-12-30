@@ -11,6 +11,7 @@ data/
 │       ├── articles/           # 文章 Markdown 文件（唯一真相源）
 │       ├── trash/              # 回收站文章文件
 │       ├── uploads/            # 图片素材原文件
+│       ├── drawings/           # Excalidraw 场景文件 *.excalidraw 与可重建缩略图 *.thumb.webp
 │       └── index.db            # 该公众号可重建索引（WAL）
 ├── avatars/                    # 公众号头像文件
 ├── archived-accounts/          # 归档删除的公众号目录（含 account.json 快照）
@@ -130,7 +131,21 @@ CREATE TABLE upload_meta (
   created_at   TEXT NOT NULL,
   updated_at   TEXT NOT NULL
 );
+
+CREATE TABLE drawings (
+  id            TEXT PRIMARY KEY,
+  title         TEXT NOT NULL DEFAULT '',
+  version       INTEGER NOT NULL DEFAULT 1,     -- 乐观锁版本号
+  element_count INTEGER NOT NULL DEFAULT 0,
+  size_bytes    INTEGER NOT NULL DEFAULT 0,
+  has_thumbnail INTEGER NOT NULL DEFAULT 0,
+  created_at    TEXT NOT NULL,
+  updated_at    TEXT NOT NULL
+);
+CREATE INDEX idx_drawings_updated ON drawings(updated_at DESC);
 ```
+
+> 说明：绘图场景文件 `drawings/<id>.excalidraw` 是内容真相源，`drawings` 表保存标题、乐观锁版本、统计与缩略图标记；缩略图是派生数据，备份不包含，恢复后在编辑器打开或备份页后台重建。
 
 > 说明：`store` 包历史上还保留 `presets`/`settings` 表与方法用于兼容旧测试/旧索引结构；当前运行时全局样式方案与设置以 `app.db` 为准。新增功能不要向每账号 `index.db` 写这两张表。
 
@@ -176,18 +191,22 @@ style:
 - 删除图片同时删除文件与 `upload_meta`；删除分组只清空组内图片的 `group_id`，不删除图片
 - 旧地址 `/uploads/<name>` 兼容回落默认公众号
 
-## 6. 备份包格式（`moge/1`）
+## 6. 备份包格式（`moge/2`）
 
 ZIP 内容：
 
 ```text
-articles/<id>.md           # 当前公众号全部文章
-snapshot.json              # { format:"moge/1", version, exported_at, presets, settings }
+articles/<id>.md                    # 当前公众号全部文章
+drawings/<id>.excalidraw            # 当前公众号全部绘图场景（标准 Excalidraw JSON）
+drawings/index.json                 # 绘图元数据清单（DrawingMeta[]）
+snapshot.json                       # { format:"moge/2", version, exported_at, presets, settings }
 ```
 
-- 不包含：图片库、回收站、头像、账号列表、`auth.db`、访问令牌
+- 不包含：图片库、回收站、头像、账号列表、`auth.db`、访问令牌、绘图缩略图（可重建派生数据）
 - 导入语义：
-  - 文章：同名覆盖、包外文章保留
+  - 文章与绘图：同名覆盖、包外保留；无 `drawings/index.json` 的旧包/手工包仍可按 `.excalidraw` 文件恢复
+  - 导入同时兼容旧版 `moge/1` 备份（无绘图条目）
+  - 恢复后的绘图 `has_thumbnail=false`，导入响应返回 `imported_drawing_ids` 供前端后台重建缩略图
   - 全局 `presets`/`settings`：**默认不覆盖**；仅当请求携带 `restore_config=1` 时事务化整体替换
   - 导入前自动生成 `.safety-<timestamp>-*.zip` 安全快照，最多保留 20 份
 - 导入限制：zip 压缩态 ≤ 512MB、解压后总大小 ≤ 512MB、条目 ≤ 5000、单条目 ≤ 64MB；文件名需通过 `ValidID`

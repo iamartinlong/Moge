@@ -60,6 +60,17 @@ CREATE TABLE IF NOT EXISTS upload_meta (
 	created_at   TEXT NOT NULL,
 	updated_at   TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS drawings (
+	id            TEXT PRIMARY KEY,
+	title         TEXT NOT NULL DEFAULT '',
+	version       INTEGER NOT NULL DEFAULT 1,
+	element_count INTEGER NOT NULL DEFAULT 0,
+	size_bytes    INTEGER NOT NULL DEFAULT 0,
+	has_thumbnail INTEGER NOT NULL DEFAULT 0,
+	created_at    TEXT NOT NULL,
+	updated_at    TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_drawings_updated ON drawings(updated_at DESC);
 `
 
 func Open(dataDir string) (*Store, error) {
@@ -70,6 +81,9 @@ func Open(dataDir string) (*Store, error) {
 		return nil, err
 	}
 	if err := os.MkdirAll(filepath.Join(dataDir, "uploads"), 0o755); err != nil {
+		return nil, err
+	}
+	if err := os.MkdirAll(filepath.Join(dataDir, "drawings"), 0o755); err != nil {
 		return nil, err
 	}
 	dsn := "file:" + filepath.ToSlash(filepath.Join(dataDir, "index.db")) +
@@ -128,5 +142,6 @@ func (s *Store) DataDir() string     { return s.dataDir }
 func (s *Store) ArticlesDir() string { return filepath.Join(s.dataDir, "articles") }
 func (s *Store) TrashDir() string    { return filepath.Join(s.dataDir, "trash") }
 func (s *Store) UploadDir() string   { return filepath.Join(s.dataDir, "uploads") }
+func (s *Store) DrawingsDir() string { return filepath.Join(s.dataDir, "drawings") }
 func (s *Store) FTSAvailable() bool  { return s.ftsReady }
 func (s *Store) now() string         { return time.Now().UTC().Format(time.RFC3339) }

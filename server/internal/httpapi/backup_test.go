@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/iamartinlong/Moge/server/internal/account"
@@ -288,6 +289,151 @@ func TestImportOnlyAcceptsArticleFilenames(t *testing.T) {
 		if e.IsDir() {
 			t.Errorf("文章目录里不该出现子目录：%s", e.Name())
 		}
+	}
+}
+
+func TestBackupImportRestoresDrawingsAndSafetySnapshot(t *testing.T) {
+	srv, st, accSvc, token := newServer(t)
+	scene := `{"type":"excalidraw","version":2,"source":"moge","elements":[{"id":"x1","type":"rectangle"}],"appState":{},"files":{}}`
+	d, err := st.CreateDrawing("备份绘图", json.RawMessage(scene))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SaveDrawingThumbnail(d.ID, tinyPNG); err != nil {
+		t.Fatal(err)
+	}
+
+	resp := authGet(t, srv.URL+"/api/backup", token)
+	pkg, err := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	zr, err := zip.NewReader(bytes.NewReader(pkg), int64(len(pkg)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var haveScene, haveManifest bool
+	for _, f := range zr.File {
+		if f.Name == "drawings/"+d.ID+".excalidraw" {
+			haveScene = true
+		}
+		if f.Name == "drawings/index.json" {
+			data, _ := readEntry(f)
+			var manifest []store.DrawingMeta
+			if err := json.Unmarshal(data, &manifest); err != nil || len(manifest) != 1 || manifest[0].Title != "备份绘图" {
+				t.Errorf("绘图清单不符: %s err=%v", data, err)
+			}
+			haveManifest = true
+		}
+	}
+	if !haveScene || !haveManifest {
+		t.Fatalf("备份应包含绘图场景与清单，实际 scene=%v manifest=%v", haveScene, haveManifest)
+	}
+
+	// 导入前把本地版本改掉，验证备份覆盖恢复，同时安全快照应保存导入前的绘图
+	if _, err := st.SaveDrawing(d.ID, "导入前本地版本", json.RawMessage(scene), 1); err != nil {
+		t.Fatal(err)
+	}
+	imp := authPost(t, srv.URL+"/api/import", token, "application/zip", pkg)
+	body, _ := io.ReadAll(imp.Body)
+	imp.Body.Close()
+	if imp.StatusCode != http.StatusOK {
+		t.Fatalf("导入失败: %d %s", imp.StatusCode, body)
+	}
+	var out map[string]any
+	if err := json.Unmarshal(body, &out); err != nil {
+		t.Fatal(err)
+	}
+	if out["imported_drawings"] != float64(1) || out["drawing_total"] != float64(1) {
+		t.Errorf("导入统计不符: %s", body)
+	}
+	ids, _ := out["imported_drawing_ids"].([]any)
+	if len(ids) != 1 || ids[0] != d.ID {
+		t.Errorf("应返回导入绘图 ID 供前端重建缩略图: %s", body)
+	}
+	got, err := st.GetDrawing(d.ID)
+	if err != nil {
+		t.Fatalf("导入后读不回绘图: %v", err)
+	}
+	if string(got.Scene) != scene || got.Title != "备份绘图" || got.Version != 1 || got.HasThumbnail {
+		t.Errorf("导入后绘图不符: %+v", got)
+	}
+
+	// 导入前的安全快照也必须包含绘图
+	safety, err := filepath.Glob(filepath.Join(accSvc.DataDir(), ".safety-*.zip"))
+	if err != nil || len(safety) == 0 {
+		t.Fatalf("未找到导入前安全快照: %v", err)
+	}
+	sr, err := zip.OpenReader(safety[len(safety)-1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sr.Close()
+	found := false
+	for _, f := range sr.File {
+		if f.Name == "drawings/"+d.ID+".excalidraw" {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("安全快照未包含绘图")
+	}
+}
+
+func TestImportDrawingWithoutManifestAndOldBackup(t *testing.T) {
+	srv, st, _, token := newServer(t)
+	// 没有 drawings/index.json 时按文件恢复，标题使用默认值
+	pkg := zipOf(t, map[string]string{
+		"drawings/20260101000000-abcd1234.excalidraw": testDrawingScene,
+	})
+	resp := authPost(t, srv.URL+"/api/import", token, "application/zip", pkg)
+	body, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("无清单绘图导入失败: %d %s", resp.StatusCode, body)
+	}
+	if _, err := st.GetDrawing("20260101000000-abcd1234"); err != nil {
+		t.Fatalf("无清单绘图未恢复: %v", err)
+	}
+}
+
+func TestImportRejectsCorruptAndOversizedEntries(t *testing.T) {
+	srv, _, _, token := newServer(t)
+
+	// 清单损坏
+	pkg := zipOf(t, map[string]string{
+		"drawings/index.json": "{broken",
+		"snapshot.json":       `{"format":"moge/2"}`,
+	})
+	resp := authPost(t, srv.URL+"/api/import", token, "application/zip", pkg)
+	body, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusBadRequest || !strings.Contains(string(body), "清单") {
+		t.Fatalf("损坏绘图清单应 400，实际 %d %s", resp.StatusCode, body)
+	}
+
+	// 场景 JSON 结构非法
+	pkg = zipOf(t, map[string]string{
+		"drawings/20260101000000-badscene.excalidraw": `{"type":"other","elements":[]}`,
+		"snapshot.json": `{"format":"moge/2"}`,
+	})
+	resp = authPost(t, srv.URL+"/api/import", token, "application/zip", pkg)
+	body, _ = io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("非法绘图场景应 400，实际 %d %s", resp.StatusCode, body)
+	}
+
+	// 单个条目超过 64 MiB 上限（压缩后很小，解压后超限）
+	pkg = zipOf(t, map[string]string{
+		"articles/20260101000000-huge.md": strings.Repeat("a", maxEntryBytes+1),
+	})
+	resp = authPost(t, srv.URL+"/api/import", token, "application/zip", pkg)
+	body, _ = io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusBadRequest || !strings.Contains(string(body), "上限") {
+		t.Fatalf("超限条目应 400，实际 %d %s", resp.StatusCode, body)
 	}
 }
 

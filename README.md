@@ -15,9 +15,10 @@
 - **回收站**：删除的文章可恢复或彻底删除，避免误删不可逆
 - **排版工作台**：分栏可拖拽的 Markdown 编辑器 + 手机/PC 实时预览、格式化工具栏、多主题与主色、自定义 CSS 样式方案、49 个排版组件（含 17 种跟随主题的 Mermaid 图表）、KaTeX / Mermaid / 代码高亮、文章模板、表格插入、推荐阅读、素材图片库、导出 Markdown/HTML、一键复制到公众号
 - **素材与图片库**：上传本地图片并插入文章，支持分组管理、关键字标注与名称/关键字搜索、图片重命名与批量选择/移动/删除，复制/导出时自动将本机图片内嵌为 data URL
+- **绘图**：按公众号管理 Excalidraw 绘图，支持新建、搜索、重命名、复制、删除、导入/导出 `.excalidraw` 与 PNG/SVG 导出；独立全屏编辑器支持自动保存、手动保存、版本冲突保护和缩略图，字体随前端自托管，可离线使用
 - **文章模板**：6 套内置场景模板（编辑手记、实战教程、活动预告、人物专访、周报盘点、节日散文），支持预览与推荐主色
 - **样式方案**：全局共享自定义 CSS 方案（所有公众号可用），工作台内自动保存并同步服务端
-- **导入与备份**：按当前公众号下载/导入备份（自动安全快照；全局样式方案与设置默认不覆盖，需显式勾选恢复）、Markdown 导入、搜索索引重建
+- **导入与备份**：按当前公众号下载/导入备份（包含文章与绘图，自动安全快照；全局样式方案与设置默认不覆盖，需显式勾选恢复）、Markdown 导入、搜索索引重建
 - **MCP 接入**：创建/吊销独立访问令牌，可为令牌指定一个或多个公众号（或全部公众号），通过 Streamable HTTP MCP 服务操作对应公众号的文章与图片库（查询/上传配图，`image:read` / `image:write` 独立权限）；未指定公众号时按最小权限仅授权默认公众号；内置 `moge-wechat-publisher` Skill 与编辑器组件 `llms.txt`（可在 MCP 接入页面的「编辑器组件」标签查看）
 - **浅色 / 深色主题**：默认浅色 shadcn/zinc 风格，支持切换深色
 
@@ -26,7 +27,7 @@
 | 层 | 技术 |
 | --- | --- |
 | 前端 | React 19 + TypeScript + Vite + Tailwind CSS v4 + shadcn/ui 风格组件（Radix）+ Zustand + React Router |
-| 编辑器 | CodeMirror 5 + marked + highlight.js + KaTeX(MathJax) + mermaid + juice |
+| 编辑器 | CodeMirror 5 + marked + highlight.js + KaTeX(MathJax) + mermaid + juice；绘图使用 `@excalidraw/excalidraw` 0.18.1 |
 | 后端 | Go + chi + modernc SQLite + JWT + 官方 MCP Go SDK |
 | 存储 | 公众号注册表、全局样式方案与设置为 `data/app.db`；各公众号数据位于 `data/accounts/<id>/`（文章 md 为唯一真相源，index.db 为可重建索引）；`data/auth.db` 存管理员账号与访问令牌 |
 | 部署 | 前端构建产物通过 `go:embed` 内嵌进单个 Go 二进制 |
@@ -49,6 +50,9 @@ make lint
 # 单元测试
 cd server && go test ./...
 
+# 绘图端到端回归（需先构建单二进制，并安装 Python Playwright）
+python scripts/e2e/drawings_mvp.py
+
 # 构建单二进制（前端内嵌到 server/bin/moge.exe）
 make build
 ```
@@ -70,6 +74,8 @@ make build
   - `index.db`：文章列表与全文检索索引，可随时按 md 文件重建
   - `trash/`：回收站中的文章文件
   - `uploads/`：素材图片库文件（访问地址 `/uploads/<id>/<filename>`，兼容旧地址 `/uploads/<filename>` 回落默认公众号）
+  - `drawings/`：Excalidraw 绘图场景文件 `*.excalidraw` 与可重建缩略图 `*.thumb.webp`；元数据保存在 `index.db` 的 `drawings` 表中，场景文件是绘图内容的真相源
+- 导入与备份按当前公众号打包文章 Markdown 与绘图场景文件；备份格式为 `moge/2`，导入同时兼容旧版 `moge/1` 备份
 - `data/avatars/`：公众号头像文件
 - `data/archived-accounts/`：归档删除的公众号数据（可手动恢复）
 - `data/auth.db`：管理员账号（bcrypt 哈希）、JWT 签名密钥、MCP 访问令牌（仅存 SHA-256 哈希，含授权公众号列表）

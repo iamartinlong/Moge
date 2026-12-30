@@ -22,7 +22,8 @@
 4. **全局配置存 `app.db`**：样式方案与设置以 `internal/account` 为准；`internal/store` 中遗留的 per-account `presets/settings` 仅为历史兼容，不要新增依赖。
 5. **图片物理文件名不可变**：重命名只改 `upload_meta.display_name`，URL 保持 `/uploads/<account_id>/<name>`；物理文件随机名。
 6. **MCP 令牌最小权限**：`account_ids` 显式 `["*"]` 才授权全部；省略默认 `["default"]`；令牌明文只在创建时返回一次。
-7. **备份默认不动全局配置**：`POST /api/import` 默认只覆盖当前公众号文章；只有 `restore_config=1` 才替换全局 presets/settings。
+7. **备份默认不动全局配置**：`POST /api/import` 默认只覆盖当前公众号文章与绘图；只有 `restore_config=1` 才替换全局 presets/settings。
+8. **绘图场景文件为内容真相源**：`data/accounts/<id>/drawings/<id>.excalidraw` 存内容，`index.db` 的 `drawings` 表存元数据与乐观锁 `version`；保存/重命名/删除必须遵守公众号隔离与版本冲突语义，缩略图属于可重建派生数据。
 
 ## 3. 安全底线（必须保持）
 
@@ -36,6 +37,7 @@
 - **上传校验**：按内容 MIME 检测仅允许 PNG/JPG/GIF/WEBP；文件名使用服务端生成名并匹配白名单正则，防止路径穿越。
 - **MCP 图片上传**：仅接受 base64，解码后 ≤10MB，按内容 MIME 检测仅允许 PNG/JPG/GIF/WEBP，拒绝 SVG；不接受服务端本地路径或远程 URL（避免本地文件读取/SSRF）；需 `image:read` / `image:write` 权限并遵守公众号隔离。
 - **文件路径**：文章 ID 使用 `store.ValidID`；任何用户来源路径不得直接拼进文件系统路径。
+- **绘图安全与 CSP**：`@excalidraw/excalidraw` 固定为 `0.18.1`；字体必须自托管到 `/excalidraw-assets/` 并保留 `installExcalidrawFontGuard()`，不要依赖 CDN 或放宽 `script-src`/`unsafe-eval`；SVG 导出保持 `skipInliningFonts: true`；导入 `.excalidraw` 必须先经过 `lib/excalidrawScene.ts` 的 `restore` 校验；绘图场景请求上限 32MB、缩略图 8MB，iframe/embeddable 保持禁用。
 
 ## 4. 目录与模块职责
 
@@ -45,9 +47,10 @@ web/src/
   components/account/   公众号头像与弹窗
   components/editor/    编辑器与弹窗；图片库组件
   components/layout/    AppShell（侧栏/账号切换器/顶栏）
-  pages/                路由页面（App.tsx 中全部 lazy 加载）
+  pages/                路由页面（App.tsx 中全部 lazy 加载，含 Drawings/DrawingEditor）
+  components/drawings/  绘图缩略图（Blob URL）
   stores/               Zustand：auth/account/editor/theme
-  lib/                  api.ts（统一请求）、markdownEngine.ts（渲染+净化）
+  lib/                  api.ts（统一请求）、markdownEngine.ts（渲染+净化）、excalidrawAssets.ts、excalidrawScene.ts
   packages/             49 个排版组件（纯渲染）
   settings/markdown/    主题/样式预设
   utils/markdown/       渲染器、复制/导出、格式化
@@ -55,13 +58,13 @@ server/
   cmd/moge/          入口与 HTTP Server（超时/优雅退出）
   internal/account/     公众号注册表、全局 presets/settings、目录 Store、迁移
   internal/auth/        管理员/JWT/访问令牌（auth.db）
-  internal/store/       文章、回收站、图片元数据、索引
-  internal/httpapi/     REST 路由、中间件、备份导入、上传
+  internal/store/       文章、回收站、图片元数据、绘图场景/元数据、索引
+  internal/httpapi/     REST 路由、中间件、备份导入、上传、绘图接口
   internal/mcpapi/      MCP 工具与令牌鉴权
   internal/doc/         Markdown front matter
   internal/config/      启动参数
   internal/webapp/      内嵌前端与 SPA 回落
-scripts/                dev.sh / build.sh
+scripts/                dev.sh / build.sh / e2e/drawings_mvp.py
 docs/                   本仓库设计与开发文档
 ```
 
@@ -78,6 +81,9 @@ cd server && go test ./... && go vet ./...
 # 前端检查
 pnpm -C web typecheck
 pnpm -C web build
+
+# 绘图端到端回归（先构建 server/bin/moge(.exe)；需 Python Playwright）
+python scripts/e2e/drawings_mvp.py
 
 # 构建单二进制
 # 1) pnpm -C web build
@@ -136,6 +142,7 @@ pnpm -C web typecheck && pnpm -C web build
 - 备份导入（默认不覆盖全局配置 / 勾选恢复配置）
 - MCP 令牌创建（指定公众号 / 全部公众号）与工具调用
 - 编辑器预览含 `<img onerror>` 等恶意 HTML 时不执行，Mermaid 正常渲染
+- 绘图回归：`scripts/e2e/drawings_mvp.py` 覆盖绘图 CRUD、自动保存、缩略图、SVG/JSON 导出、损坏导入拒绝、备份恢复、账号切换、浏览器后退保存与生产 CSP
 
 ## 9. Git 与提交规范
 

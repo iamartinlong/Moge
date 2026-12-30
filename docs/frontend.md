@@ -5,7 +5,7 @@
 - React 19 + TypeScript（strict）+ Vite 8 + Tailwind CSS v4
 - UI：Radix UI primitives + 自研 shadcn 风格封装（`web/src/components/ui/`）
 - 状态管理：Zustand（`web/src/stores/`）
-- 路由：React Router 7（`web/src/App.tsx`，页面全部 `React.lazy` 懒加载）
+- 路由：React Router 7 data router（`createBrowserRouter`，`web/src/App.tsx`，页面全部 `React.lazy` 懒加载；绘图编辑器使用 `useBlocker` 拦截浏览器后退等离开导航）
 - 图标：lucide-react；提示：sonner；日期/时间：自定义 `formatTime` / `formatDateTime` / `formatTimeAgo`
 
 关键目录：
@@ -20,10 +20,11 @@ web/src/
 │   ├── account/            # AccountAvatar、AccountDialog
 │   ├── layout/AppShell.tsx # 侧边栏、账号切换器、顶栏、Outlet key 重挂载
 │   ├── common/ConfirmDialog.tsx
+│   ├── drawings/           # DrawingThumbnail（Blob URL 缩略图）
 │   └── editor/             # EditorToolbar、MarkdownEditor、StylePanel、ImageLibraryModal、各类弹窗
-├── pages/                  # Login、Dashboard、Articles、Templates、Images、Presets、Trash、Backup、McpAccess、Settings、Accounts、Editor
+├── pages/                  # Login、Dashboard、Articles、Templates、Images、Drawings、Presets、Trash、Backup、McpAccess、Settings、Accounts、Editor、DrawingEditor
 ├── stores/                 # auth.ts、account.ts、editor.ts、theme.ts
-├── lib/                    # api.ts、markdownEngine.ts、articleTemplates.ts、cm.ts、utils.ts
+├── lib/                    # api.ts、markdownEngine.ts、articleTemplates.ts、cm.ts、utils.ts、excalidrawAssets.ts、excalidrawScene.ts
 ├── packages/               # 49 个排版组件（17 种 Mermaid 图表 + 卡片、边框、标题、装饰等，纯 TS 渲染函数）
 ├── settings/markdown/      # theme.ts、style.ts（字体、颜色、代码主题预设）
 └── utils/markdown/         # renderer.ts、MDAlert.ts、MDKatex.js、index.ts（复制/导出/格式化）
@@ -38,6 +39,7 @@ web/src/
 | `/articles` | AppShell | 文章库 |
 | `/templates` | AppShell | 文章模板 |
 | `/images` | AppShell | 图片库 |
+| `/drawings` | AppShell | 绘图管理：搜索、新建、导入 `.excalidraw`、重命名、复制、删除 |
 | `/presets` | AppShell | 全局样式方案 |
 | `/trash` | AppShell | 回收站 |
 | `/backup` | AppShell | 导入与备份 |
@@ -45,8 +47,19 @@ web/src/
 | `/settings` | AppShell | 账号安全、外观、系统状态 |
 | `/accounts` | AppShell | 公众号管理 |
 | `/design`、`/design/:id` | 独立全屏 | 排版工作台（不展示侧边栏） |
+| `/drawings/:id/edit` | 独立全屏 | Excalidraw 绘图编辑器（不展示侧边栏） |
 
 页面懒加载 + `Suspense` 兜底 loading；`/` 重定向 `/dashboard`，未知路径回退 `/dashboard`。
+
+### 2.1 绘图编辑器（Excalidraw）
+
+- 依赖固定 `@excalidraw/excalidraw@0.18.1`，只由 `/drawings/:id/edit` 路由懒加载；管理页不加载编辑器代码。
+- 字体自托管：`scripts/copy-excalidraw-assets.mjs` 在 `dev/build` 前复制到 `web/public/excalidraw-assets/fonts`（不入库）；`main.tsx` 设置 `window.EXCALIDRAW_ASSET_PATH = '/excalidraw-assets/'`。
+- CSP 适配：`lib/excalidrawAssets.ts` 的 `installExcalidrawFontGuard()` 仅剔除 `FontFace` 源列表中的 `https://esm.sh/@excalidraw/...` 兜底项；生产 CSP 无 `unsafe-eval` 时 SVG 导出使用 `skipInliningFonts: true`（保留字体名、不内嵌字体）。
+- 保存：自动保存（约 1.8s 防抖）+ `Ctrl/Cmd+S` + 顶栏保存；`version` 乐观锁冲突后显示冲突条并允许导出当前场景/重新加载。浏览器后退/前进通过 `useBlocker` 先保存再放行，`beforeunload` 覆盖保存中状态。
+- 缩略图：保存成功后由 `exportToBlob` 生成 WebP 上传；无缩略图的历史/恢复绘图在打开后首次渲染自动补生成；备份页导入后按 `imported_drawing_ids` 后台重建。读取走认证 API + Blob URL。
+- 导入：`.excalidraw` 先经过 `lib/excalidrawScene.ts` 的 `restore` 校验/规范化，损坏或恢复后无元素的文件拒绝建库；iframe/embeddable 关闭。
+- 回归：`scripts/e2e/drawings_mvp.py` 启动全新临时实例验证浏览器后退保存、损坏导入、缩略图、SVG 导出、备份恢复、账号切换、未登录重定向与 CSP 外部请求。
 
 ## 3. 状态管理
 

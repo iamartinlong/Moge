@@ -2,6 +2,21 @@
 
 > 记录近期已完成事项、验证结果和后续待办；更完整的交接信息见 [handover.md](./handover.md)，历史审计遗留项见 [audit-report.md](./audit-report.md)。
 
+## 2026-12-30
+
+### 已完成
+
+- **绘图模块（Excalidraw）合入 Moge 主仓**
+  - 从历史仓库 `Super.Weditor.Web` 的 `feature/just-front` 迁移一期 MVP：侧边栏「绘图」入口、绘图管理页、独立全屏 Excalidraw 编辑器、自动保存/手动保存/版本冲突、缩略图、PNG/SVG/`.excalidraw` 导出与导入
+  - 后端新增 `store.Drawings` 与 `/api/drawings*` 9 个接口，按公众号隔离存储 `drawings/<id>.excalidraw`，备份格式升级为 `moge/2` 并兼容 `moge/1`
+  - 路由迁移到 `createBrowserRouter`，编辑器用 `useBlocker` 保障浏览器后退先保存再离开
+  - 自托管 Excalidraw 字体并过滤 `FontFace` 的 esm.sh 兜底源；生产 CSP 下 SVG 导出 `skipInliningFonts` 避免 `unsafe-eval` 报错
+  - 转入仓库内 E2E 脚本 `scripts/e2e/drawings_mvp.py`，补齐 32MiB/413、备份损坏/超限单测
+  - 补齐方案/审计/API/数据模型/前端/架构/决策/交接/AGENTS/README 文档
+  - 验证通过：`go test ./...`、`go vet ./...`、`pnpm -C web typecheck`、`pnpm -C web build`、单二进制构建、`python scripts/e2e/drawings_mvp.py`（`DRAWINGS E2E PASS`，生产 CSP 无报错、无外部网络请求）
+- **本地服务**
+  - 重建 `server/bin/moge.exe` 并重启 8199；后续开发统一在 `Moge` 仓库进行，`Super.Weditor.Web` 仅作历史对照
+
 ## 2026-12-29
 
 ### 已完成
@@ -41,9 +56,17 @@
 - [ ] 文章库：标题增加复制图标
 - [ ] 文章增加分组能力
 
+### 绘图后续（可选，不阻断一期）
+
+- [ ] 文章内直接插入绘图，或把绘图导出到图片库
+- [ ] 绘图回收站、历史版本
+- [ ] 绘图模板与 MCP 绘图工具
+- [ ] 补充插入图片后刷新重开、保存按钮/快捷键、关闭标签提示的直接 E2E
+- [ ] 观察 Excalidraw 内置 Radix 依赖的 React 19 peer 警告与前端构建耗时
+
 ### 高优先级
 
-- [ ] 将临时 Playwright 回归脚本整理为仓库内自动化 E2E 用例并接入 CI
+- [ ] 将绘图之外的临时 Playwright 回归脚本整理为仓库内自动化 E2E 用例并接入 CI（绘图已有 `scripts/e2e/drawings_mvp.py`）
 - [ ] 引入 ESLint / Prettier 检查并接入 CI
 - [ ] 进一步适配 Mermaid SVG 粘贴到微信公众号后台的兼容性（当前优先保证预览与导出正确）
 - [ ] 拆分图片库大组件 `ImageLibraryModal.tsx` 为 hooks 与独立弹窗组件

@@ -1,10 +1,9 @@
 import { lazy, Suspense, useEffect } from 'react'
 import {
-  BrowserRouter,
+  createBrowserRouter,
   Navigate,
   Outlet,
-  Route,
-  Routes,
+  RouterProvider,
   useLocation,
 } from 'react-router-dom'
 import { Toaster } from 'sonner'
@@ -18,6 +17,10 @@ const DashboardPage = lazy(() => import('@/pages/Dashboard').then((m) => ({ defa
 const ArticlesPage = lazy(() => import('@/pages/Articles').then((m) => ({ default: m.ArticlesPage })))
 const TemplatesPage = lazy(() => import('@/pages/Templates').then((m) => ({ default: m.TemplatesPage })))
 const ImagesPage = lazy(() => import('@/pages/Images').then((m) => ({ default: m.ImagesPage })))
+const DrawingsPage = lazy(() => import('@/pages/Drawings').then((m) => ({ default: m.DrawingsPage })))
+const DrawingEditorPage = lazy(() =>
+  import('@/pages/DrawingEditor').then((m) => ({ default: m.DrawingEditorPage }))
+)
 const PresetsPage = lazy(() => import('@/pages/Presets').then((m) => ({ default: m.PresetsPage })))
 const TrashPage = lazy(() => import('@/pages/Trash').then((m) => ({ default: m.TrashPage })))
 const BackupPage = lazy(() => import('@/pages/Backup').then((m) => ({ default: m.BackupPage })))
@@ -75,7 +78,7 @@ function ProtectedLayout() {
   )
 }
 
-function AppRoutes() {
+function RootGate() {
   const { ready, initialized } = useAuthStore()
   const location = useLocation()
 
@@ -83,45 +86,63 @@ function AppRoutes() {
   if (initialized === false && location.pathname !== '/login') {
     return <Navigate to="/login" replace />
   }
-
   return (
     <Suspense fallback={<LoadingScreen />}>
-      <Routes>
-      <Route path="/login" element={<LoginPage />} />
-      <Route element={<ProtectedLayout />}>
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
-        <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/articles" element={<ArticlesPage />} />
-        <Route path="/templates" element={<TemplatesPage />} />
-        <Route path="/images" element={<ImagesPage />} />
-        <Route path="/presets" element={<PresetsPage />} />
-        <Route path="/trash" element={<TrashPage />} />
-        <Route path="/backup" element={<BackupPage />} />
-        <Route path="/mcp-access" element={<McpAccessPage />} />
-        <Route path="/settings" element={<SettingsPage />} />
-        <Route path="/accounts" element={<AccountsPage />} />
-      </Route>
-      <Route
-        path="/design"
-        element={
-          <ProtectedRoute>
-            <EditorPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/design/:id"
-        element={
-          <ProtectedRoute>
-            <EditorPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
-      </Routes>
+      <Outlet />
     </Suspense>
   )
 }
+
+const router = createBrowserRouter([
+  {
+    element: <RootGate />,
+    children: [
+      { path: '/login', element: <LoginPage /> },
+      {
+        element: <ProtectedLayout />,
+        children: [
+          { path: '/', element: <Navigate to="/dashboard" replace /> },
+          { path: '/dashboard', element: <DashboardPage /> },
+          { path: '/articles', element: <ArticlesPage /> },
+          { path: '/templates', element: <TemplatesPage /> },
+          { path: '/images', element: <ImagesPage /> },
+          { path: '/drawings', element: <DrawingsPage /> },
+          { path: '/presets', element: <PresetsPage /> },
+          { path: '/trash', element: <TrashPage /> },
+          { path: '/backup', element: <BackupPage /> },
+          { path: '/mcp-access', element: <McpAccessPage /> },
+          { path: '/settings', element: <SettingsPage /> },
+          { path: '/accounts', element: <AccountsPage /> },
+        ],
+      },
+      {
+        path: '/design',
+        element: (
+          <ProtectedRoute>
+            <EditorPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/design/:id',
+        element: (
+          <ProtectedRoute>
+            <EditorPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: '/drawings/:id/edit',
+        element: (
+          <ProtectedRoute>
+            <DrawingEditorPage />
+          </ProtectedRoute>
+        ),
+      },
+      { path: '*', element: <Navigate to="/dashboard" replace /> },
+    ],
+  },
+])
 
 export default function App() {
   const bootstrap = useAuthStore((s) => s.bootstrap)
@@ -143,9 +164,9 @@ export default function App() {
   }, [bootstrap])
 
   return (
-    <BrowserRouter>
-      <AppRoutes />
+    <>
+      <RouterProvider router={router} />
       <Toaster position="top-center" richColors />
-    </BrowserRouter>
+    </>
   )
 }

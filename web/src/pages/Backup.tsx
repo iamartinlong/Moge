@@ -29,6 +29,7 @@ import {
 export function BackupPage() {
   const navigate = useNavigate()
   const activeAccount = useAccountStore((s) => s.activeAccount)
+  const accountId = useAccountStore((s) => s.activeAccountId)
   const [health, setHealth] = useState<HealthInfo | null>(null)
   const [busy, setBusy] = useState('')
   const [pendingBackup, setPendingBackup] = useState<File | null>(null)
@@ -74,11 +75,26 @@ export function BackupPage() {
     try {
       const res = await apiImportBackup(file, restoreConfig)
       toast.success(
-        `已导入 ${res.imported_articles} 篇文章` +
+        `已导入 ${res.imported_articles} 篇文章、${res.imported_drawings ?? 0} 个绘图` +
           (res.config_restored ? '，并已恢复全局样式方案与设置' : '，全局样式方案与设置保持不变') +
           `；原库已存为 ${res.safety_backup}`
       )
       setRestoreConfig(false)
+      const thumbnailIds = res.imported_drawing_ids ?? []
+      if (thumbnailIds.length > 0) {
+        void (async () => {
+          try {
+            const { regenerateDrawingThumbnails } = await import('@/lib/excalidrawScene')
+            const { generated } = await regenerateDrawingThumbnails(
+              thumbnailIds,
+              accountId || undefined
+            )
+            if (generated > 0) toast.success(`已重建 ${generated} 个绘图缩略图`)
+          } catch {
+            // 缩略图是派生数据，失败时下次在编辑器中打开绘图会再次补生成
+          }
+        })()
+      }
       await loadHealth()
     } catch (e) {
       toast.error(`导入失败：${apiErrorText(e)}`)
@@ -123,7 +139,7 @@ export function BackupPage() {
         <h1 className="text-2xl font-semibold tracking-tight">导入与备份</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           当前公众号：<span className="font-medium text-foreground">{activeAccount?.name || '我的公众号'}</span>
-          。文章以 Markdown 文件为唯一真相源，备份与导入作用于当前公众号的文章；样式方案与全局设置随包保存，但导入时默认不覆盖，需显式勾选恢复。备份不包含图片、公众号列表与访问令牌。
+          。文章以 Markdown 文件为唯一真相源，绘图以 .excalidraw 场景文件保存；备份与导入作用于当前公众号的文章与绘图；样式方案与全局设置随包保存，但导入时默认不覆盖，需显式勾选恢复。备份不包含图片库素材、公众号列表与访问令牌。
         </p>
       </div>
 
@@ -136,7 +152,7 @@ export function BackupPage() {
               </span>
               <div>
                 <CardTitle className="text-base">下载当前公众号备份</CardTitle>
-                <CardDescription>打包当前公众号文章 md、全局样式方案与设置</CardDescription>
+                <CardDescription>打包当前公众号文章 md、绘图场景、全局样式方案与设置</CardDescription>
               </div>
             </div>
           </CardHeader>
@@ -156,7 +172,7 @@ export function BackupPage() {
               </span>
               <div>
                 <CardTitle className="text-base">导入到当前公众号</CardTitle>
-                <CardDescription>同名文章覆盖到当前公众号；默认保留现有全局样式方案与设置，导入前自动保留安全快照</CardDescription>
+                <CardDescription>同名文章与绘图覆盖到当前公众号；默认保留现有全局样式方案与设置，导入前自动保留安全快照</CardDescription>
               </div>
             </div>
           </CardHeader>

@@ -8,6 +8,7 @@ dist-ssr
 
 # 运行时数据：文章 md 与 SQLite 索引，属于用户内容，不入库
 /data/
+/web/public/excalidraw-assets/
 /server/testdata/
 /server/.tmp-smoke/
 /server/server.log

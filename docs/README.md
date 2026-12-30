@@ -10,6 +10,8 @@
 | [mcp.md](./mcp.md) | MCP 服务、访问令牌授权模型、工具参数与调用示例 |
 | [frontend.md](./frontend.md) | 前端技术栈、路由、状态管理、UI 组件与交互设计 |
 | [editor-design.md](./editor-design.md) | 排版工作台设计：Markdown 渲染、样式方案、自动保存、复制/导出 |
+| [excalidraw-drawings-plan.md](./excalidraw-drawings-plan.md) | 绘图模块（Excalidraw）方案、接口、存储、实施清单与验收标准 |
+| [excalidraw-drawings-audit.md](./excalidraw-drawings-audit.md) | 绘图一期 MVP 审计报告、复审结论与自动化回归证据 |
 | [security.md](./security.md) | 安全威胁模型、现有防护、审计修复与残余风险 |
 | [development.md](./development.md) | 本地开发、测试、构建、单二进制发布与排障 |
 | [release.md](./release.md) | 版本号规则、唯一版本源、发布流程与版本校验 |

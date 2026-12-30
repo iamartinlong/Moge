@@ -110,6 +110,15 @@ func New(accounts *account.Service, authSvc *auth.Service, version string, opt O
 			r.Post("/upload-groups", a.createUploadGroup)
 			r.Put("/upload-groups/{id}", a.renameUploadGroup)
 			r.Delete("/upload-groups/{id}", a.deleteUploadGroup)
+			r.Get("/drawings", a.listDrawings)
+			r.Post("/drawings", a.createDrawing)
+			r.Get("/drawings/{id}", a.getDrawing)
+			r.Put("/drawings/{id}", a.putDrawing)
+			r.Patch("/drawings/{id}", a.renameDrawing)
+			r.Delete("/drawings/{id}", a.deleteDrawing)
+			r.Post("/drawings/{id}/duplicate", a.duplicateDrawing)
+			r.Get("/drawings/{id}/thumbnail", a.getDrawingThumbnail)
+			r.Put("/drawings/{id}/thumbnail", a.putDrawingThumbnail)
 		})
 	})
 
@@ -404,10 +413,12 @@ func statusFor(err error) int {
 	switch {
 	case errors.Is(err, store.ErrNotFound), errors.Is(err, account.ErrAccountNotFound):
 		return http.StatusNotFound
-	case errors.Is(err, account.ErrAccountNameExists), errors.Is(err, account.ErrLastAccount):
+	case errors.Is(err, account.ErrAccountNameExists), errors.Is(err, account.ErrLastAccount), errors.Is(err, store.ErrDrawingConflict):
 		return http.StatusConflict
 	case errors.Is(err, account.ErrInvalidAccount), errors.Is(err, account.ErrInvalidPresetName),
-		errors.Is(err, account.ErrBuiltInPresetDelete), errors.Is(err, store.ErrInvalidStatus):
+		errors.Is(err, account.ErrBuiltInPresetDelete), errors.Is(err, store.ErrInvalidStatus),
+		errors.Is(err, store.ErrInvalidDrawing), errors.Is(err, store.ErrInvalidDrawingTitle),
+		errors.Is(err, store.ErrInvalidDrawingVersion), errors.Is(err, store.ErrInvalidDrawingThumb):
 		return http.StatusBadRequest
 	default:
 		return http.StatusInternalServerError

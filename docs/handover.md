@@ -1,8 +1,28 @@
 # 项目交接文档
 
-> 交接日期：2026-12-28  
-> 仓库：`https://github.com/iamartinlong/Moge.git`（分支 `main`）  
+> 交接日期：2026-12-28；最近更新：2026-12-30
+> 仓库：`https://github.com/iamartinlong/Moge.git`（分支 `main`）
 > 本地独立目录：`F:\Chatty-Go\Development\Moge`
+
+## 0. 最新交接（2026-12-30）：绘图模块合入 Moge
+
+**结论：绘图（Excalidraw）已从历史仓库 `Super.Weditor.Web` 的 `feature/just-front` 完整迁移合入 `Moge` 主仓；后续绘图与所有新功能都只在 `Moge` 仓库开发。**
+
+- 迁移内容：
+  - 前端：`web/src/pages/Drawings.tsx`、`DrawingEditor.tsx`、`components/drawings/DrawingThumbnail.tsx`、`lib/excalidrawAssets.ts`、`lib/excalidrawScene.ts`、`web/scripts/copy-excalidraw-assets.mjs`；`App.tsx` 切换为 data router 并用 `useBlocker` 保护浏览器后退保存；`AppShell` 新增「绘图」菜单。
+  - 后端：`server/internal/store/drawings.go`、`httpapi/drawings.go`，`router.go` 注册 9 个绘图接口；`index.db` 新增 `drawings` 表；备份升级为 `moge/2` 并兼容 `moge/1`。
+  - 测试与回归：`store/drawings_test.go`、`httpapi/drawings_test.go`、`httpapi/backup_test.go`；仓库内 E2E 脚本 `scripts/e2e/drawings_mvp.py`。
+  - 文档：`docs/excalidraw-drawings-plan.md`、`docs/excalidraw-drawings-audit.md`，并同步更新 README、API、数据模型、前端、架构、决策与 AGENTS。
+- 关键约束（后续开发必须保留）：
+  - 依赖固定 `@excalidraw/excalidraw@0.18.1`，仅编辑器路由懒加载；字体必须自托管在 `/excalidraw-assets/fonts`（构建前脚本复制，目录不入库），并保留 `installExcalidrawFontGuard()` 过滤 `esm.sh` 兜底源。
+  - 生产 CSP 不要添加 `unsafe-eval`；SVG 导出保持 `skipInliningFonts: true`（保留字体名但不内嵌字体文件）。
+  - 场景文件 `data/accounts/<id>/drawings/<id>.excalidraw` 是内容真相源；缩略图是派生数据，备份不包含，打开绘图或备份导入后会自动重建。
+  - `.excalidraw` 导入必须先经 `normalizeExcalidrawScene` 的 `restore` 校验，损坏文件拒绝建库；iframe/embeddable 禁用。
+- 验证结果：
+  - `go test ./...`、`go vet ./...`、`pnpm -C web typecheck`、`pnpm -C web build` 通过
+  - `python scripts/e2e/drawings_mvp.py` → `DRAWINGS E2E PASS`（生产 CSP、无外部请求；覆盖 CRUD、自动保存、缩略图、导入导出、损坏导入拒绝、备份恢复、账号切换、浏览器后退保存）
+- 本地运行：`F:\Chatty-Go\Development\Moge\server\bin\moge.exe -addr 127.0.0.1:8199 -data F:\Chatty-Go\Development\Moge\data\dev`；修改前端后必须重新 `pnpm -C web build`、复制 `web/dist` 到 `server/internal/webapp/dist`（保留 `.gitkeep`）并重建二进制。
+- 后续可选项：文章内直接插入绘图/导出到图片库、绘图回收站、历史版本、绘图模板与 MCP 绘图工具；`A-05` 依赖 peer 警告与构建耗时继续观察。
 
 ## 1. 当前状态
 
@@ -12,7 +32,7 @@
 - GitHub：`https://github.com/iamartinlong/Moge.git`（`main` 已推送）
 - 项目结构：单仓 `web/`（React 前端）+ `server/`（Go 后端）+ `docs/` + `AGENTS.md`
 - 历史说明：新仓库使用全新初始提交（`69b426b`），已移除旧项目历史以及旧 `.workflow/`、`.husky/`、迁移计划等遗留文件；原 `Super.Weditor.Web` 仓库仅作为历史对照保留，不再作为本版本主开发目录
-- 当前发布：`v1.1.0`（MCP 图片库查询/上传/图片分组与 Skills 接入、Mermaid 主题跟随与 17 种图表组件、编辑器源码/预览双向滚动同步、文章库操作按钮图标）；`v1.0.1` 起产品命名统一为 **MOGE / moge**（可执行文件 `moge.exe`、`moge-*-amd64`，环境变量 `MOGE_*`，Cookie `moge_token`）；`v1.0.0` 为历史 `weditor` 命名版本
+- 当前发布：`v1.1.0`（MCP 图片库查询/上传/图片分组与 Skills 接入、Mermaid 主题跟随与 17 种图表组件、编辑器源码/预览双向滚动同步、文章库操作按钮图标）；`2026-12-30` 已合入 Excalidraw 绘图模块（尚未单独发版，详见第 0 节）；`v1.0.1` 起产品命名统一为 **MOGE / moge**（可执行文件 `moge.exe`、`moge-*-amd64`，环境变量 `MOGE_*`，Cookie `moge_token`）；`v1.0.0` 为历史 `weditor` 命名版本
 - 当前功能可用，`go test ./...`、`go vet ./...`、`pnpm typecheck`、`pnpm build` 均通过
 - 生产构建、CSP、编辑器 XSS 净化、公众号切换保存、备份导入配置隔离等关键路径已用 Playwright 实测验证
 
@@ -26,8 +46,9 @@
 - **回收站**：恢复、彻底删除
 - **排版工作台**：Markdown 编辑 + 实时预览、（手机尺寸下拉 320-480 / PC 预览）、主题/主色/字体、自定义 CSS 样式方案（全局）、49 个排版组件（含 17 种跟随文章主题的 Mermaid 图表）、KaTeX/MathJax、Mermaid、highlight.js、文章模板、表格/推荐阅读、导出 Markdown/HTML、一键复制到公众号（图片自动内嵌）
 - **图片库**：第一格上传卡片、拖拽/多选上传、分组新建/重命名/删除、关键字与名称搜索（搜索图标原地宽度动画展开）、图片预览弹窗、名称内联编辑、编辑名称/关键字/分组、timeago 时间、三点悬浮/点击操作按钮、批量选择/移动/删除、顶部居中选中浮动条（从上到下淡入动画）
+- **绘图（Excalidraw）**：按公众号管理绘图；管理页支持搜索/新建/重命名/复制/删除/导入 `.excalidraw`；独立全屏编辑器支持自动保存、`Ctrl/Cmd+S`、PNG/SVG/`.excalidraw` 导出、版本冲突保护、缩略图与浏览器后退保存；字体自托管、生产 CSP 离线可用；备份包含绘图（`moge/2`）
 - **样式方案**：全局共享，新建/编辑/删除，内置方案不可删除
-- **备份与导入**：下载/导入当前公众号备份（zip），导入前自动安全快照；全局样式方案/设置默认不覆盖，勾选恢复配置时才替换；导出不包含图片/回收站/令牌
+- **备份与导入**：下载/导入当前公众号备份（zip，含文章与绘图场景 `*.excalidraw`），导入前自动安全快照；全局样式方案/设置默认不覆盖，勾选恢复配置时才替换；导出不包含图片库/回收站/令牌/缩略图（缩略图恢复后自动重建）
 - **MCP 接入**：访问令牌（`mg_pat_...`，只存哈希）、多公众号授权（默认仅 `default`，显式 `*` 才全部）、过期时间、吊销；Streamable HTTP MCP 工具：`list_accounts`、`create_article`、`list_articles`、`get_article`、`list_presets`、`list_images`、`list_image_groups`、`upload_image`（base64，≤10MB，PNG/JPG/GIF/WEBP）、`create_image_group`（9 个工具，`image:read` / `image:write` 独立权限）；MCP 接入页面分「访问令牌 / MCP 接入 / Skills / 编辑器组件」标签，内置 `moge-wechat-publisher` Skill，并提供编辑器组件 `llms.txt` 查看、复制与下载
 - **其他**：概览 Dashboard、浅色/深色主题、shadcn/Radix UI 组件（下拉统一 Radix Select）
 
@@ -59,6 +80,9 @@
 | 渲染与净化 | `web/src/lib/markdownEngine.ts`、`web/src/utils/markdown/` |
 | 图片库 | `web/src/components/editor/ImageLibraryModal.tsx` |
 | 编辑器页面 | `web/src/pages/Editor.tsx` |
+| 绘图存储/接口 | `server/internal/store/drawings.go`、`server/internal/httpapi/drawings.go` |
+| 绘图页面 | `web/src/pages/Drawings.tsx`、`web/src/pages/DrawingEditor.tsx`、`web/src/lib/excalidrawScene.ts` |
+| 绘图回归 | `scripts/e2e/drawings_mvp.py` |
 | 项目规范 | `AGENTS.md` |
 | 开发设计文档 | `docs/README.md` |
 
@@ -96,7 +120,7 @@ bash scripts/build.sh 20261228
 
 - `auth.db`：管理员、JWT 密钥、MCP 令牌（**不进入备份包**）
 - `app.db`：公众号注册表、全局样式方案、设置
-- `accounts/<id>/`：`articles/*.md`（真相源）、`trash/`、`uploads/`、`index.db`（可重建）
+- `accounts/<id>/`：`articles/*.md`（文章真相源）、`drawings/*.excalidraw`（绘图内容真相源）、`drawings/*.thumb.webp`（可重建缩略图）、`trash/`、`uploads/`、`index.db`（含 `drawings` 表）
 - `avatars/`：公众号头像
 - `archived-accounts/`：删除归档（可人工恢复）
 - `.safety-*.zip`：导入前安全快照（保留最近 20 份）
@@ -125,7 +149,9 @@ bash scripts/build.sh 20261228
 - 文章库操作栏按钮图标与状态切换渲染验证通过
 - `v1.1.0` GitHub Release 工作流完成，Windows / Linux 产物与校验和文件已发布
 
-前端暂无仓库内自动化 E2E 用例（此前使用临时 Playwright 脚本验证）；建议后续把冒烟/回归用例纳入仓库与 CI。
+前端已有绘图模块仓库内自动化 E2E：`python scripts/e2e/drawings_mvp.py`（需 Python Playwright 与已构建二进制；自动启动全新临时实例）；其余模块此前使用临时 Playwright 脚本验证，建议继续把冒烟/回归用例纳入仓库与 CI。
+
+2026-12-30 补充：绘图模块合入 Moge 后已重新执行 `go test ./...`、`go vet ./...`、`pnpm -C web typecheck`、`pnpm -C web build`、`go build` 单二进制与 `python scripts/e2e/drawings_mvp.py`，全部通过；8199 本地服务已用重建后的 `moge.exe` 重启。
 
 ## 8. 已知遗留与后续建议
 
@@ -145,7 +171,7 @@ bash scripts/build.sh 20261228
 ## 9. 接手注意事项
 
 - 先阅读 `AGENTS.md` 与 `docs/README.md`；改动前确认架构约束与安全底线
-- 当前仓库 `main` 只包含当前版本代码，不保留旧项目 Git 历史；不要从旧 `Super.Weditor.Web` 仓库覆盖文件
+- 当前仓库 `main` 只包含当前版本代码，不保留旧项目 Git 历史；绘图模块已于 2026-12-30 迁移完成，后续只在 `Moge` 开发，不要从旧 `Super.Weditor.Web` 仓库覆盖文件
 - `.gitignore` 已忽略 `web/node_modules`、`web/dist`、`server/bin`、`data/`、`server/internal/webapp/dist/*`（仅保留 `.gitkeep`）
 - GitHub 推送凭据由本机 Git 凭据管理器保存；当前会话未配置 `GITHUB_TOKEN`/`GH_TOKEN`
 - 首次访问 `http://127.0.0.1:8199` 需重新设置管理员密码（`data/` 为空时）

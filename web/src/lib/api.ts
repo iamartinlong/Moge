@@ -100,6 +100,8 @@ export class ApiError extends Error {
 
 interface RequestOptions extends RequestInit {
   skipUnauthorizedEvent?: boolean
+  /** 显式指定公众号，用于全屏编辑器等可能跨标签页切换账号的场景。 */
+  accountId?: string
 }
 
 const ACTIVE_ACCOUNT_KEY = 'moge-account-id'
@@ -121,10 +123,13 @@ function needsAccountHeader(url: string) {
 }
 
 export async function apiFetch<T>(url: string, options: RequestOptions = {}): Promise<T> {
-  const { skipUnauthorizedEvent, ...init } = options
+  const { skipUnauthorizedEvent, accountId, ...init } = options
   const headers = new Headers(init.headers)
   if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
+  }
+  if (url.startsWith('/api/') && accountId && !headers.has('X-Account-Id')) {
+    headers.set('X-Account-Id', accountId)
   }
   if (activeAccountId && needsAccountHeader(url) && !headers.has('X-Account-Id')) {
     headers.set('X-Account-Id', activeAccountId)
@@ -288,10 +293,108 @@ export const apiImportBackup = (file: File | Blob, restoreConfig = false) => {
   return apiFetch<{
     imported_articles: number
     article_total: number
+    imported_drawings?: number
+    imported_drawing_ids?: string[]
+    drawing_total?: number
     safety_backup: string
     config_restored?: boolean
   }>('/api/import', { method: 'POST', body: form })
 }
+
+// ---- 绘图 ----
+export interface DrawingMeta {
+  id: string
+  title: string
+  version: number
+  element_count: number
+  size_bytes: number
+  has_thumbnail: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface DrawingScene {
+  type: string
+  version?: number
+  source?: string
+  elements?: any[]
+  appState?: Record<string, any>
+  files?: Record<string, any>
+  [key: string]: any
+}
+
+export interface DrawingDetail extends DrawingMeta {
+  scene: DrawingScene
+}
+
+export const apiListDrawings = (
+  params: { q?: string; limit?: number; offset?: number } = {},
+  accountId?: string
+) => {
+  const search = new URLSearchParams()
+  if (params.q) search.set('q', params.q)
+  search.set('limit', String(params.limit ?? 12))
+  search.set('offset', String(params.offset ?? 0))
+  return apiFetch<{ items: DrawingMeta[]; total: number }>(`/api/drawings?${search.toString()}`, {
+    accountId,
+  })
+}
+
+export const apiGetDrawing = (id: string, accountId?: string) =>
+  apiFetch<DrawingDetail>(`/api/drawings/${encodeURIComponent(id)}`, { accountId })
+
+export const apiCreateDrawing = (
+  input: { title?: string; scene?: DrawingScene },
+  accountId?: string
+) =>
+  apiFetch<DrawingDetail>('/api/drawings', {
+    method: 'POST',
+    body: JSON.stringify(input),
+    accountId,
+  })
+
+export const apiSaveDrawing = (
+  id: string,
+  input: { title: string; scene: DrawingScene; base_version: number },
+  accountId?: string
+) =>
+  apiFetch<DrawingDetail>(`/api/drawings/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(input),
+    accountId,
+  })
+
+export const apiRenameDrawing = (id: string, title: string, accountId?: string) =>
+  apiFetch<DrawingMeta>(`/api/drawings/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ title }),
+    accountId,
+  })
+
+export const apiDeleteDrawing = (id: string, accountId?: string) =>
+  apiFetch<void>(`/api/drawings/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    accountId,
+  })
+
+export const apiDuplicateDrawing = (id: string, accountId?: string) =>
+  apiFetch<DrawingDetail>(`/api/drawings/${encodeURIComponent(id)}/duplicate`, {
+    method: 'POST',
+    accountId,
+  })
+
+export const apiGetDrawingThumbnail = (id: string, accountId?: string) =>
+  apiFetch<Blob>(`/api/drawings/${encodeURIComponent(id)}/thumbnail`, {
+    accountId,
+  })
+
+export const apiSaveDrawingThumbnail = (id: string, blob: Blob, accountId?: string) =>
+  apiFetch<void>(`/api/drawings/${encodeURIComponent(id)}/thumbnail`, {
+    method: 'PUT',
+    body: blob,
+    headers: { 'Content-Type': blob.type || 'image/png' },
+    accountId,
+  })
 
 // ---- MCP 访问令牌 ----
 export const apiListMcpTokens = () =>

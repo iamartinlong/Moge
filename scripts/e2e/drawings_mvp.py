@@ -1,0 +1,334 @@
+#!/usr/bin/env python3
+"""绘图一期 MVP 端到端回归（生产安全头下的单二进制或已启动的新实例）。
+
+依赖：Python 3.10+ 与 Playwright（pip install playwright && playwright install chromium）。
+默认会自动启动 server/bin/moge(.exe) 并使用全新临时数据目录；
+也可用 --base-url 指向一个已启动、尚未初始化管理员的全新实例。
+
+用法：
+  python scripts/e2e/drawings_mvp.py
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+ACCOUNT_HEADER = "X-Account-Id"
+
+
+def free_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def wait_health(base: str) -> None:
+    for _ in range(60):
+        try:
+            with urllib.request.urlopen(base + "/api/health", timeout=2) as r:
+                if r.status == 200:
+                    return
+        except Exception:
+            time.sleep(0.25)
+    raise RuntimeError("服务未就绪: " + base)
+
+
+def start_server(workdir: Path) -> tuple[subprocess.Popen, str]:
+    candidates = [ROOT / "server" / "bin" / "moge.exe", ROOT / "server" / "bin" / "moge"]
+    binary = next((p for p in candidates if p.exists()), None)
+    if binary is None:
+        raise RuntimeError("未找到 server/bin/moge(.exe)，请先执行 bash scripts/build.sh")
+    port = free_port()
+    data_dir = workdir / "data"
+    data_dir.mkdir(parents=True, exist_ok=True)
+    proc = subprocess.Popen(
+        [str(binary), "-addr", f"127.0.0.1:{port}", "-data", str(data_dir)],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    base = f"http://127.0.0.1:{port}"
+    wait_health(base)
+    return proc, base
+
+
+def run_flow(playwright, base: str, artifacts: Path) -> None:
+    browser = playwright.chromium.launch(headless=True)
+    try:
+        context = browser.new_context(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+        setup = context.request.post(
+            base + "/api/auth/setup", data={"username": "admin", "password": "password123"}
+        )
+        if setup.status != 201:
+            raise RuntimeError(f"该实例不是全新数据目录（setup 返回 {setup.status}），请换用全新实例")
+
+        page = context.new_page()
+        console_errors: list[str] = []
+        page_errors: list[str] = []
+        requests: list[str] = []
+        page.on("console", lambda m: console_errors.append(m.text) if m.type == "error" else None)
+        page.on("pageerror", lambda e: page_errors.append(str(e)))
+        page.on("request", lambda r: requests.append(r.url))
+
+        # 空状态 -> 新建 -> 绘制矩形与中文文字 -> 自动保存
+        page.goto(base + "/drawings", wait_until="networkidle")
+        assert page.locator("h1").inner_text() == "绘图"
+        assert page.get_by_text("还没有绘图").count() == 1
+
+        page.get_by_role("button", name="新建绘图").first.click()
+        page.wait_for_url("**/drawings/*/edit", timeout=20000)
+        drawing_id = page.url.split("/drawings/")[1].split("/edit")[0]
+        page.wait_for_selector(".excalidraw canvas", timeout=30000)
+        page.wait_for_timeout(1200)
+        title_input = page.locator('input[aria-label="绘图标题"]')
+        assert title_input.input_value() == "未命名绘图"
+
+        page.locator('label[title^="矩形"]').click()
+        page.mouse.move(360, 260)
+        page.mouse.down()
+        page.mouse.move(700, 450, steps=8)
+        page.mouse.up()
+        page.locator('label[title^="文字"]').click()
+        page.mouse.click(380, 520)
+        page.keyboard.insert_text("架构草图 E2E")
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(500)
+
+        with page.expect_response(
+            lambda r: r.request.method == "PUT" and "/api/drawings/" in r.url and r.status == 200,
+            timeout=15000,
+        ):
+            page.wait_for_timeout(2400)
+        page.wait_for_timeout(500)
+
+        with page.expect_response(
+            lambda r: r.request.method == "PUT"
+            and "/api/drawings/" in r.url
+            and r.status == 200
+            and b"E2E" in (r.request.post_data_buffer or b""),
+            timeout=15000,
+        ):
+            title_input.fill("E2E 架构草图")
+            page.keyboard.press("Tab")
+
+        detail = None
+        for _ in range(30):
+            detail = context.request.get(base + f"/api/drawings/{drawing_id}").json()
+            if detail.get("title") == "E2E 架构草图" and detail.get("has_thumbnail"):
+                break
+            page.wait_for_timeout(400)
+        assert detail and detail["title"] == "E2E 架构草图" and detail["has_thumbnail"]
+        element_types = [e.get("type") for e in detail["scene"]["elements"]]
+        assert "rectangle" in element_types and "text" in element_types
+
+        # 导出 .excalidraw / PNG
+        page.get_by_role("button", name="导出").click()
+        with page.expect_download() as dl_info:
+            page.get_by_role("menuitem", name="导出 .excalidraw").click()
+        exported_path = artifacts / "export.excalidraw"
+        dl_info.value.save_as(exported_path)
+        exported = json.loads(exported_path.read_text(encoding="utf-8"))
+        assert exported["type"] == "excalidraw" and len(exported["elements"]) >= 2
+
+        page.get_by_role("button", name="导出").click()
+        with page.expect_download() as dl_info:
+            page.get_by_role("menuitem", name="导出 PNG").click()
+        png_path = artifacts / "export.png"
+        dl_info.value.save_as(png_path)
+        assert png_path.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+
+        # 管理页：重命名 / 复制 / 删除
+        page.get_by_title("返回绘图列表").click()
+        page.wait_for_url("**/drawings", timeout=10000)
+        page.wait_for_selector('article:has-text("E2E 架构草图")', timeout=15000)
+        page.wait_for_selector("article img", timeout=10000)
+        card = page.locator("article", has_text="E2E 架构草图").first
+        card.get_by_title("更多操作").click()
+        page.get_by_role("menuitem", name="重命名").click()
+        dialog = page.get_by_role("dialog")
+        dialog.locator("input").fill("E2E 架构草图 已重命名")
+        dialog.get_by_role("button", name="保存").click()
+        page.wait_for_selector('article:has-text("E2E 架构草图 已重命名")', timeout=10000)
+
+        card = page.locator("article", has_text="E2E 架构草图 已重命名").first
+        card.get_by_title("更多操作").click()
+        page.get_by_role("menuitem", name="复制").click()
+        page.wait_for_selector('article:has-text("副本")', timeout=10000)
+        assert page.locator("article").count() == 2
+        dup = page.locator("article", has_text="副本").first
+        dup.get_by_title("更多操作").click()
+        page.get_by_role("menuitem", name="删除").click()
+        page.get_by_role("dialog").get_by_role("button", name="删除").click()
+        page.wait_for_timeout(600)
+        assert page.locator("article").count() == 1
+
+        # 审计 A-01：修改标题后不等待防抖立即浏览器后退，应先保存再离开
+        page.locator("article", has_text="E2E 架构草图 已重命名").first.locator("button").first.click()
+        page.wait_for_url("**/drawings/*/edit", timeout=10000)
+        page.wait_for_selector(".excalidraw canvas", timeout=30000)
+        page.wait_for_timeout(1000)
+        page.locator('input[aria-label="绘图标题"]').fill("E2E 浏览器后退已保存")
+        page.go_back()
+        page.wait_for_url("**/drawings", timeout=15000)
+        page.wait_for_selector('article:has-text("E2E 浏览器后退已保存")', timeout=15000)
+        after_back = context.request.get(base + f"/api/drawings/{drawing_id}").json()
+        assert after_back["title"] == "E2E 浏览器后退已保存"
+        print("PASS A-01 浏览器后退先保存再离开")
+
+        # 审计 A-04：损坏的 .excalidraw 不得建库
+        bad_path = artifacts / "bad.excalidraw"
+        bad_path.write_text(
+            json.dumps({"type": "excalidraw", "elements": [123, {"foo": "bar"}], "appState": {}, "files": {}}),
+            encoding="utf-8",
+        )
+        before_cards = page.locator("article").count()
+        with page.expect_file_chooser() as fc:
+            page.get_by_role("button", name="导入 .excalidraw").first.click()
+        fc.value.set_files(bad_path)
+        page.wait_for_selector("text=导入失败", timeout=10000)
+        page.wait_for_timeout(600)
+        assert page.url.endswith("/drawings")
+        assert page.locator("article").count() == before_cards
+        print("PASS A-04 损坏 .excalidraw 被拒绝")
+
+        # 合法导入：规范化后建库，打开后自动补缩略图；验证 SVG 导出
+        with page.expect_file_chooser() as fc:
+            page.get_by_role("button", name="导入 .excalidraw").first.click()
+        fc.value.set_files(exported_path)
+        page.wait_for_url("**/drawings/*/edit", timeout=15000)
+        page.wait_for_selector(".excalidraw canvas", timeout=30000)
+        page.wait_for_timeout(2500)
+        imported_id = page.url.split("/drawings/")[1].split("/edit")[0]
+        imported = None
+        for _ in range(20):
+            imported = context.request.get(base + f"/api/drawings/{imported_id}").json()
+            if imported.get("has_thumbnail"):
+                break
+            page.wait_for_timeout(400)
+        assert imported and imported["has_thumbnail"]
+
+        page.get_by_role("button", name="导出").click()
+        with page.expect_download() as dl_info:
+            page.get_by_role("menuitem", name="导出 SVG").click()
+        svg_path = artifacts / "export.svg"
+        dl_info.value.save_as(svg_path)
+        assert "<svg" in svg_path.read_text(encoding="utf-8")[:2000]
+        print("PASS A-02/A-03 导入自动缩略图与 SVG 导出")
+
+        page.get_by_title("返回绘图列表").click()
+        page.wait_for_url("**/drawings", timeout=10000)
+        page.wait_for_selector('article:has-text("export")', timeout=15000)
+
+        # 审计 A-02：备份恢复后自动重建缩略图
+        backup = context.request.get(base + "/api/backup")
+        assert backup.status == 200
+        backup_path = artifacts / "backup.zip"
+        backup_path.write_bytes(backup.body())
+        page.goto(base + "/backup", wait_until="networkidle")
+        with page.expect_file_chooser() as fc:
+            page.get_by_role("button", name="选择备份包").click()
+        fc.value.set_files(backup_path)
+        page.get_by_role("dialog").get_by_role("button", name="开始导入").click()
+        with page.expect_response(
+            lambda r: r.request.method == "POST" and "/api/import" in r.url and r.status == 200,
+            timeout=30000,
+        ):
+            pass
+        page.wait_for_selector("text=已重建", timeout=30000)
+        page.wait_for_timeout(800)
+        items = context.request.get(base + "/api/drawings?limit=50").json()["items"]
+        assert len(items) == 2 and all(i["has_thumbnail"] for i in items)
+        print("PASS A-02 备份恢复后缩略图重建")
+
+        # 账号切换后绘图列表按公众号刷新
+        page.goto(base + "/drawings", wait_until="networkidle")
+        page.wait_for_selector("article")
+        assert page.locator("article").count() == 2
+        acc = context.request.post(
+            base + "/api/accounts",
+            data={"name": "第二公众号", "description": "", "color": "#0369a1", "avatar": ""},
+        )
+        assert acc.status == 201
+        page.reload(wait_until="networkidle")
+        page.wait_for_selector("article")
+        page.locator('[aria-label="切换公众号"]').first.click()
+        page.get_by_role("menuitem").filter(has_text="第二公众号").click()
+        page.wait_for_url("**/dashboard")
+        page.get_by_role("link", name="绘图").click()
+        page.wait_for_url("**/drawings")
+        page.wait_for_selector("text=还没有绘图")
+        page.locator('[aria-label="切换公众号"]').first.click()
+        page.get_by_role("menuitem").filter(has_text="我的公众号").click()
+        page.wait_for_url("**/dashboard")
+        page.get_by_role("link", name="绘图").click()
+        page.wait_for_url("**/drawings")
+        page.wait_for_selector('article:has-text("E2E")')
+        assert page.locator("article").count() == 2
+        print("PASS 账号切换列表隔离")
+
+        # 未登录访问受保护路由回登录页
+        anonymous = browser.new_context(viewport={"width": 1000, "height": 700})
+        anon_page = anonymous.new_page()
+        anon_page.goto(base + "/drawings", wait_until="networkidle")
+        anon_page.wait_for_url("**/login**", timeout=5000)
+        anonymous.close()
+
+        external = [u for u in requests if not (u.startswith(base) or u.startswith("data:") or u.startswith("blob:"))]
+        csp_errors = [e for e in console_errors if "Content Security Policy" in e or "violates" in e]
+        assert not page_errors, page_errors
+        assert not external, external
+        assert not csp_errors, csp_errors[:3]
+        print("PASS 生产 CSP 无报错、无外部网络请求")
+        print("DRAWINGS E2E PASS")
+    finally:
+        browser.close()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="绘图一期 MVP 端到端回归")
+    parser.add_argument("--base-url", help="已启动的全新实例地址；省略则自动启动 server/bin/moge")
+    parser.add_argument("--keep-artifacts", action="store_true", help="保留临时数据与导出文件")
+    args = parser.parse_args()
+
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError as err:
+        print("缺少 Python Playwright：pip install playwright && playwright install chromium", file=sys.stderr)
+        raise SystemExit(2) from err
+
+    workdir = Path(tempfile.mkdtemp(prefix="moge-drawings-e2e-"))
+    artifacts = workdir / "artifacts"
+    artifacts.mkdir(parents=True, exist_ok=True)
+    proc: subprocess.Popen | None = None
+    base = args.base_url
+    try:
+        if not base:
+            proc, base = start_server(workdir)
+        else:
+            wait_health(base)
+        with sync_playwright() as playwright:
+            run_flow(playwright, base.rstrip("/"), artifacts)
+        return 0
+    finally:
+        if proc is not None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except Exception:
+                proc.kill()
+        if args.keep_artifacts:
+            print(f"artifacts: {workdir}")
+        else:
+            shutil.rmtree(workdir, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

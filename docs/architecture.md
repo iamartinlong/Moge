@@ -17,7 +17,7 @@
 | 前端 | React 19、TypeScript、Vite 8、Tailwind CSS v4、Radix UI（shadcn 风格封装）、Zustand、React Router 7、sonner |
 | 编辑器 | CodeMirror 5、marked、highlight.js、KaTeX（MathJax）、mermaid、juice、dompurify |
 | 后端 | Go 1.27、chi v5、modernc.org/sqlite、golang-jwt、官方 MCP Go SDK |
-| 存储 | 每公众号 `index.db` + `articles/*.md`；全局 `app.db`；认证 `auth.db` |
+| 存储 | 每公众号 `index.db` + `articles/*.md` + `drawings/*.excalidraw`；全局 `app.db`；认证 `auth.db` |
 | 构建 | Vite 构建前端 → 复制到 `server/internal/webapp/dist` → `go:embed` 单二进制 |
 
 ## 3. 代码目录
@@ -75,6 +75,7 @@ Moge/
 - 文章：`articles/*.md` 为唯一真相源，`index.db` 中的 `articles` 表与 `articles_fts`（FTS5 trigram）为可重建索引
 - 回收站：删除文章移入 `trash/<id>.md`，可恢复或彻底删除
 - 图片：物理文件位于 `uploads/`，`upload_groups` / `upload_meta` 保存分组、显示名、关键字
+- 绘图：场景文件 `drawings/<id>.excalidraw` 为内容真相源，`drawings` 表保存标题、乐观锁 `version`、统计与缩略图标记；缩略图 `*.thumb.webp` 可重建；备份按 `moge/2` 打包场景与 `drawings/index.json` 清单
 - 索引维护：`Reindex()` 启动时自愈、导入后重建；`Save()` 先原子写文件（临时文件 + fsync + rename）再更新索引
 - 列表/搜索：`ListFiltered(query, status, limit, offset)`，≥3 字走 FTS5 `bm25` 排序，1-2 字回退 `LIKE`（包含正文 `body` 列）
 

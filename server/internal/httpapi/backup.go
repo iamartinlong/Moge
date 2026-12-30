@@ -116,6 +116,31 @@ func (a *API) writeZipTo(st *store.Store, out io.Writer) error {
 		src.Close()
 	}
 
+	drawings, err := st.ExportDrawings()
+	if err != nil {
+		return fmt.Errorf("读取绘图失败: %w", err)
+	}
+	drawingManifest := make([]store.DrawingMeta, 0, len(drawings))
+	for _, d := range drawings {
+		drawingManifest = append(drawingManifest, d.DrawingMeta)
+		fw, err := zw.Create("drawings/" + d.ID + ".excalidraw")
+		if err != nil {
+			return err
+		}
+		if _, err := fw.Write(d.Scene); err != nil {
+			return fmt.Errorf("打包绘图 %s 失败: %w", d.ID, err)
+		}
+	}
+	fw, err := zw.Create("drawings/index.json")
+	if err != nil {
+		return err
+	}
+	enc := json.NewEncoder(fw)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(drawingManifest); err != nil {
+		return fmt.Errorf("写入绘图清单失败: %w", err)
+	}
+
 	presets, err := a.accounts.ListPresets()
 	if err != nil {
 		return fmt.Errorf("读取样式方案失败: %w", err)
@@ -124,14 +149,14 @@ func (a *API) writeZipTo(st *store.Store, out io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("读取全局设置失败: %w", err)
 	}
-	fw, err := zw.Create("snapshot.json")
+	fw, err = zw.Create("snapshot.json")
 	if err != nil {
 		return err
 	}
-	enc := json.NewEncoder(fw)
+	enc = json.NewEncoder(fw)
 	enc.SetIndent("", "  ")
 	if err := enc.Encode(snapshot{
-		Format: "moge/1", Version: a.version,
+		Format: "moge/2", Version: a.version,
 		Exported: time.Now().UTC().Format(time.RFC3339), Presets: presets, Settings: settings,
 	}); err != nil {
 		return fmt.Errorf("写入 snapshot.json 失败: %w", err)
@@ -177,14 +202,60 @@ func (a *API) importArchive(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// 清单可能排在场景文件之后，先单独读一遍，第二遍再按清单 restore。
+	drawingManifest := map[string]store.DrawingMeta{}
+	for _, f := range zr.File {
+		if f.FileInfo().IsDir() || filepath.ToSlash(f.Name) != "drawings/index.json" {
+			continue
+		}
+		rc, err := f.Open()
+		if err != nil {
+			writeErr(w, http.StatusBadRequest, fmt.Errorf("绘图清单打不开: %w", err))
+			return
+		}
+		var list []store.DrawingMeta
+		decErr := json.NewDecoder(io.LimitReader(rc, 4<<20)).Decode(&list)
+		rc.Close()
+		if decErr != nil {
+			writeErr(w, http.StatusBadRequest, fmt.Errorf("绘图清单解析失败: %w", decErr))
+			return
+		}
+		for _, m := range list {
+			if store.ValidID(m.ID) {
+				drawingManifest[m.ID] = m
+			}
+		}
+	}
+
 	var sn *snapshot
 	written := 0
+	drawingsWritten := 0
+	importedDrawingIDs := make([]string, 0)
 	for _, f := range zr.File {
 		clean := filepath.ToSlash(f.Name)
 		if f.FileInfo().IsDir() {
 			continue
 		}
 		switch {
+		case strings.HasPrefix(clean, "drawings/") && strings.HasSuffix(clean, ".excalidraw"):
+			rel := strings.TrimPrefix(clean, "drawings/")
+			id := strings.TrimSuffix(rel, ".excalidraw")
+			if !store.ValidID(id) || strings.ContainsAny(id, `/\`) {
+				continue
+			}
+			data, err := readEntry(f)
+			if err != nil {
+				writeErr(w, http.StatusBadRequest, fmt.Errorf("绘图 %s 解不出来: %w", id, err))
+				return
+			}
+			meta := drawingManifest[id]
+			meta.ID = id
+			if _, err := st.ImportDrawing(meta, json.RawMessage(data)); err != nil {
+				writeErr(w, http.StatusBadRequest, fmt.Errorf("绘图 %s 无法恢复: %w", id, err))
+				return
+			}
+			drawingsWritten++
+			importedDrawingIDs = append(importedDrawingIDs, id)
 		case strings.HasPrefix(clean, "articles/") && strings.HasSuffix(clean, ".md"):
 			id := strings.TrimSuffix(filepath.Base(clean), ".md")
 			if !store.ValidID(id) {
@@ -218,8 +289,8 @@ func (a *API) importArchive(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	if written == 0 && sn == nil {
-		writeErr(w, http.StatusBadRequest, fmt.Errorf("包里既没有 articles/*.md 也没有 snapshot.json，不像本工具的备份"))
+	if written == 0 && drawingsWritten == 0 && sn == nil {
+		writeErr(w, http.StatusBadRequest, fmt.Errorf("包里既没有 articles/*.md、drawings/*.excalidraw 也没有 snapshot.json，不像本工具的备份"))
 		return
 	}
 
@@ -245,10 +316,13 @@ func (a *API) importArchive(w http.ResponseWriter, r *http.Request) {
 	}
 	a.pruneSafetySnapshots()
 	writeJSON(w, http.StatusOK, map[string]any{
-		"imported_articles": written,
-		"article_total":     st.Count(),
-		"safety_backup":     filepath.Base(safety),
-		"config_restored":   sn != nil && restoreConfig,
+		"imported_articles":    written,
+		"article_total":        st.Count(),
+		"imported_drawings":    drawingsWritten,
+		"imported_drawing_ids": importedDrawingIDs,
+		"drawing_total":        st.CountDrawings(),
+		"safety_backup":        filepath.Base(safety),
+		"config_restored":      sn != nil && restoreConfig,
 	})
 }
 
