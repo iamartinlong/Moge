@@ -22,7 +22,6 @@ const PresetsPage = lazy(() => import('@/pages/Presets').then((m) => ({ default:
 const TrashPage = lazy(() => import('@/pages/Trash').then((m) => ({ default: m.TrashPage })))
 const BackupPage = lazy(() => import('@/pages/Backup').then((m) => ({ default: m.BackupPage })))
 const McpAccessPage = lazy(() => import('@/pages/McpAccess').then((m) => ({ default: m.McpAccessPage })))
-const EditorComponentsPage = lazy(() => import('@/pages/EditorComponents').then((m) => ({ default: m.EditorComponentsPage })))
 const SettingsPage = lazy(() => import('@/pages/Settings').then((m) => ({ default: m.SettingsPage })))
 const AccountsPage = lazy(() => import('@/pages/Accounts').then((m) => ({ default: m.AccountsPage })))
 const EditorPage = lazy(() => import('@/pages/Editor').then((m) => ({ default: m.EditorPage })))
@@ -99,7 +98,6 @@ function AppRoutes() {
         <Route path="/trash" element={<TrashPage />} />
         <Route path="/backup" element={<BackupPage />} />
         <Route path="/mcp-access" element={<McpAccessPage />} />
-        <Route path="/editor-components" element={<EditorComponentsPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/accounts" element={<AccountsPage />} />
       </Route>

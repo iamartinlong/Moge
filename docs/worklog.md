@@ -29,7 +29,6 @@
 - **编辑器组件 llms.txt**
   - 新增 `web/public/llms.txt`（静态地址 `/llms.txt`），汇总 49 个编辑器组件的 Key、语法与完整示例，以及 Agent 排版规范
   - MCP 接入页面新增「编辑器组件」标签，支持在线预览、复制、下载与打开原始文件
-  - 左侧菜单「数据与集成」新增「编辑器组件」入口（`/editor-components`）
   - 内置 Skill `moge-wechat-publisher` 引导 Agent 读取 `/llms.txt` 后使用自定义组件排版
 - **文档**
   - 更新 `README.md`、`AGENTS.md`、`docs/`、`site-docs/` 中的组件数量、Mermaid 说明、样式联动与发布说明

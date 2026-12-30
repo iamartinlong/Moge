@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   ArchiveRestore,
-  BookOpenText,
   Check,
   ChevronDown,
   CirclePlus,
@@ -59,7 +58,6 @@ const NAV_GROUPS = [
     items: [
       { to: '/trash', label: '回收站', icon: Trash2 },
       { to: '/backup', label: '导入与备份', icon: ArchiveRestore },
-      { to: '/editor-components', label: '编辑器组件', icon: BookOpenText },
       { to: '/mcp-access', label: 'MCP 接入', icon: Plug },
     ],
   },
@@ -77,7 +75,6 @@ const ROUTE_TITLES: Record<string, string> = {
   '/presets': '样式方案',
   '/trash': '回收站',
   '/backup': '导入与备份',
-  '/editor-components': '编辑器组件',
   '/mcp-access': 'MCP 接入',
   '/settings': '设置',
   '/accounts': '公众号管理',
