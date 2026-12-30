@@ -1,4 +1,4 @@
-import { type ConfigType, PackagesCategoryEnum, ChartFrameEnum } from '@/packages/index.d'
+import { type SnippetComponent, PackagesCategoryEnum } from '@/packages/index.d'
 import { ChatCategoryEnum } from '../index.d'
 
 interface MermaidConfigInput {
@@ -15,30 +15,21 @@ function createMermaidConfig({
   content,
   diagramType,
   keywords,
-}: MermaidConfigInput): ConfigType {
+}: MermaidConfigInput): SnippetComponent {
   return {
+    fence: false,
     key: `Mermaid${index}`,
-    chartKey: `VMermaid${index}`,
-    conKey: `VCMermaid${index}`,
     title,
     category: ChatCategoryEnum.MERMAID,
     categoryName: 'Mermaid',
     diagramType,
     keywords,
     package: PackagesCategoryEnum.CHARTS,
-    chartFrame: ChartFrameEnum.STATIC,
-    image: `mermaid${index}.png`,
-    option: {
-      content: `\n\`\`\`mermaid\n${content.trim()}\n\`\`\``,
-    },
-    styles: {},
-    render() {
-      return ''
-    },
+    insert: `\n\`\`\`mermaid\n${content.trim()}\n\`\`\``,
   }
 }
 
-export const MermaidConfigs: ConfigType[] = [
+export const MermaidConfigs: SnippetComponent[] = [
   createMermaidConfig({
     index: '01',
     title: '横向流程图',

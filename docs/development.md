@@ -45,6 +45,7 @@ go vet ./...
 # 前端
 pnpm -C web typecheck
 pnpm -C web build
+pnpm -C web test:editor   # 编辑器组件注册表/渲染/净化/llms.txt 一致性检查
 
 # 接口冒烟（需先准备 server/bin/moge.exe 或启动服务）
 cd server && go test ./... && go build -o bin/moge.exe ./cmd/moge && bash scripts/smoke.sh

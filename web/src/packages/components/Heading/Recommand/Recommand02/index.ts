@@ -1,20 +1,15 @@
-import { ConfigType, PackagesCategoryEnum, ChartFrameEnum } from '@/packages/index.d'
+import { PackagesCategoryEnum, type FenceComponent, type FenceRenderContext } from '@/packages/index.d'
 import { ChatCategoryEnum, ChatCategoryEnumName } from '../../index.d'
-import { getStyleString, parseMarkdown } from '@/utils/markdown/index'
+import { field } from '@/packages/helpers'
 
-export const HeadingR02Config: ConfigType = {
+export const HeadingR02Config: FenceComponent = {
+    fence: true,
     key: 'HeadingR02',
-    chartKey: 'VHeadingR02',
-    conKey: 'VCHeadingR02',
     title: '推荐标题-HR02',
     category: ChatCategoryEnum.RECOMMAND,
     categoryName: ChatCategoryEnumName.RECOMMAND,
     package: PackagesCategoryEnum.HEADINGS,
-    chartFrame: ChartFrameEnum.STATIC,
-    image: 'HeadingR02.png',
-    option: {
-        content: '```HeadingR02 \n标题-H03\n```',
-    },
+    insert: '```HeadingR02 \n标题-H03\n```',
     styles: {
         title: {
             'font-size': '20px'
@@ -30,17 +25,17 @@ export const HeadingR02Config: ConfigType = {
             'margin': '10px 0'
         }
     },
-    render(text: string, baseStyle?: any) {
-        const titleStyle = getStyleString({ ...baseStyle, ...this.styles.title });
-        const wrapStyle = getStyleString({ ...baseStyle, ...this.styles.wrap });
-        const borderBottomStyle = getStyleString({ ...baseStyle, ...this.styles.borderBottom });
+    render({ text, key, style, parseMarkdown }: FenceRenderContext) {
+        const titleStyle = style('title');
+        const wrapStyle = style('wrap');
+        const borderBottomStyle = style('borderBottom');
 
         let lines = text.split('\n');
-        let title = lines[0].trim();
+        let title = field(lines, 0);
         let result = parseMarkdown(title);
 
         const template = `
-            <section  data-name="${this.key}">
+            <section  data-name="${key}">
                 <section style="${wrapStyle}">
                     <section style="${titleStyle}">
                         ${result}

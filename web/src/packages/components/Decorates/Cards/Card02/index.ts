@@ -1,21 +1,16 @@
-import { ConfigType, PackagesCategoryEnum, ChartFrameEnum } from '@/packages/index.d'
+import { PackagesCategoryEnum, type FenceComponent, type FenceRenderContext } from '@/packages/index.d'
 import { ChatCategoryEnum, ChatCategoryEnumName } from '../../index.d'
-import { getStyleString, parseMarkdown } from '@/utils/markdown/index'
+import { escapeHtml, field, restFromLine } from '@/packages/helpers'
 
 
-export const Card02Config: ConfigType = {
+export const Card02Config: FenceComponent = {
+    fence: true,
     key: 'Card02',
-    chartKey: 'VCard02',
-    conKey: 'VCCard02',
     title: '卡片-02',
     category: ChatCategoryEnum.CARD,
     categoryName: ChatCategoryEnumName.CARD,
     package: PackagesCategoryEnum.DECORATES,
-    chartFrame: ChartFrameEnum.STATIC,
-    image: 'card02.png',
-    option: {
-        content: '```Card02 \n壹\n墨格是一款专为微信公众号文章打造的高效排版工具。无论您是新媒体运营者、内容创作者还是偶尔需要美化文章的个人用户，墨格都能为您提供丰富的排版模板和便捷的设计功能，让您的文章脱颖而出。借助墨格，您可以轻松挑选符合文章风格的字体样式、颜色搭配以及图文布局，无需专业的设计技能就能制作出既专业又有吸引力的内容。此外，该工具还支持实时预览功能，确保您的每一次编辑都能立即看到效果，从而快速调整至最佳状态。无论是日常更新还是特别策划，墨格都是您理想的排版助手，让创作变得更加简单而充满乐趣。通过使用墨格，您的微信公众号文章将不再平凡，而是能够以独特的视觉效果吸引并留住更多的读者。\n```'
-    },
+    insert: '```Card02 \n壹\n墨格是一款专为微信公众号文章打造的高效排版工具。无论您是新媒体运营者、内容创作者还是偶尔需要美化文章的个人用户，墨格都能为您提供丰富的排版模板和便捷的设计功能，让您的文章脱颖而出。借助墨格，您可以轻松挑选符合文章风格的字体样式、颜色搭配以及图文布局，无需专业的设计技能就能制作出既专业又有吸引力的内容。此外，该工具还支持实时预览功能，确保您的每一次编辑都能立即看到效果，从而快速调整至最佳状态。无论是日常更新还是特别策划，墨格都是您理想的排版助手，让创作变得更加简单而充满乐趣。通过使用墨格，您的微信公众号文章将不再平凡，而是能够以独特的视觉效果吸引并留住更多的读者。\n```',
     styles: {
         card: {
             "text-align": "'center'",
@@ -34,13 +29,13 @@ export const Card02Config: ConfigType = {
             'padding': '8px 0px'
         },
     },
-    render(text: string, baseStyle?: any) {
+    render({ text, key, style, parseMarkdown }: FenceRenderContext) {
 
-        const cardStyle = getStyleString({ ...baseStyle, ...this.styles.card });
+        const cardStyle = style('card');
 
         let lines = text.split('\n');
-        let title = lines[0].trim();
-        let content = lines.slice(1).join('\n');
+        let title = field(lines, 0);
+        let content = restFromLine(lines, 1);
         const body = parseMarkdown(content);
 
         const template = `
@@ -196,7 +191,7 @@ export const Card02Config: ConfigType = {
                         <section style="font-size: 19px; margin-right: 0%; margin-left: 0%; visibility: visible;">
                             <section
                                 style="display: inline-block; border-width: 1px; border-style: solid; border-color: rgba(62, 62, 62, 0.78); background-color: rgba(62, 62, 62, 0.78); width: 1.8em; height: 1.8em; line-height: 1.8em; border-radius: 100%; margin-left: auto; margin-right: auto; font-size: 16px; color: rgb(255, 255, 255); visibility: visible;">
-                                <p style="visibility: visible;">${title}</p>
+                                <p style="visibility: visible;">${escapeHtml(title)}</p>
                             </section>
                         </section>
                     </section>

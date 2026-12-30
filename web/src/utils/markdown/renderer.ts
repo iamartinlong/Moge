@@ -1,16 +1,12 @@
 import type { ExtendedProperties, IOpts, ThemeStyles } from '@/types/markdown'
-import type { PropertiesHyphen } from 'csstype'; // css类型定义库
-import type { Renderer, RendererObject, Tokens } from 'marked';
-import { cloneDeep, toMerged } from 'es-toolkit';
-import hljs from 'highlight.js';
-
-import { marked } from 'marked'
+import type { PropertiesHyphen } from 'csstype'
+import type { Renderer, RendererObject, Tokens } from 'marked'
+import { cloneDeep, toMerged } from 'es-toolkit'
+import hljs from 'highlight.js'
+import { findFenceComponent } from '@/packages/registry'
+import { escapeHtml, mergeStyles } from '@/packages/helpers'
+import type { FenceRenderContext } from '@/packages/index.d'
 import { getStyleString } from '.'
-import markedAlert from './MDAlert'
-import { MDKatex } from './MDKatex';
-import { findComponent } from '@/packages';
-
-marked.use(MDKatex({ nonStandard: true }))
 
 function buildTheme({ theme: _theme, fonts, size, isUseIndent }: IOpts): ThemeStyles {
     const theme = cloneDeep(_theme)
@@ -95,17 +91,24 @@ const macCodeSvg = `
   </svg>
 `.trim()
 
-function escapeHtml(text: string): string {
-    return text
-        .replace(/&/g, `&amp;`)
-        .replace(/</g, `&lt;`)
-        .replace(/>/g, `&gt;`)
+export type RendererBundle = {
+    renderer: RendererObject
+    styleMapping: ThemeStyles
+    buildFootnotes: () => string
+    buildAddition: () => string
 }
 
-export function initRenderer(opts: IOpts) {
+/**
+ * 每次渲染创建一个独立的渲染器实例，脚注、列表序号与主题样式都只属于本次渲染，
+ * 避免跨预览/跨界面共享可变状态。
+ */
+export function createRenderer(
+    opts: IOpts,
+    parseMarkdown: (markdown: string) => string,
+): RendererBundle {
     const footnotes: [number, string, string][] = []
     let footnoteIndex: number = 0
-    let styleMapping: ThemeStyles = buildTheme(opts)
+    const styleMapping: ThemeStyles = buildTheme(opts)
     let listIndex: number = 0
     let isOrdered: boolean = false
 
@@ -123,19 +126,7 @@ export function initRenderer(opts: IOpts) {
         return footnoteIndex
     }
 
-    function reset(newOpts: Partial<IOpts>): void {
-        footnotes.length = 0
-        footnoteIndex = 0
-        setOptions(newOpts)
-    }
-
-    function setOptions(newOpts: Partial<IOpts>): void {
-        opts = { ...opts, ...newOpts }
-        styleMapping = buildTheme(opts)
-        marked.use(markedAlert({ styles: styleMapping }))
-    }
-
-    const buildFootnotes = () => {
+    function buildFootnotes(): string {
         if (!footnotes.length) {
             return ``
         }
@@ -144,6 +135,36 @@ export function initRenderer(opts: IOpts) {
             styledContent(`h4`, `引用链接`)
             + styledContent(`footnotes`, buildFootnoteArray(footnotes), `p`)
         )
+    }
+
+    function renderComponent(componentKey: string, text: string): string | null {
+        const component = findFenceComponent(componentKey)
+        if (!component) return null
+        const baseStyle = styleMapping.base ?? {}
+        const ctx: FenceRenderContext = {
+            key: component.key,
+            text,
+            baseStyle,
+            style: (...names: string[]) => {
+                const merged: Record<string, string> = {}
+                for (const name of names) {
+                    Object.assign(merged, component.styles[name])
+                }
+                return getStyleString(mergeStyles(baseStyle, merged))
+            },
+            parseMarkdown,
+        }
+        try {
+            const html = component.render(ctx)
+            if (typeof html !== 'string' || html.trim() === '') {
+                console.error(`组件 ${component.key} 未返回有效 HTML，已回退为代码块`)
+                return null
+            }
+            return html
+        } catch (error) {
+            console.error(`组件 ${component.key} 渲染失败，已回退为代码块`, error)
+            return null
+        }
     }
 
     const renderer: RendererObject = {
@@ -170,42 +191,19 @@ export function initRenderer(opts: IOpts) {
         },
 
         code({ text, lang = `` }: Tokens.Code): string {
-            // 扩展1：mermaid图表。只输出带源码的占位节点，由预览/导出链路按当前主题统一渲染，
-            // 避免渲染器内部裸调用 mermaid.run() 导致主题不跟随、竞态和导出缺失 SVG。
-            if (lang.startsWith(`mermaid`)) {
-                return `<pre class="mermaid" data-mermaid-pending="true">${escapeHtml(text)}</pre>`
+            const fenceKey = (lang || ``).trim().split(/\s+/)[0] || ``
+            // Mermaid 只输出带源码的占位节点，由预览/导出链路按当前主题统一渲染。
+            if (fenceKey.startsWith(`mermaid`)) {
+                return `<pre class="mermaid" data-component="mermaid" data-mermaid-pending="true">${escapeHtml(text)}</pre>`
             }
-            // 扩展2：滚动代码块
-            if (lang.startsWith('scroll')) {
-                const res = findComponent(lang)
-                return res?.render(text, styleMapping.base);
-            }
-            // 扩展3：边框
-            if (lang.startsWith('Border')) {
-                const res = findComponent(lang)
-                return res?.render(text, styleMapping.base);
-            }
-
-            // 扩展4：自定义标题
-            if (lang.startsWith('Heading')) {
-                const res = findComponent(lang)
-                return res?.render(text, styleMapping.base);
-            }
-
-             // 扩展5：卡片
-             if (lang.startsWith('Card')) {
-                const res = findComponent(lang)
-                return res?.render(text, styleMapping.base);
-            }
-
-             // 扩展6：时间轴
-             if (lang.startsWith('Timeline')) {
-                const res = findComponent(lang)
-                return res?.render(text, styleMapping.base);
+            // 已注册的围栏组件：精确匹配 Key，未注册的 Key 回退为普通代码块，避免静默丢失内容。
+            const componentHtml = renderComponent(fenceKey, text)
+            if (componentHtml !== null) {
+                return componentHtml
             }
 
             // 默认：代码块
-            const langText = lang.split(` `)[0]
+            const langText = fenceKey
             const language = hljs.getLanguage(langText) ? langText : `plaintext`
             let highlighted = hljs.highlight(text, { language }).value
             highlighted = highlighted
@@ -240,7 +238,7 @@ export function initRenderer(opts: IOpts) {
         },
 
         image({ href, title, text }: Tokens.Image): string {
-            const subText = styledContent(`figcaption`, transform(opts.legend!, text, title))
+            const subText = styledContent(`figcaption`, transform(opts.legend || ``, text, title))
             const figureStyles = styles(`figure`)
             const imgStyles = styles(`image`)
             return `<figure ${figureStyles}><img ${imgStyles} src="${href}" title="${title}" alt="${text}"/>${subText}</figure>`
@@ -301,12 +299,10 @@ export function initRenderer(opts: IOpts) {
         },
     }
 
-    marked.use({ renderer })
-
     return {
-        buildAddition,
+        renderer,
+        styleMapping,
         buildFootnotes,
-        setOptions,
-        reset,
+        buildAddition,
     }
 }

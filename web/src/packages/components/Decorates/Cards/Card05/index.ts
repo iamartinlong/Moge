@@ -1,20 +1,15 @@
-import { ConfigType, PackagesCategoryEnum, ChartFrameEnum } from '@/packages/index.d'
+import { PackagesCategoryEnum, type FenceComponent, type FenceRenderContext } from '@/packages/index.d'
 import { ChatCategoryEnum, ChatCategoryEnumName } from '../../index.d'
-import { getStyleString } from '@/utils/markdown/index'
+import { escapeHtml, field } from '@/packages/helpers'
 
-export const Card05Config: ConfigType = {
+export const Card05Config: FenceComponent = {
+    fence: true,
     key: 'Card05',
-    chartKey: 'VCard05',
-    conKey: 'VCCard05',
     title: '卡片-05',
     category: ChatCategoryEnum.CARD,
     categoryName: ChatCategoryEnumName.CARD,
     package: PackagesCategoryEnum.DECORATES,
-    chartFrame: ChartFrameEnum.STATIC,
-    image: 'card05.png',
-    option: {
-        content: '```Card05 \n标签\n标题\n墨格是一款专为微信公众号文章打造的高效排版工具。无论您者。\n```'
-    },
+    insert: '```Card05 \n标签\n标题\n墨格是一款专为微信公众号文章打造的高效排版工具。无论您者。\n```',
     styles: {
         card: {
             'margin': '1rem'
@@ -38,24 +33,24 @@ export const Card05Config: ConfigType = {
 
         },
     },
-    render(text: string, baseStyle?: any) {
+    render({ text, key, style, parseMarkdown }: FenceRenderContext) {
 
-        const boxStyle = getStyleString({ ...baseStyle, ...this.styles.box });
-        const cardStyle = getStyleString({ ...baseStyle, ...this.styles.card });
-        const extraStyle = getStyleString({ ...baseStyle, ...this.styles.extra });
-        const titleStyle = getStyleString({ ...baseStyle, ...this.styles.title });
-        const contentStyle = getStyleString({ ...baseStyle, ...this.styles.content });
+        const boxStyle = style('box');
+        const cardStyle = style('card');
+        const extraStyle = style('extra');
+        const titleStyle = style('title');
+        const contentStyle = style('content');
 
         let lines = text.split('\n');
-        let extra = lines[0].trim(); // 使用 trim() 去除可能存在的多余空格
-        let title = lines[1].trim();
-        let content = lines.slice(2).map(line => `<p>${line.trim()}</p>`).join('');
+        let extra = field(lines, 0); // 使用 trim() 去除可能存在的多余空格
+        let title = field(lines, 1);
+        let content = lines.slice(2).map(line => `<p>${escapeHtml(line.trim())}</p>`).join('');
 
         const template = `
-            <section data-name="${this.key}" style="${cardStyle}">
+            <section data-name="${key}" style="${cardStyle}">
                  <section style="${boxStyle}">
-                    <section style="${extraStyle}">${extra}</section>
-                    <section style="${titleStyle}">${title}</section>
+                    <section style="${extraStyle}">${escapeHtml(extra)}</section>
+                    <section style="${titleStyle}">${escapeHtml(title)}</section>
                     <section style="${contentStyle}">${content}</section>
                  </section>
             </section>

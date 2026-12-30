@@ -1,25 +1,4 @@
-export enum ChartFrameEnum {
-  ECHARTS = 'echarts',
-  NAIVE_UI = 'naiveUI',
-  COMMON = 'common',
-  STATIC = 'static',
-}
-
-export type ConfigType = {
-  key: string
-  chartKey: string
-  conKey: string
-  title: string
-  category: string
-  categoryName: string
-  package: string
-  chartFrame?: ChartFrameEnum
-  image?: string
-  option?: any
-  render?: any
-  styles?: any
-  [key: string]: any
-}
+import type { ExtendedProperties } from '@/types/markdown'
 
 export enum PackagesCategoryEnum {
   DECORATES = 'Decorates',
@@ -28,21 +7,44 @@ export enum PackagesCategoryEnum {
   COLLECTION = 'Collection',
 }
 
-export enum PackagesCategoryName {
-  DECORATES = '小组件',
-  HEADINGS = '标题',
-  CHARTS = '图表',
-  COLLECTION = '收藏',
+export type StyleProperties = Record<string, string>
+
+export type StyleMap = Record<string, Record<string, string>>
+
+export type FenceRenderContext = {
+  key: string
+  text: string
+  baseStyle: ExtendedProperties
+  style: (...names: string[]) => string
+  parseMarkdown: (markdown: string) => string
 }
 
-export enum FetchComFlagType {
-  VIEW,
-  CONFIG,
+export type ComponentBase = {
+  key: string
+  title: string
+  category: string
+  categoryName: string
+  package: PackagesCategoryEnum
+  keywords?: string[]
+  diagramType?: string
+  insert: string
 }
+
+export type FenceComponent = ComponentBase & {
+  fence: true
+  styles: StyleMap
+  render: (ctx: FenceRenderContext) => string
+}
+
+export type SnippetComponent = ComponentBase & {
+  fence: false
+}
+
+export type ComponentConfig = FenceComponent | SnippetComponent
 
 export type PackagesType = {
-  [PackagesCategoryEnum.DECORATES]: ConfigType[]
-  [PackagesCategoryEnum.HEADINGS]: ConfigType[]
-  [PackagesCategoryEnum.CHARTS]: ConfigType[]
-  [PackagesCategoryEnum.COLLECTION]: ConfigType[]
+  [PackagesCategoryEnum.DECORATES]: ComponentConfig[]
+  [PackagesCategoryEnum.HEADINGS]: ComponentConfig[]
+  [PackagesCategoryEnum.CHARTS]: ComponentConfig[]
+  [PackagesCategoryEnum.COLLECTION]: ComponentConfig[]
 }

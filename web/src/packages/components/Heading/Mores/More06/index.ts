@@ -1,20 +1,15 @@
-import { ConfigType, PackagesCategoryEnum, ChartFrameEnum } from '@/packages/index.d'
+import { PackagesCategoryEnum, type FenceComponent, type FenceRenderContext } from '@/packages/index.d'
+import { escapeHtml } from '@/packages/helpers'
 import { ChatCategoryEnum, ChatCategoryEnumName } from '../../index.d'
-import { getStyleString } from '@/utils/markdown/index'
 
-export const Heading06Config: ConfigType = {
+export const Heading06Config: FenceComponent = {
+    fence: true,
     key: 'Heading06',
-    chartKey: 'VHeading06',
-    conKey: 'VCHeading06',
     title: '自定义标题-H06',
     category: ChatCategoryEnum.MORE,
     categoryName: ChatCategoryEnumName.MORE,
     package: PackagesCategoryEnum.HEADINGS,
-    chartFrame: ChartFrameEnum.STATIC,
-    image: 'heading06.png',
-    option: {
-        content: '```Heading06 \n精选推荐\n```',
-    },
+    insert: '```Heading06 \n精选推荐\n```',
     styles: {
         box: {
             "margin": "20px 0px"
@@ -63,13 +58,13 @@ export const Heading06Config: ConfigType = {
             'padding':'4px 10px'
         }
     },
-    render(text: string, baseStyle?: any) {
-        const boxStyle = getStyleString({ ...baseStyle, ...this.styles.box });
-        const contentStyle = getStyleString({ ...baseStyle, ...this.styles.content });
-        const lineStyle = getStyleString({ ...baseStyle, ...this.styles.line });
-        const titleStyle = getStyleString({ ...baseStyle, ...this.styles.title });
-        const line_bgStyle = getStyleString({ ...baseStyle, ...this.styles.line_bg });
-        const textStyle = getStyleString({ ...baseStyle, ...this.styles.text });
+    render({ text, key, style, parseMarkdown }: FenceRenderContext) {
+        const boxStyle = style('box');
+        const contentStyle = style('content');
+        const lineStyle = style('line');
+        const titleStyle = style('title');
+        const line_bgStyle = style('line_bg');
+        const textStyle = style('text');
 
         const template = `
             <section data-name="Heading06" style="${boxStyle}">
@@ -78,7 +73,7 @@ export const Heading06Config: ConfigType = {
                         <section style="${line_bgStyle}"></section>
                    </section>
                    <section style="${titleStyle}">
-                        <section style="${textStyle}">${text}</section>
+                        <section style="${textStyle}">${escapeHtml(text)}</section>
                    </section>
                    <section style="${lineStyle}">
                        <section style="${line_bgStyle}"></section>

@@ -1,20 +1,15 @@
-import { ConfigType, PackagesCategoryEnum, ChartFrameEnum } from '@/packages/index.d'
+import { PackagesCategoryEnum, type FenceComponent, type FenceRenderContext } from '@/packages/index.d'
 import { ChatCategoryEnum, ChatCategoryEnumName } from '../../index.d'
-import { getStyleString, parseMarkdown } from '@/utils/markdown/index'
+import { field, restFromLine } from '@/packages/helpers'
 
-export const Card09Config: ConfigType = {
+export const Card09Config: FenceComponent = {
+    fence: true,
     key: 'Card09',
-    chartKey: 'VCard09',
-    conKey: 'VCCard09',
     title: '卡片-09',
     category: ChatCategoryEnum.CARD,
     categoryName: ChatCategoryEnumName.CARD,
     package: PackagesCategoryEnum.DECORATES,
-    chartFrame: ChartFrameEnum.STATIC,
-    image: 'card09.png',
-    option: {
-        content: '```Card09 \n墨格是一款专为微信公众号文章打造的高效排版工具。无论您者。\n```'
-    },
+    insert: '```Card09 \n墨格是一款专为微信公众号文章打造的高效排版工具。无论您者。\n```',
     styles: {
         card: {
             'margin': '2em 8px 2em 0'
@@ -30,19 +25,19 @@ export const Card09Config: ConfigType = {
 
         },
     },
-    render(text: string, baseStyle?: any) {
+    render({ text, key, style, parseMarkdown }: FenceRenderContext) {
 
-        const boxStyle = getStyleString({ ...baseStyle, ...this.styles.box });
-        const cardStyle = getStyleString({ ...baseStyle, ...this.styles.card });
-        const contentStyle = getStyleString({ ...baseStyle, ...this.styles.content });
+        const boxStyle = style('box');
+        const cardStyle = style('card');
+        const contentStyle = style('content');
 
         // let lines = text.split('\n');
-        // let title = lines[0].trim();
-        // let rows = lines.slice(1).join('\n');
+        // let title = field(lines, 0);
+        // let rows = restFromLine(lines, 1);
         const content = parseMarkdown(text);
 
         const template = `
-            <section data-name="${this.key}" style="${cardStyle}">
+            <section data-name="${key}" style="${cardStyle}">
                  <section style="${boxStyle}">
                     <section style="${contentStyle}">${content}</section>
                  </section>

@@ -6,6 +6,14 @@
 
 ### 已完成
 
+- **编辑器自定义组件扩展机制评估与 M1/M2/M3 部分落地**
+  - 评估输出 `docs/editor-component-extension-plan.md`：保留围栏代码块语法，收敛注册表、分发、类型契约与全局渲染状态
+  - M1/M2：新增 `packages/registry.ts`（唯一注册表，`findFenceComponent` 精确查找，`packagesComponentList` 纳入 Charts）、`packages/helpers.ts`（字段解析/转义/样式合并）、`FenceComponent`/`SnippetComponent`/`FenceRenderContext` 显式类型；32 个静态组件迁移到 `render(ctx)`，`h1`–`h6` 与 Mermaid 改为仅插入片段，修复 `Card06` 正文不解析 Markdown、`Card04` 非法样式 `content: ''`
+  - 渲染器移除 5 段硬编码 `startsWith` 分流，未知/小写/片段围栏回退普通代码块且保留内容；`markdownEngine` 每次渲染创建独立 `Marked` 实例并缓存 CSS 解析，修复 `marked.use(markedAlert)` 逐次累积与脚注跨渲染重复
+  - `ComponentPanel`/`EditorComponentsDoc` 改读注册表计数与分类；新增 `packages/llmsExport.ts` 与 `web/scripts/generate-llms-txt.mjs`（`llms:generate`/`llms:check`），`public/llms.txt` 由注册表生成
+  - 新增 `web/scripts/test-editor-components.mjs`（`pnpm -C web test:editor`，devDependency `jsdom`）覆盖注册表、全部组件示例、围栏回退、脚注稳定性、XSS 净化与 llms.txt 一致性；CI 前端任务增加该检查
+  - M3 部分：新增 `web/src/lib/componentRuntime.ts` 占位水合协议，Mermaid 迁入为首个 hydrator，编辑器预览/复制/导出统一走 `hydrateComponents`；组件渲染缓存/防抖待后续性能优化
+  - 验证：`pnpm -C web typecheck`、`pnpm -C web test:editor`、`pnpm -C web build` 通过
 - **绘图二期 M5：绘图模板**
   - 新增 `web/src/settings/drawingTemplates/index.ts`：6 套内置静态模板（流程图、系统架构图、对比矩阵、时间线、组织架构、发布流程），全部本地场景、中文示例、无外部资源
   - 新增 `DrawingTemplateDialog`：绘图管理页「新建绘图」打开模板画廊（空白画布 + 模板缩略预览/说明/元素数），选择模板后经 `normalizeExcalidrawScene` 校验规范化并复用 `POST /api/drawings` 创建进入编辑器
@@ -88,6 +96,12 @@
 
 - [ ] 文章库：标题增加复制图标
 - [ ] 文章增加分组能力
+
+### 编辑器组件扩展机制改进（见 `editor-component-extension-plan.md` 第 5 节）
+
+- [x] M1（P0）：统一围栏注册表精确分发（去除 `startsWith` 静默吞内容）、修正 `packagesComponentList` 漏 Charts、修复 `marked.use(markedAlert)` 累积与脚注重置、补组件注册/渲染/净化测试
+- [x] M2（P1）：拆分 `SnippetComponent`/`FenceComponent` 去 `any` 与隐式 `this`、统一字段解析 helper、`llms.txt` 脚本生成与一致性校验、面板读注册表、清理旧字段
+- [ ] M3（P2）：占位水合协议已完成（`componentRuntime.ts`，Mermaid 迁入，预览/复制/导出共用）；组件渲染缓存或预览防抖待做（注意引用模式脚注副作用）
 
 ### 绘图二期（见 `excalidraw-drawings-plan.md` 第 11 节）
 

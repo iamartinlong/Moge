@@ -165,6 +165,7 @@ bash scripts/build.sh 20261228
 6. 编辑器每次输入同步渲染预览，长文性能可通过 debounce/CSS 缓存/Web Worker 进一步优化
 7. 低风险安全项：静态 `/uploads`、`/avatars` 为公开访问（随机文件名）、数据文件权限 0644/0755、登录页返回管理员用户名等，详见 `docs/security.md` 第 9 节
 8. Mermaid SVG 粘贴到微信公众号后台的进一步兼容适配（当前优先保证预览与导出正确）
+9. 编辑器自定义组件扩展机制收敛：统一围栏注册表分发、修复 `marked.use` 累积与脚注重置、组件类型契约去 `any`、`llms.txt` 自动生成与异步组件水合协议，详见 `docs/editor-component-extension-plan.md`
 
 日常进展与待办勾选记录在 [worklog.md](./worklog.md)。
 
