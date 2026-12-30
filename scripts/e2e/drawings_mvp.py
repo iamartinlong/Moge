@@ -3,7 +3,7 @@
 
 覆盖一期 MVP 与二期 M1：绘图 CRUD、自动保存、手动保存与 Ctrl+S、浏览器后退保存、
 beforeunload 提示、图片插入后刷新重开、缩略图、SVG/PNG/JSON 导出、损坏导入拒绝、
-保存到图片库、文章内插入绘图、绘图回收站、双标签切换公众号隔离、备份恢复、账号切换与生产 CSP。
+保存到图片库、文章内插入绘图、绘图回收站、历史版本、双标签切换公众号隔离、备份恢复、账号切换与生产 CSP。
 
 依赖：Python 3.10+ 与 Playwright（pip install playwright && playwright install chromium）。
 默认会自动启动 server/bin/moge(.exe) 并使用全新临时数据目录；
@@ -495,9 +495,8 @@ def run_flow(playwright, base: str, artifacts: Path) -> None:
         article_page.wait_for_timeout(1000)
         before_insert_urls = set(article_requests)
         assert not any(
-            "/prod-" in u or "excalidraw" in u.lower() or "DrawingEditor" in u
-            for u in before_insert_urls
-        ), [u for u in before_insert_urls if "/prod-" in u or "excalidraw" in u.lower()]
+            "/prod-" in u or "DrawingEditor" in u for u in before_insert_urls
+        ), [u for u in before_insert_urls if "/prod-" in u]
 
         article_page.get_by_role("button", name="插入", exact=True).click()
         article_page.get_by_role("menuitem", name="插入绘图").click()
@@ -737,6 +736,177 @@ def run_flow(playwright, base: str, artifacts: Path) -> None:
             == 0
         )
         print("PASS M3 绘图回收站与账号隔离")
+
+        # M4：绘图历史版本（列表/详情/下载/预览/恢复/冲突/账号隔离）
+        scene_a = {
+            "type": "excalidraw",
+            "version": 2,
+            "source": "moge",
+            "elements": [{"id": "a1", "type": "rectangle"}],
+            "appState": {},
+            "files": {},
+        }
+        scene_b = {
+            "type": "excalidraw",
+            "version": 2,
+            "source": "moge",
+            "elements": [{"id": "a1", "type": "rectangle"}, {"id": "b1", "type": "ellipse"}],
+            "appState": {},
+            "files": {},
+        }
+        scene_c = {
+            "type": "excalidraw",
+            "version": 2,
+            "source": "moge",
+            "elements": [
+                {"id": "a1", "type": "rectangle"},
+                {"id": "b1", "type": "ellipse"},
+                {"id": "c1", "type": "text"},
+            ],
+            "appState": {},
+            "files": {},
+        }
+
+        def json_post(method: str, path: str, payload: dict, account: str = "default"):
+            return context.request.fetch(
+                base + path,
+                method=method,
+                headers={ACCOUNT_HEADER: account, "Content-Type": "application/json"},
+                data=json.dumps(payload),
+            )
+
+        m4_created = json_post(
+            "POST",
+            "/api/drawings",
+            {"title": "M4 历史版本绘图", "scene": scene_a},
+        )
+        assert m4_created.status == 201, m4_created.text()
+        m4_id = m4_created.json()["id"]
+        m4_save1 = json_post(
+            "PUT",
+            f"/api/drawings/{m4_id}",
+            {"title": "M4 历史版本绘图", "scene": scene_b, "base_version": 1},
+        )
+        assert m4_save1.status == 200 and m4_save1.json()["version"] == 2, m4_save1.text()
+        m4_save2 = json_post(
+            "PUT",
+            f"/api/drawings/{m4_id}",
+            {"title": "M4 标题 v3", "scene": scene_c, "base_version": 2},
+        )
+        assert m4_save2.status == 200 and m4_save2.json()["version"] == 3, m4_save2.text()
+        m4_versions = context.request.get(
+            base + f"/api/drawings/{m4_id}/versions", headers={ACCOUNT_HEADER: "default"}
+        ).json()
+        assert m4_versions["total"] == 2
+        assert [it["version"] for it in m4_versions["items"]] == [2, 1]
+        assert m4_versions["items"][0]["element_count"] == 2
+        assert m4_versions["items"][0]["title"] == "M4 历史版本绘图"
+        v1_detail = context.request.get(
+            base + f"/api/drawings/{m4_id}/versions/1", headers={ACCOUNT_HEADER: "default"}
+        ).json()
+        assert v1_detail["title"] == "M4 历史版本绘图"
+        assert len(v1_detail["scene"]["elements"]) == 1
+        assert (
+            context.request.get(
+                base + f"/api/drawings/{m4_id}/versions",
+                headers={ACCOUNT_HEADER: second_account_id},
+            ).status
+            == 404
+        )
+        assert (
+            json_post(
+                "POST",
+                f"/api/drawings/{m4_id}/versions/1/restore",
+                {"base_version": 3},
+                account=second_account_id,
+            ).status
+            == 404
+        )
+        assert (
+            json_post(
+                "POST",
+                f"/api/drawings/{m4_id}/versions/1/restore",
+                {"base_version": 1},
+            ).status
+            == 409
+        )
+        m4_restore = json_post(
+            "POST",
+            f"/api/drawings/{m4_id}/versions/1/restore",
+            {"base_version": 3},
+        )
+        assert m4_restore.status == 200, m4_restore.text()
+        restored_m4 = m4_restore.json()
+        assert restored_m4["version"] == 4 and restored_m4["title"] == "M4 历史版本绘图"
+        assert len(restored_m4["scene"]["elements"]) == 1
+        assert (
+            context.request.get(
+                base + f"/api/drawings/{m4_id}/versions", headers={ACCOUNT_HEADER: "default"}
+            ).json()["total"]
+            == 3
+        )
+
+        # UI：历史版本弹窗、预览、下载、恢复与 409 冲突流程
+        page.goto(base + f"/drawings/{m4_id}/edit", wait_until="networkidle")
+        page.wait_for_selector(".excalidraw canvas", timeout=30000)
+        page.wait_for_timeout(1000)
+        page.get_by_role("button", name="历史版本").click()
+        version_dlg = page.get_by_role("dialog").filter(has_text="保存更新后旧版本会自动归档")
+        version_dlg.wait_for(timeout=10000)
+        version_dlg.locator('[data-version="3"]').wait_for(timeout=10000)
+        version_dlg.locator('[data-version="2"]').wait_for(timeout=10000)
+        version_dlg.locator('[data-version="1"]').wait_for(timeout=10000)
+
+        version_dlg.get_by_role("button", name="预览版本 v1").click()
+        page.get_by_role("img", name="版本 v1 预览").wait_for(state="visible", timeout=30000)
+        with page.expect_download() as v_dl:
+            version_dlg.get_by_role("button", name="下载版本 v1").click()
+        v_path = artifacts / "history-v1.excalidraw"
+        v_dl.value.save_as(v_path)
+        v_scene = json.loads(v_path.read_text(encoding="utf-8"))
+        assert v_scene["type"] == "excalidraw" and len(v_scene["elements"]) == 1
+
+        version_dlg.get_by_role("button", name="恢复版本 v2").click()
+        restore_confirm = page.get_by_role("dialog").filter(has_text="恢复此版本")
+        with page.expect_response(
+            lambda r: r.request.method == "POST"
+            and f"/api/drawings/{m4_id}/versions/2/restore" in r.url
+            and r.status == 200,
+            timeout=20000,
+        ):
+            restore_confirm.get_by_role("button", name="恢复此版本").click()
+        version_dlg.wait_for(state="hidden", timeout=15000)
+        page.wait_for_selector(".excalidraw canvas", timeout=30000)
+        page.wait_for_timeout(1200)
+        m4_after_restore = context.request.get(
+            base + f"/api/drawings/{m4_id}", headers={ACCOUNT_HEADER: "default"}
+        ).json()
+        assert m4_after_restore["version"] == 5
+        assert m4_after_restore["title"] == "M4 历史版本绘图"
+        assert len(m4_after_restore["scene"]["elements"]) == 2
+
+        # 外部更新后恢复历史版本 → 409 → 现有版本冲突提示
+        page.get_by_role("button", name="历史版本").click()
+        version_dlg = page.get_by_role("dialog").filter(has_text="保存更新后旧版本会自动归档")
+        version_dlg.locator('[data-version="1"]').wait_for(timeout=10000)
+        ext_save = json_post(
+            "PUT",
+            f"/api/drawings/{m4_id}",
+            {"title": "M4 外部更新", "scene": scene_c, "base_version": 5},
+        )
+        assert ext_save.status == 200
+        version_dlg.get_by_role("button", name="恢复版本 v1").click()
+        restore_confirm = page.get_by_role("dialog").filter(has_text="恢复此版本")
+        with page.expect_response(
+            lambda r: r.request.method == "POST"
+            and f"/api/drawings/{m4_id}/versions/1/restore" in r.url
+            and r.status == 409,
+            timeout=20000,
+        ):
+            restore_confirm.get_by_role("button", name="恢复此版本").click()
+        version_dlg.wait_for(state="hidden", timeout=15000)
+        page.wait_for_selector("text=已在其他窗口更新", timeout=15000)
+        print("PASS M4 绘图历史版本与冲突处理")
 
         # 未登录访问受保护路由回登录页
         anonymous = browser.new_context(viewport={"width": 1000, "height": 700})

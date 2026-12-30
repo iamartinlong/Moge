@@ -60,6 +60,7 @@ web/src/
 - 缩略图：保存成功后由 `exportToBlob` 生成 WebP 上传；无缩略图的历史/恢复绘图在打开后首次渲染自动补生成；备份页导入后按 `imported_drawing_ids` 后台重建。读取走认证 API + Blob URL。
 - 保存到图片库：导出菜单打开弹窗（名称/分组/关键字），将当前画布导出为 PNG 快照（逐级压缩至 ≤10MB）并调用 `POST /api/uploads` 写入当前公众号图片库；请求显式携带编辑器进入时固定的账号 ID。成功后展示预览、Markdown 引用复制与图片库入口；插入的是快照，后续修改绘图不自动更新。
 - 导入：`.excalidraw` 先经过 `lib/excalidrawScene.ts` 的 `restore` 校验/规范化，损坏或恢复后无元素的文件拒绝建库；iframe/embeddable 关闭。
+- 历史版本：编辑器顶栏「历史版本」打开 `components/drawings/DrawingVersionDialog.tsx`，列出最近 20 个归档版本，支持 PNG 预览（动态加载 `lib/excalidrawSnapshot.ts`）、下载 `.excalidraw`、二次确认恢复；恢复前会先保存当前未保存修改并携带最新 `base_version`，409 进入现有版本冲突提示。
 - 回收站：管理页「全部绘图 / 回收站」标签切换；移入回收站后可在回收站搜索、恢复、彻底删除或清空，恢复保留版本与缩略图；备份不包含回收站。
 - 回归：`scripts/e2e/drawings_mvp.py` 启动全新临时实例验证浏览器后退保存、损坏导入、缩略图、SVG 导出、备份恢复、账号切换、回收站、未登录重定向与 CSP 外部请求。
 

@@ -331,6 +331,18 @@ export interface DrawingTrashItem extends DrawingMeta {
   deleted_at: string
 }
 
+export interface DrawingVersionMeta {
+  version: number
+  title: string
+  saved_at: string
+  size_bytes: number
+  element_count: number
+}
+
+export interface DrawingVersionDetail extends DrawingVersionMeta {
+  scene: DrawingScene
+}
+
 export const apiListDrawings = (
   params: { q?: string; limit?: number; offset?: number } = {},
   accountId?: string
@@ -412,6 +424,33 @@ export const apiClearDrawingTrash = (accountId?: string) =>
     method: 'POST',
     accountId,
   })
+
+export const apiListDrawingVersions = (id: string, accountId?: string) =>
+  apiFetch<{ items: DrawingVersionMeta[]; total: number }>(
+    `/api/drawings/${encodeURIComponent(id)}/versions`,
+    { accountId }
+  )
+
+export const apiGetDrawingVersion = (id: string, version: number, accountId?: string) =>
+  apiFetch<DrawingVersionDetail>(
+    `/api/drawings/${encodeURIComponent(id)}/versions/${version}`,
+    { accountId }
+  )
+
+export const apiRestoreDrawingVersion = (
+  id: string,
+  version: number,
+  baseVersion: number,
+  accountId?: string
+) =>
+  apiFetch<DrawingDetail>(
+    `/api/drawings/${encodeURIComponent(id)}/versions/${version}/restore`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ base_version: baseVersion }),
+      accountId,
+    }
+  )
 
 export const apiDuplicateDrawing = (id: string, accountId?: string) =>
   apiFetch<DrawingDetail>(`/api/drawings/${encodeURIComponent(id)}/duplicate`, {

@@ -6,6 +6,12 @@
 
 ### 已完成
 
+- **绘图二期 M4：绘图历史版本**
+  - 后端 `drawing_versions` 表与 `drawings/.history/<id>/<version>.{excalidraw,meta.json}` 存储；每次保存前归档旧版本，每个绘图保留最近 20 个版本，`Reindex()` 可按清单重建索引
+  - 新增接口：`GET /api/drawings/{id}/versions`、`GET /api/drawings/{id}/versions/{version}`、`POST /api/drawings/{id}/versions/{version}/restore`（`base_version` 乐观锁，冲突 409）；移入回收站保留历史，彻底删除清理历史，历史不进入备份
+  - 编辑器顶栏新增「历史版本」入口与 `DrawingVersionDialog`：版本列表、PNG 预览、下载 `.excalidraw`、二次确认恢复；恢复前先保存当前修改，冲突进入现有版本冲突提示
+  - 补齐 store/httpapi 单测（归档、恢复、冲突、Reindex 重建、20 版裁剪、回收站保留与彻底删除清理、跨账号隔离）与 E2E（M4 API 全链路 + 弹窗预览/下载/恢复/外部更新 409）
+  - 验证通过：`go test ./...`、`go vet ./...`、`python scripts/e2e/drawings_mvp.py`（`DRAWINGS E2E PASS`）、`pnpm -C web typecheck`、`pnpm -C web build`、单二进制重建
 - **绘图二期 M3：绘图回收站**
   - 后端 `drawings_trash` 表与 `drawings-trash/<id>.{excalidraw,thumb.webp,meta.json}` 存储；`DELETE /api/drawings/{id}` 改为移入回收站（保留版本/场景/缩略图），`Reindex()` 按 `*.meta.json` 重建回收站索引
   - 新增接口：`GET /api/drawings/trash`、`POST /api/drawings/{id}/restore`、`DELETE /api/drawings/{id}/purge`、`POST /api/drawings/trash/clear`；恢复同 ID 冲突返回 409；回收站不进入备份/安全快照
@@ -82,7 +88,7 @@
 - [x] M1（P0）收口一期遗留 E2E（图片刷新重开、保存按钮/快捷键、关闭标签提示、双标签账号切换）；绘图导出到图片库
 - [x] M2（P0）文章编辑器内直接插入绘图（快照图片上传图片库并插入 Markdown）
 - [x] M3（P1）绘图回收站（移入回收站/恢复/彻底删除/清空，不进入备份）
-- [ ] M4（P1）绘图历史版本（保留最近 20 版，支持查看/下载/恢复，不进入备份）
+- [x] M4（P1）绘图历史版本（保留最近 20 版，支持查看/下载/恢复，不进入备份）
 - [ ] M5（P2）绘图模板（6 套内置模板）
 - [ ] M6（P2）MCP 绘图工具与 `drawing:read` / `drawing:write` 独立权限
 - [ ] 持续观察 Excalidraw 内置 Radix 依赖的 React 19 peer 警告与前端构建耗时

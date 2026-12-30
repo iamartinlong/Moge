@@ -169,6 +169,91 @@ func TestDrawingAPICrossAccountDeniedAndDelete(t *testing.T) {
 	}
 }
 
+func TestDrawingVersionsAPIAndIsolation(t *testing.T) {
+	srv, _, accSvc, token := newServer(t)
+	acc, err := accSvc.CreateAccount(account.AccountInput{Name: "第二公众号", Color: "#0369a1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp := authJSON(t, http.MethodGet, srv.URL+"/api/drawings/missing-id/versions", "", nil, "")
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("未登录访问历史版本应 401，实际 %d", resp.StatusCode)
+	}
+
+	resp = authJSON(t, http.MethodPost, srv.URL+"/api/drawings", token, map[string]any{"title": "版本接口绘图"}, "")
+	created := decodeJSON[drawingResp](t, resp)
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("创建失败: %d %+v", resp.StatusCode, created)
+	}
+	resp = authJSON(t, http.MethodPut, srv.URL+"/api/drawings/"+created.ID, token, map[string]any{
+		"title": "版本接口绘图 v2", "scene": json.RawMessage(testDrawingScene), "base_version": 1,
+	}, "")
+	saved := decodeJSON[drawingResp](t, resp)
+	if resp.StatusCode != http.StatusOK || saved.Version != 2 {
+		t.Fatalf("保存 v2 失败: %d %+v", resp.StatusCode, saved)
+	}
+
+	type versionsResp struct {
+		Items []store.DrawingVersionMeta `json:"items"`
+		Total int                        `json:"total"`
+	}
+	resp = authJSON(t, http.MethodGet, srv.URL+"/api/drawings/"+created.ID+"/versions", token, nil, "")
+	list := decodeJSON[versionsResp](t, resp)
+	if resp.StatusCode != http.StatusOK || list.Total != 1 || len(list.Items) != 1 || list.Items[0].Version != 1 {
+		t.Fatalf("版本列表不符: %d %+v", resp.StatusCode, list)
+	}
+	resp = authJSON(t, http.MethodGet, srv.URL+"/api/drawings/"+created.ID+"/versions/1", token, nil, "")
+	versionDetail := decodeJSON[struct {
+		Version int             `json:"version"`
+		Title   string          `json:"title"`
+		Scene   json.RawMessage `json:"scene"`
+		Error   string          `json:"error"`
+	}](t, resp)
+	if resp.StatusCode != http.StatusOK || versionDetail.Version != 1 || versionDetail.Title != "版本接口绘图" || len(versionDetail.Scene) == 0 {
+		t.Fatalf("版本详情不符: %d %+v", resp.StatusCode, versionDetail)
+	}
+	resp = authJSON(t, http.MethodGet, srv.URL+"/api/drawings/"+created.ID+"/versions/99", token, nil, "")
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("不存在版本应 404，实际 %d", resp.StatusCode)
+	}
+	resp = authJSON(t, http.MethodGet, srv.URL+"/api/drawings/"+created.ID+"/versions/abc", token, nil, "")
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("非法版本号应 400，实际 %d", resp.StatusCode)
+	}
+
+	// 跨账号隔离
+	resp = authJSON(t, http.MethodGet, srv.URL+"/api/drawings/"+created.ID+"/versions", token, nil, acc.ID)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("跨账号读取历史版本应 404，实际 %d", resp.StatusCode)
+	}
+	resp = authJSON(t, http.MethodPost, srv.URL+"/api/drawings/"+created.ID+"/versions/1/restore", token, map[string]any{"base_version": 2}, acc.ID)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("跨账号恢复历史版本应 404，实际 %d", resp.StatusCode)
+	}
+
+	// 冲突 409 与恢复成功
+	resp = authJSON(t, http.MethodPost, srv.URL+"/api/drawings/"+created.ID+"/versions/1/restore", token, map[string]any{"base_version": 1}, "")
+	conflict := decodeJSON[drawingResp](t, resp)
+	if resp.StatusCode != http.StatusConflict || conflict.Error == "" {
+		t.Fatalf("恢复版本 base_version 冲突应 409，实际 %d %+v", resp.StatusCode, conflict)
+	}
+	resp = authJSON(t, http.MethodPost, srv.URL+"/api/drawings/"+created.ID+"/versions/1/restore", token, map[string]any{"base_version": 2}, "")
+	restored := decodeJSON[drawingResp](t, resp)
+	if resp.StatusCode != http.StatusOK || restored.Version != 3 || restored.Title != "版本接口绘图" {
+		t.Fatalf("恢复历史版本失败: %d %+v", resp.StatusCode, restored)
+	}
+	resp = authJSON(t, http.MethodGet, srv.URL+"/api/drawings/"+created.ID+"/versions", token, nil, "")
+	list = decodeJSON[versionsResp](t, resp)
+	if list.Total != 2 || len(list.Items) != 2 || list.Items[0].Version != 2 {
+		t.Fatalf("恢复后版本列表不符: %+v", list)
+	}
+}
+
 func TestDrawingTrashAPIAndAccountIsolation(t *testing.T) {
 	srv, st, accSvc, token := newServer(t)
 	acc, err := accSvc.CreateAccount(account.AccountInput{Name: "第二公众号", Color: "#0369a1"})

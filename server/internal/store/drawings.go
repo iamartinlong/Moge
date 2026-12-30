@@ -10,14 +10,16 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
 )
 
 const (
-	defaultDrawingTitle = "未命名绘图"
-	maxDrawingTitleLen  = 100
+	defaultDrawingTitle       = "未命名绘图"
+	maxDrawingTitleLen        = 100
+	maxDrawingHistoryVersions = 20
 )
 
 var (
@@ -53,6 +55,21 @@ type Drawing struct {
 type DrawingTrashItem struct {
 	DrawingMeta
 	DeletedAt string `json:"deleted_at"`
+}
+
+// DrawingVersionMeta 是绘图历史版本元数据。
+type DrawingVersionMeta struct {
+	Version      int    `json:"version"`
+	Title        string `json:"title"`
+	SavedAt      string `json:"saved_at"`
+	SizeBytes    int64  `json:"size_bytes"`
+	ElementCount int    `json:"element_count"`
+}
+
+// DrawingVersionDetail 是历史版本详情：元数据 + 场景 JSON。
+type DrawingVersionDetail struct {
+	DrawingVersionMeta
+	Scene json.RawMessage `json:"scene"`
 }
 
 const drawingColumns = `id, title, version, element_count, size_bytes, has_thumbnail, created_at, updated_at`
@@ -92,6 +109,22 @@ func (s *Store) drawingTrashThumbFile(id string) string {
 
 func (s *Store) drawingTrashMetaFile(id string) string {
 	return filepath.Join(s.DrawingsTrashDir(), id+".meta.json")
+}
+
+func (s *Store) drawingHistoryRoot() string {
+	return filepath.Join(s.DrawingsDir(), ".history")
+}
+
+func (s *Store) drawingHistoryDir(id string) string {
+	return filepath.Join(s.drawingHistoryRoot(), id)
+}
+
+func (s *Store) drawingVersionFile(id string, version int) string {
+	return filepath.Join(s.drawingHistoryDir(id), strconv.Itoa(version)+".excalidraw")
+}
+
+func (s *Store) drawingVersionMetaFile(id string, version int) string {
+	return filepath.Join(s.drawingHistoryDir(id), strconv.Itoa(version)+".meta.json")
 }
 
 func scanDrawingTrashItem(row rowScanner) (DrawingTrashItem, error) {
@@ -269,10 +302,12 @@ func (s *Store) SaveDrawing(id, title string, scene json.RawMessage, baseVersion
 		currentTitle string
 		version      int
 		createdAt    string
+		updatedAt    string
+		elementCount int
 		hasThumbnail int
 	)
-	err = tx.QueryRow(`SELECT title, version, created_at, has_thumbnail FROM drawings WHERE id = ?`, id).
-		Scan(&currentTitle, &version, &createdAt, &hasThumbnail)
+	err = tx.QueryRow(`SELECT title, version, created_at, updated_at, element_count, has_thumbnail FROM drawings WHERE id = ?`, id).
+		Scan(&currentTitle, &version, &createdAt, &updatedAt, &elementCount, &hasThumbnail)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Drawing{}, ErrNotFound
 	}
@@ -281,6 +316,36 @@ func (s *Store) SaveDrawing(id, title string, scene json.RawMessage, baseVersion
 	}
 	if version != baseVersion {
 		return Drawing{}, ErrDrawingConflict
+	}
+
+	// 保存前先把当前场景归档为历史版本，历史文件与清单可被 Reindex 重建。
+	oldScene, err := os.ReadFile(s.drawingFile(id))
+	if err != nil {
+		return Drawing{}, err
+	}
+	oldVersion := DrawingVersionMeta{
+		Version:      version,
+		Title:        currentTitle,
+		SavedAt:      updatedAt,
+		SizeBytes:    int64(len(oldScene)),
+		ElementCount: elementCount,
+	}
+	if oldVersion.SavedAt == "" {
+		oldVersion.SavedAt = createdAt
+	}
+	if err := s.writeDrawingVersion(id, oldVersion, oldScene); err != nil {
+		return Drawing{}, err
+	}
+	if _, err := tx.Exec(`
+		INSERT INTO drawing_versions (drawing_id, version, title, saved_at, size_bytes, element_count)
+		VALUES (?, ?, ?, ?, ?, ?)
+		ON CONFLICT(drawing_id, version) DO UPDATE SET
+			title = excluded.title,
+			saved_at = excluded.saved_at,
+			size_bytes = excluded.size_bytes,
+			element_count = excluded.element_count`,
+		id, oldVersion.Version, oldVersion.Title, oldVersion.SavedAt, oldVersion.SizeBytes, oldVersion.ElementCount); err != nil {
+		return Drawing{}, err
 	}
 
 	data := []byte(scene)
@@ -309,6 +374,9 @@ func (s *Store) SaveDrawing(id, title string, scene json.RawMessage, baseVersion
 	}
 	if count == 0 {
 		_ = os.Remove(s.drawingThumbFile(id))
+	}
+	if err := s.pruneDrawingVersions(id); err != nil {
+		log.Printf("清理绘图历史版本失败 (%s): %v", id, err)
 	}
 	return Drawing{
 		DrawingMeta: DrawingMeta{
@@ -451,6 +519,123 @@ func (s *Store) DuplicateDrawing(id string) (Drawing, error) {
 		}
 	}
 	return dup, nil
+}
+
+func (s *Store) writeDrawingVersion(id string, meta DrawingVersionMeta, scene []byte) error {
+	if !ValidID(id) || meta.Version < 1 {
+		return ErrNotFound
+	}
+	if err := os.MkdirAll(s.drawingHistoryDir(id), 0o755); err != nil {
+		return err
+	}
+	scenePath := s.drawingVersionFile(id, meta.Version)
+	if err := writeFileAtomic(scenePath, scene); err != nil {
+		return err
+	}
+	raw, err := json.MarshalIndent(meta, "", "  ")
+	if err != nil {
+		_ = os.Remove(scenePath)
+		return err
+	}
+	if err := writeFileAtomic(s.drawingVersionMetaFile(id, meta.Version), raw); err != nil {
+		_ = os.Remove(scenePath)
+		return err
+	}
+	return nil
+}
+
+func (s *Store) pruneDrawingVersions(id string) error {
+	rows, err := s.db.Query(`SELECT version FROM drawing_versions WHERE drawing_id = ? ORDER BY version DESC`, id)
+	if err != nil {
+		return err
+	}
+	versions := make([]int, 0)
+	for rows.Next() {
+		var version int
+		if err := rows.Scan(&version); err != nil {
+			rows.Close()
+			return err
+		}
+		versions = append(versions, version)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return err
+	}
+	rows.Close()
+	if len(versions) <= maxDrawingHistoryVersions {
+		return nil
+	}
+	for _, version := range versions[maxDrawingHistoryVersions:] {
+		if _, err := s.db.Exec(`DELETE FROM drawing_versions WHERE drawing_id = ? AND version = ?`, id, version); err != nil {
+			return err
+		}
+		for _, path := range []string{s.drawingVersionFile(id, version), s.drawingVersionMetaFile(id, version)} {
+			if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func (s *Store) ListDrawingVersions(id string) ([]DrawingVersionMeta, error) {
+	if _, err := s.getDrawingMeta(id); err != nil {
+		return nil, err
+	}
+	rows, err := s.db.Query(`
+		SELECT version, title, saved_at, size_bytes, element_count
+		FROM drawing_versions WHERE drawing_id = ? ORDER BY version DESC`, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make([]DrawingVersionMeta, 0)
+	for rows.Next() {
+		var m DrawingVersionMeta
+		if err := rows.Scan(&m.Version, &m.Title, &m.SavedAt, &m.SizeBytes, &m.ElementCount); err != nil {
+			return nil, err
+		}
+		out = append(out, m)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) GetDrawingVersion(id string, version int) (DrawingVersionDetail, error) {
+	if _, err := s.getDrawingMeta(id); err != nil {
+		return DrawingVersionDetail{}, err
+	}
+	if version < 1 {
+		return DrawingVersionDetail{}, ErrNotFound
+	}
+	var m DrawingVersionMeta
+	err := s.db.QueryRow(`
+		SELECT version, title, saved_at, size_bytes, element_count
+		FROM drawing_versions WHERE drawing_id = ? AND version = ?`, id, version).
+		Scan(&m.Version, &m.Title, &m.SavedAt, &m.SizeBytes, &m.ElementCount)
+	if errors.Is(err, sql.ErrNoRows) {
+		return DrawingVersionDetail{}, ErrNotFound
+	}
+	if err != nil {
+		return DrawingVersionDetail{}, err
+	}
+	scene, err := os.ReadFile(s.drawingVersionFile(id, version))
+	if errors.Is(err, fs.ErrNotExist) {
+		return DrawingVersionDetail{}, ErrNotFound
+	}
+	if err != nil {
+		return DrawingVersionDetail{}, err
+	}
+	return DrawingVersionDetail{DrawingVersionMeta: m, Scene: json.RawMessage(scene)}, nil
+}
+
+// RestoreDrawingVersion 以指定历史版本创建新版本（当前场景也会先归档为历史版本）。
+func (s *Store) RestoreDrawingVersion(id string, version, baseVersion int) (Drawing, error) {
+	detail, err := s.GetDrawingVersion(id, version)
+	if err != nil {
+		return Drawing{}, err
+	}
+	return s.SaveDrawing(id, detail.Title, detail.Scene, baseVersion)
 }
 
 // DeleteDrawing 把绘图移入回收站：场景文件、缩略图与元数据清单移入当前公众号 drawings-trash/。
@@ -712,6 +897,12 @@ func (s *Store) PurgeDrawing(id string) error {
 	} else if affected == 0 {
 		return ErrNotFound
 	}
+	if _, err := s.db.Exec(`DELETE FROM drawing_versions WHERE drawing_id = ?`, id); err != nil {
+		return err
+	}
+	if err := os.RemoveAll(s.drawingHistoryDir(id)); err != nil {
+		return err
+	}
 	for _, path := range []string{s.drawingTrashFile(id), s.drawingTrashThumbFile(id)} {
 		if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return err
@@ -855,6 +1046,120 @@ func (s *Store) reindexDrawingsTrash() error {
 	rows.Close()
 	for _, id := range orphans {
 		if _, err := s.db.Exec(`DELETE FROM drawings_trash WHERE id = ?`, id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// reindexDrawingVersions 按 drawings/.history/<id>/*.meta.json 重建历史版本索引。
+func (s *Store) reindexDrawingVersions() error {
+	root := s.drawingHistoryRoot()
+	entries, err := os.ReadDir(root)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	seen := map[string]bool{}
+	for _, dirEntry := range entries {
+		if !dirEntry.IsDir() {
+			continue
+		}
+		id := dirEntry.Name()
+		if !ValidID(id) {
+			continue
+		}
+		files, err := os.ReadDir(filepath.Join(root, id))
+		if err != nil {
+			log.Printf("绘图历史重建：读目录 %s 失败，本次跳过：%v", id, err)
+			continue
+		}
+		for _, f := range files {
+			if f.IsDir() || !strings.HasSuffix(f.Name(), ".meta.json") {
+				continue
+			}
+			version, err := strconv.Atoi(strings.TrimSuffix(f.Name(), ".meta.json"))
+			if err != nil || version < 1 {
+				continue
+			}
+			raw, err := os.ReadFile(filepath.Join(root, id, f.Name()))
+			if err != nil {
+				log.Printf("绘图历史重建：读 %s/%s 失败，本次跳过：%v", id, f.Name(), err)
+				continue
+			}
+			var m DrawingVersionMeta
+			if err := json.Unmarshal(raw, &m); err != nil {
+				log.Printf("绘图历史重建：%s/%s 解析失败，本次跳过：%v", id, f.Name(), err)
+				continue
+			}
+			m.Version = version
+			title, err := normalizeDrawingTitle(m.Title)
+			if err != nil {
+				log.Printf("绘图历史重建：%s v%d 标题非法，本次跳过", id, version)
+				continue
+			}
+			m.Title = title
+			scene, err := os.ReadFile(s.drawingVersionFile(id, version))
+			if err != nil {
+				log.Printf("绘图历史重建：%s v%d 缺少场景文件，本次跳过：%v", id, version, err)
+				continue
+			}
+			count, err := validateDrawingScene(scene)
+			if err != nil {
+				log.Printf("绘图历史重建：%s v%d 场景非法，本次跳过：%v", id, version, err)
+				continue
+			}
+			m.ElementCount = count
+			m.SizeBytes = int64(len(scene))
+			if m.SavedAt == "" {
+				if info, statErr := f.Info(); statErr == nil {
+					m.SavedAt = info.ModTime().UTC().Format(time.RFC3339)
+				} else {
+					m.SavedAt = s.now()
+				}
+			}
+			seen[id+"\x00"+strconv.Itoa(version)] = true
+			if _, err := s.db.Exec(`
+				INSERT INTO drawing_versions (drawing_id, version, title, saved_at, size_bytes, element_count)
+				VALUES (?, ?, ?, ?, ?, ?)
+				ON CONFLICT(drawing_id, version) DO UPDATE SET
+					title = excluded.title,
+					saved_at = excluded.saved_at,
+					size_bytes = excluded.size_bytes,
+					element_count = excluded.element_count`,
+				id, version, m.Title, m.SavedAt, m.SizeBytes, m.ElementCount); err != nil {
+				return err
+			}
+		}
+	}
+	rows, err := s.db.Query(`SELECT drawing_id, version FROM drawing_versions`)
+	if err != nil {
+		return err
+	}
+	type versionKey struct {
+		id      string
+		version int
+	}
+	orphans := make([]versionKey, 0)
+	for rows.Next() {
+		var k versionKey
+		if err := rows.Scan(&k.id, &k.version); err != nil {
+			rows.Close()
+			return err
+		}
+		if !seen[k.id+"\x00"+strconv.Itoa(k.version)] {
+			orphans = append(orphans, k)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return err
+	}
+	rows.Close()
+	for _, k := range orphans {
+		if _, err := s.db.Exec(`DELETE FROM drawing_versions WHERE drawing_id = ? AND version = ?`, k.id, k.version); err != nil {
 			return err
 		}
 	}

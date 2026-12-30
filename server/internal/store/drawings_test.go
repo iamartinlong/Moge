@@ -254,6 +254,133 @@ func TestDrawingTrashRestorePurgeReindexAndClear(t *testing.T) {
 	}
 }
 
+func TestDrawingHistoryVersionsRestorePruneReindexAndPurge(t *testing.T) {
+	s := newStore(t)
+	sceneB := `{"type":"excalidraw","version":2,"source":"moge","elements":[{"id":"r1","type":"rectangle"},{"id":"r2","type":"ellipse"}],"appState":{},"files":{}}`
+	sceneC := `{"type":"excalidraw","version":2,"source":"moge","elements":[{"id":"r1"},{"id":"r2"},{"id":"r3"}],"appState":{},"files":{}}`
+	created, err := s.CreateDrawing("历史版本绘图", json.RawMessage(sampleDrawingScene))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if versions, err := s.ListDrawingVersions(created.ID); err != nil || len(versions) != 0 {
+		t.Fatalf("新绘图不应有历史版本: %v err=%v", versions, err)
+	}
+	if _, err := s.SaveDrawing(created.ID, "历史版本绘图", json.RawMessage(sceneB), 1); err != nil {
+		t.Fatalf("保存 v2: %v", err)
+	}
+	if _, err := s.SaveDrawing(created.ID, "标题 v3", json.RawMessage(sceneC), 2); err != nil {
+		t.Fatalf("保存 v3: %v", err)
+	}
+	versions, err := s.ListDrawingVersions(created.ID)
+	if err != nil || len(versions) != 2 {
+		t.Fatalf("应有 2 个历史版本: len=%d err=%v", len(versions), err)
+	}
+	if versions[0].Version != 2 || versions[0].Title != "历史版本绘图" || versions[0].ElementCount != 2 || versions[0].SizeBytes <= 0 || versions[0].SavedAt == "" {
+		t.Fatalf("v2 元数据不符: %+v", versions[0])
+	}
+	if versions[1].Version != 1 || versions[1].ElementCount != 1 || versions[1].Title != "历史版本绘图" {
+		t.Fatalf("v1 元数据不符: %+v", versions[1])
+	}
+	v1, err := s.GetDrawingVersion(created.ID, 1)
+	if err != nil || string(v1.Scene) != sampleDrawingScene || v1.Version != 1 {
+		t.Fatalf("读取 v1 场景不符: %+v err=%v", v1, err)
+	}
+	v2, err := s.GetDrawingVersion(created.ID, 2)
+	if err != nil || string(v2.Scene) != sceneB {
+		t.Fatalf("读取 v2 场景不符: err=%v", err)
+	}
+	if _, err := s.GetDrawingVersion(created.ID, 99); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("不存在的版本应 ErrNotFound，实际 %v", err)
+	}
+	if _, err := s.GetDrawingVersion(created.ID, 0); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("非法版本号应 ErrNotFound，实际 %v", err)
+	}
+
+	// 恢复历史版本：冲突检测 + 生成新版本 + 当前场景归档
+	if _, err := s.RestoreDrawingVersion(created.ID, 1, 1); !errors.Is(err, ErrDrawingConflict) {
+		t.Fatalf("恢复旧 base_version 应冲突，实际 %v", err)
+	}
+	restored, err := s.RestoreDrawingVersion(created.ID, 1, 3)
+	if err != nil {
+		t.Fatalf("RestoreDrawingVersion: %v", err)
+	}
+	if restored.Version != 4 || restored.Title != "历史版本绘图" || string(restored.Scene) != sampleDrawingScene || restored.ElementCount != 1 {
+		t.Fatalf("恢复结果不符: %+v", restored)
+	}
+	versions, _ = s.ListDrawingVersions(created.ID)
+	if len(versions) != 3 || versions[0].Version != 3 || versions[0].ElementCount != 3 || versions[0].Title != "标题 v3" {
+		t.Fatalf("恢复后应归档 v3: %+v", versions)
+	}
+
+	// Reindex 可从 history 目录重建版本索引
+	if _, err := s.db.Exec(`DELETE FROM drawing_versions`); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Reindex(); err != nil {
+		t.Fatalf("Reindex: %v", err)
+	}
+	rebuilt, err := s.ListDrawingVersions(created.ID)
+	if err != nil || len(rebuilt) != 3 || rebuilt[0].Version != 3 || rebuilt[2].Version != 1 {
+		t.Fatalf("Reindex 版本索引重建失败: %+v err=%v", rebuilt, err)
+	}
+	if detail, err := s.GetDrawingVersion(created.ID, 1); err != nil || string(detail.Scene) != sampleDrawingScene {
+		t.Fatalf("Reindex 后历史场景读取失败: err=%v", err)
+	}
+
+	// 移入回收站保留历史；彻底删除清理历史
+	if err := s.DeleteDrawing(created.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.ListDrawingVersions(created.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("回收站中的绘图不应可查历史版本，实际 %v", err)
+	}
+	if _, err := s.RestoreDrawing(created.ID); err != nil {
+		t.Fatal(err)
+	}
+	if versions, err := s.ListDrawingVersions(created.ID); err != nil || len(versions) != 3 {
+		t.Fatalf("从回收站恢复后历史版本应保留: %v err=%v", versions, err)
+	}
+	if err := s.DeleteDrawing(created.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.PurgeDrawing(created.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(s.drawingHistoryDir(created.ID)); !os.IsNotExist(err) {
+		t.Fatalf("彻底删除后历史目录应清理: %v", err)
+	}
+	if err := s.Reindex(); err != nil {
+		t.Fatal(err)
+	}
+
+	// 保留最近 20 个版本
+	prune, err := s.CreateDrawing("裁剪历史", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for v := 1; v <= 25; v++ {
+		if _, err := s.SaveDrawing(prune.ID, "裁剪历史", json.RawMessage(sampleDrawingScene), v); err != nil {
+			t.Fatalf("保存 v%d: %v", v, err)
+		}
+	}
+	trimmed, err := s.ListDrawingVersions(prune.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(trimmed) != maxDrawingHistoryVersions {
+		t.Fatalf("应保留 %d 个版本，实际 %d", maxDrawingHistoryVersions, len(trimmed))
+	}
+	if trimmed[0].Version != 25 || trimmed[len(trimmed)-1].Version != 6 {
+		t.Fatalf("裁剪后版本范围应为 25..6: 首=%d 尾=%d", trimmed[0].Version, trimmed[len(trimmed)-1].Version)
+	}
+	if _, err := os.Stat(s.drawingVersionFile(prune.ID, 1)); !os.IsNotExist(err) {
+		t.Fatalf("最旧版本 v1 文件应清理: %v", err)
+	}
+	if _, err := os.Stat(s.drawingVersionFile(prune.ID, 6)); err != nil {
+		t.Fatalf("保留范围内 v6 文件应存在: %v", err)
+	}
+}
+
 func TestDrawingValidation(t *testing.T) {
 	s := newStore(t)
 	if _, err := s.CreateDrawing(strings.Repeat("长", 101), nil); !errors.Is(err, ErrInvalidDrawingTitle) {

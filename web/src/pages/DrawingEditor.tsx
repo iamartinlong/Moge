@@ -24,6 +24,7 @@ import {
   Download,
   ExternalLink,
   FileJson,
+  History,
   Image as ImageIcon,
   ImagePlus,
   Loader2,
@@ -59,6 +60,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
+import { DrawingVersionDialog } from '@/components/drawings/DrawingVersionDialog'
 import { useAccountStore } from '@/stores/account'
 import { useThemeStore } from '@/stores/theme'
 import {
@@ -195,6 +197,7 @@ export function DrawingEditorPage() {
   const [exporting, setExporting] = useState('')
   const [conflictConfirmOpen, setConflictConfirmOpen] = useState(false)
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false)
+  const [versionDialogOpen, setVersionDialogOpen] = useState(false)
   const [imageDialogOpen, setImageDialogOpen] = useState(false)
   const [imageName, setImageName] = useState('')
   const [imageKeywords, setImageKeywords] = useState('绘图')
@@ -527,6 +530,37 @@ export function DrawingEditorPage() {
     setReloadTick((t) => t + 1)
   }
 
+  const resolveRestoreBaseVersion = async (): Promise<number | null> => {
+    if (readSaveState() === 'loading') return null
+    if (readSaveState() === 'conflict') {
+      toast.error('当前绘图存在版本冲突，请先重新加载再恢复历史版本')
+      return null
+    }
+    const ok = await flushPendingSave()
+    if (!ok) {
+      toast.error('当前修改保存失败，暂不能恢复历史版本')
+      return null
+    }
+    return versionRef.current
+  }
+
+  const handleVersionRestored = (restored: DrawingDetail) => {
+    clearTimer()
+    dirtyRef.current = false
+    setVersionDialogOpen(false)
+    setReloadTick((t) => t + 1)
+    toast.success(`已恢复历史版本，当前为 v${restored.version}`)
+  }
+
+  const handleVersionRestoreConflict = (message: string) => {
+    setVersionDialogOpen(false)
+    clearTimer()
+    dirtyRef.current = true
+    updateSaveState('conflict')
+    setSaveError(message)
+    toast.error(message)
+  }
+
   const openImageDialog = () => {
     setSavedImage(null)
     setImageName(titleRef.current.trim() || '未命名绘图')
@@ -757,6 +791,18 @@ export function DrawingEditorPage() {
           </span>
           <Button
             variant="ghost"
+            size="sm"
+            className="h-7 gap-1 px-2 text-xs"
+            onClick={() => setVersionDialogOpen(true)}
+            title="历史版本"
+            aria-label="历史版本"
+            disabled={leaving}
+          >
+            <History />
+            <span className="hidden md:inline">历史版本</span>
+          </Button>
+          <Button
+            variant="ghost"
             size="icon-sm"
             onClick={toggleTheme}
             title={theme === 'dark' ? '切换到浅色' : '切换到深色'}
@@ -979,6 +1025,16 @@ export function DrawingEditorPage() {
           )}
         </DialogContent>
       </Dialog>
+
+      <DrawingVersionDialog
+        open={versionDialogOpen}
+        onOpenChange={setVersionDialogOpen}
+        drawingId={id}
+        accountId={accountId || undefined}
+        resolveBaseVersion={resolveRestoreBaseVersion}
+        onRestored={handleVersionRestored}
+        onConflict={handleVersionRestoreConflict}
+      />
 
       <ConfirmDialog
         open={conflictConfirmOpen}

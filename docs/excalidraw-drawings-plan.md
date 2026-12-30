@@ -1,6 +1,6 @@
 # 绘图模块（Excalidraw）技术方案
 
-> 状态：一期 MVP 已合入 Moge 主仓并通过复审；二期 M1（导出到图片库与验证收口）、M2（文章内插入绘图）、M3（绘图回收站）已完成（2026-12-30）；后续开发以 Moge 仓库为准
+> 状态：一期 MVP 已合入 Moge 主仓并通过复审；二期 M1（导出到图片库与验证收口）、M2（文章内插入绘图）、M3（绘图回收站）、M4（绘图历史版本）已完成（2026-12-30）；后续开发以 Moge 仓库为准
 > 合入记录：2026-12-30 从 `Super.Weditor.Web` 的 `feature/just-front`（原提交 `a2a2a9b` / `d5424c3` / `c126128`）迁移适配到 Moge `main`，保留 Moge 较新的 MCP、编辑器组件等变更
 > 日期：2026-12-29
 > 审计报告：[excalidraw-drawings-audit.md](./excalidraw-drawings-audit.md)
@@ -569,6 +569,13 @@ snapshot.json
 
 - 单测：连续保存生成旧版本、保留上限清理、隔离（跨账号 404）、恢复递增版本且内容一致、`base_version` 冲突 409、历史文件损坏/缺失时的错误处理、备份不打包历史、Reindex 可重建元数据。
 - E2E：编辑并保存两次 → 历史列表出现旧版本 → 恢复后画布回到旧内容且产生新版本。
+
+**完成记录（2026-12-30）**
+
+- 存储：`index.db` 新增 `drawing_versions` 表；保存前将旧场景写入 `drawings/.history/<id>/<version>.excalidraw` 与 `<version>.meta.json`；每个绘图保留最近 20 个版本（超出按版本从旧到新清理文件与索引）；`Reindex()` 扫描 `.history/*/*.meta.json` 校验场景并重建索引；彻底删除绘图清理历史目录与索引；移入回收站保留历史，恢复后历史仍在。
+- 接口：`GET /api/drawings/{id}/versions`、`GET /api/drawings/{id}/versions/{version}`、`POST /api/drawings/{id}/versions/{version}/restore`（`{base_version}`，冲突 409，成功后生成新版本并保留当前内容到历史）；跨账号 404；`ExportDrawings` 不包含历史版本。
+- 前端：绘图编辑器顶栏新增「历史版本」按钮，`DrawingVersionDialog` 展示版本列表、保存时间/元素数/大小，支持 PNG 预览（动态加载导出辅助）、下载 `.excalidraw`、恢复（先保存当前未保存修改并携带最新 `base_version`，二次确认；409 进入现有版本冲突提示）。
+- 验证：store/httpapi 单测覆盖归档、列表/详情、恢复与冲突、Reindex 重建、20 版裁剪、回收站保留与彻底删除清理、跨账号 404；`scripts/e2e/drawings_mvp.py` 新增 M4 API 全链路与弹窗预览/下载/恢复/外部更新 409 流程，`DRAWINGS E2E PASS`。
 
 ### 11.7 M5 绘图模板
 

@@ -158,5 +158,8 @@
 | POST | `/api/drawings/{id}/restore` | 恢复回收站绘图，保留原 ID/版本/场景/缩略图；活动绘图已有同 ID 时返回 409 |
 | DELETE | `/api/drawings/{id}/purge` | 彻底删除回收站绘图（场景/缩略图/元数据清单），204 |
 | POST | `/api/drawings/trash/clear` | 清空回收站，返回 `{deleted: number}` |
+| GET | `/api/drawings/{id}/versions` | 历史版本列表，返回 `{items: DrawingVersionMeta[], total}`，按版本倒序 |
+| GET | `/api/drawings/{id}/versions/{version}` | 读取历史版本详情（元数据 + `scene`） |
+| POST | `/api/drawings/{id}/versions/{version}/restore` | `{base_version}` 以历史版本创建新版本；当前场景先归档，冲突返回 409 |
 
-`DrawingMeta`：`id,title,version,element_count,size_bytes,has_thumbnail,created_at,updated_at`。场景文件为 `data/accounts/<id>/drawings/<id>.excalidraw`，校验 `type="excalidraw"` 且 `elements` 为数组；空画布保存时清空缩略图。缩略图不作为公开静态目录暴露，前端通过 `apiFetch` 拉取 Blob。回收站文件存放在 `data/accounts/<id>/drawings-trash/`，不进入备份与安全快照；`Reindex()` 会按 `*.meta.json` 重建回收站索引。
+`DrawingMeta`：`id,title,version,element_count,size_bytes,has_thumbnail,created_at,updated_at`。场景文件为 `data/accounts/<id>/drawings/<id>.excalidraw`，校验 `type="excalidraw"` 且 `elements` 为数组；空画布保存时清空缩略图。缩略图不作为公开静态目录暴露，前端通过 `apiFetch` 拉取 Blob。回收站文件存放在 `data/accounts/<id>/drawings-trash/`，不进入备份与安全快照；`Reindex()` 会按 `*.meta.json` 重建回收站索引。历史版本存放在 `data/accounts/<id>/drawings/.history/<id>/`，每个绘图最多保留最近 20 个版本，`DrawingVersionMeta`：`version,title,saved_at,size_bytes,element_count`；历史版本不进入备份。

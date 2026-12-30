@@ -83,6 +83,16 @@ CREATE TABLE IF NOT EXISTS drawings_trash (
 	deleted_at    TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_drawings_trash_deleted ON drawings_trash(deleted_at DESC);
+CREATE TABLE IF NOT EXISTS drawing_versions (
+	drawing_id    TEXT NOT NULL,
+	version       INTEGER NOT NULL,
+	title         TEXT NOT NULL DEFAULT '',
+	saved_at      TEXT NOT NULL,
+	size_bytes    INTEGER NOT NULL DEFAULT 0,
+	element_count INTEGER NOT NULL DEFAULT 0,
+	PRIMARY KEY (drawing_id, version)
+);
+CREATE INDEX IF NOT EXISTS idx_drawing_versions_saved ON drawing_versions(drawing_id, saved_at DESC);
 `
 
 func Open(dataDir string) (*Store, error) {

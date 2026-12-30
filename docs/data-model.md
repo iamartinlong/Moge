@@ -12,6 +12,7 @@ data/
 │       ├── trash/              # 回收站文章文件
 │       ├── uploads/            # 图片素材原文件
 │       ├── drawings/           # Excalidraw 场景文件 *.excalidraw 与可重建缩略图 *.thumb.webp
+│       │   └── .history/<id>/  # 绘图历史版本：<version>.excalidraw 与 <version>.meta.json（最多 20 版）
 │       ├── drawings-trash/     # 绘图回收站：*.excalidraw、*.thumb.webp、*.meta.json
 │       └── index.db            # 该公众号可重建索引（WAL）
 ├── avatars/                    # 公众号头像文件
@@ -157,9 +158,20 @@ CREATE TABLE drawings_trash (
   deleted_at    TEXT NOT NULL
 );
 CREATE INDEX idx_drawings_trash_deleted ON drawings_trash(deleted_at DESC);
+
+CREATE TABLE drawing_versions (
+  drawing_id    TEXT NOT NULL,
+  version       INTEGER NOT NULL,               -- 该历史场景对应的绘图版本
+  title         TEXT NOT NULL DEFAULT '',
+  saved_at      TEXT NOT NULL,
+  size_bytes    INTEGER NOT NULL DEFAULT 0,
+  element_count INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (drawing_id, version)
+);
+CREATE INDEX idx_drawing_versions_saved ON drawing_versions(drawing_id, saved_at DESC);
 ```
 
-> 说明：绘图场景文件 `drawings/<id>.excalidraw` 是内容真相源，`drawings` 表保存标题、乐观锁版本、统计与缩略图标记；缩略图是派生数据，备份不包含，恢复后在编辑器打开或备份页后台重建。移入回收站时场景、缩略图与 `<id>.meta.json` 移入 `drawings-trash/`，并从 `drawings` 表转入 `drawings_trash` 表；`Reindex()` 会扫描 `drawings-trash/*.meta.json` 校验场景并重建回收站索引。回收站不进入备份与安全快照。
+> 说明：绘图场景文件 `drawings/<id>.excalidraw` 是内容真相源，`drawings` 表保存标题、乐观锁版本、统计与缩略图标记；缩略图是派生数据，备份不包含，恢复后在编辑器打开或备份页后台重建。移入回收站时场景、缩略图与 `<id>.meta.json` 移入 `drawings-trash/`，并从 `drawings` 表转入 `drawings_trash` 表；`Reindex()` 会扫描 `drawings-trash/*.meta.json` 校验场景并重建回收站索引。回收站不进入备份与安全快照。保存绘图前会把旧场景归档到 `drawings/.history/<id>/<version>.excalidraw` 与 `<version>.meta.json`（最多保留最近 20 版，超出清理最旧版本），`drawing_versions` 表可由 `Reindex()` 按 `*.meta.json` 重建；历史版本不进入备份，彻底删除绘图时同步清理历史目录与索引。
 
 > 说明：`store` 包历史上还保留 `presets`/`settings` 表与方法用于兼容旧测试/旧索引结构；当前运行时全局样式方案与设置以 `app.db` 为准。新增功能不要向每账号 `index.db` 写这两张表。
 
