@@ -1,6 +1,6 @@
 # 绘图模块（Excalidraw）技术方案
 
-> 状态：一期 MVP 已合入 Moge 主仓并通过复审；二期 M1（导出到图片库与验证收口）、M2（文章内插入绘图）、M3（绘图回收站）、M4（绘图历史版本）已完成（2026-12-30）；后续开发以 Moge 仓库为准
+> 状态：一期 MVP 已合入 Moge 主仓并通过复审；二期 M1（导出到图片库与验证收口）、M2（文章内插入绘图）、M3（绘图回收站）、M4（绘图历史版本）、M5（绘图模板）已完成（2026-12-30）；后续开发以 Moge 仓库为准
 > 合入记录：2026-12-30 从 `Super.Weditor.Web` 的 `feature/just-front`（原提交 `a2a2a9b` / `d5424c3` / `c126128`）迁移适配到 Moge `main`，保留 Moge 较新的 MCP、编辑器组件等变更
 > 日期：2026-12-29
 > 审计报告：[excalidraw-drawings-audit.md](./excalidraw-drawings-audit.md)
@@ -590,6 +590,12 @@ snapshot.json
 
 - 每个模板创建后打开编辑器元素/中文文本渲染正常，CSP 无报错、无外部请求。
 - E2E：从模板新建绘图并保存，列表出现该绘图与新缩略图。
+
+**完成记录（2026-12-30）**
+
+- 模板定义位于 `web/src/settings/drawingTemplates/index.ts`：`flowchart`（流程图）、`architecture`（系统架构图）、`comparison`（对比矩阵）、`timeline`（时间线）、`org-chart`（组织架构）、`launch-process`（发布流程），由前端构建函数生成标准 Excalidraw 元素（矩形/椭圆/箭头/中文文本），无外部图片与网络请求。
+- 新增 `components/drawings/DrawingTemplateDialog.tsx`：绘图管理页「新建绘图」改为打开模板画廊（空白画布 + 6 套模板），每张卡片用本地 SVG 预览（不加载 Excalidraw 大 chunk），显示名称、说明与元素数；选择模板后动态加载 `normalizeExcalidrawScene` 校验规范化并复用 `POST /api/drawings` 创建，随后进入编辑器。
+- 验证：`scripts/e2e/drawings_mvp.py` 新增 M5 流程，依次从 UI 创建 6 套模板绘图，校验元素数与中文文本、自动缩略图，首套模板修改标题并手动保存，返回列表校验 6 张卡片与缩略图；生产 CSP 无报错、无外部网络请求；`DRAWINGS E2E PASS`。
 
 ### 11.8 M6 MCP 绘图工具与权限
 

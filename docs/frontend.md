@@ -27,6 +27,7 @@ web/src/
 ├── lib/                    # api.ts、markdownEngine.ts、articleTemplates.ts、cm.ts、utils.ts、excalidrawAssets.ts、excalidrawScene.ts、excalidrawSnapshot.ts
 ├── packages/               # 49 个排版组件（17 种 Mermaid 图表 + 卡片、边框、标题、装饰等，纯 TS 渲染函数）
 ├── settings/markdown/      # theme.ts、style.ts（字体、颜色、代码主题预设）
+├── settings/drawingTemplates/ # 6 套内置绘图模板静态场景
 └── utils/markdown/         # renderer.ts、MDAlert.ts、MDKatex.js、index.ts（复制/导出/格式化）
 ```
 
@@ -39,7 +40,7 @@ web/src/
 | `/articles` | AppShell | 文章库 |
 | `/templates` | AppShell | 文章模板 |
 | `/images` | AppShell | 图片库 |
-| `/drawings` | AppShell | 绘图管理：搜索、新建、导入 `.excalidraw`、重命名、复制、移入回收站；「回收站」标签页支持恢复、彻底删除、清空 |
+| `/drawings` | AppShell | 绘图管理：搜索、从模板/空白新建、导入 `.excalidraw`、重命名、复制、移入回收站；「回收站」标签页支持恢复、彻底删除、清空 |
 | `/presets` | AppShell | 全局样式方案 |
 | `/trash` | AppShell | 回收站 |
 | `/backup` | AppShell | 导入与备份 |
@@ -61,6 +62,7 @@ web/src/
 - 保存到图片库：导出菜单打开弹窗（名称/分组/关键字），将当前画布导出为 PNG 快照（逐级压缩至 ≤10MB）并调用 `POST /api/uploads` 写入当前公众号图片库；请求显式携带编辑器进入时固定的账号 ID。成功后展示预览、Markdown 引用复制与图片库入口；插入的是快照，后续修改绘图不自动更新。
 - 导入：`.excalidraw` 先经过 `lib/excalidrawScene.ts` 的 `restore` 校验/规范化，损坏或恢复后无元素的文件拒绝建库；iframe/embeddable 关闭。
 - 历史版本：编辑器顶栏「历史版本」打开 `components/drawings/DrawingVersionDialog.tsx`，列出最近 20 个归档版本，支持 PNG 预览（动态加载 `lib/excalidrawSnapshot.ts`）、下载 `.excalidraw`、二次确认恢复；恢复前会先保存当前未保存修改并携带最新 `base_version`，409 进入现有版本冲突提示。
+- 模板：「新建绘图」打开 `components/drawings/DrawingTemplateDialog.tsx`，提供空白画布与 6 套内置静态模板（`web/src/settings/drawingTemplates/index.ts`：流程图、系统架构图、对比矩阵、时间线、组织架构、发布流程）；卡片用本地 SVG 缩略预览，选择后经 `normalizeExcalidrawScene` 规范化并通过 `POST /api/drawings` 创建。
 - 回收站：管理页「全部绘图 / 回收站」标签切换；移入回收站后可在回收站搜索、恢复、彻底删除或清空，恢复保留版本与缩略图；备份不包含回收站。
 - 回归：`scripts/e2e/drawings_mvp.py` 启动全新临时实例验证浏览器后退保存、损坏导入、缩略图、SVG 导出、备份恢复、账号切换、回收站、未登录重定向与 CSP 外部请求。
 

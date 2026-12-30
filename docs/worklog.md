@@ -6,6 +6,12 @@
 
 ### 已完成
 
+- **绘图二期 M5：绘图模板**
+  - 新增 `web/src/settings/drawingTemplates/index.ts`：6 套内置静态模板（流程图、系统架构图、对比矩阵、时间线、组织架构、发布流程），全部本地场景、中文示例、无外部资源
+  - 新增 `DrawingTemplateDialog`：绘图管理页「新建绘图」打开模板画廊（空白画布 + 模板缩略预览/说明/元素数），选择模板后经 `normalizeExcalidrawScene` 校验规范化并复用 `POST /api/drawings` 创建进入编辑器
+  - 模板卡片使用本地 SVG 缩略预览，不加载 Excalidraw 大 chunk；新建模板绘图进入编辑器后自动生成缩略图
+  - 扩展 `scripts/e2e/drawings_mvp.py`：6 套模板逐个从 UI 创建、校验中文文本与缩略图、首套模板修改并保存，列表卡片与缩略图校验
+  - 验证通过：`go test ./...`、`go vet ./...`、`python scripts/e2e/drawings_mvp.py`（`DRAWINGS E2E PASS`）、`pnpm -C web typecheck`、`pnpm -C web build`、单二进制重建
 - **绘图二期 M4：绘图历史版本**
   - 后端 `drawing_versions` 表与 `drawings/.history/<id>/<version>.{excalidraw,meta.json}` 存储；每次保存前归档旧版本，每个绘图保留最近 20 个版本，`Reindex()` 可按清单重建索引
   - 新增接口：`GET /api/drawings/{id}/versions`、`GET /api/drawings/{id}/versions/{version}`、`POST /api/drawings/{id}/versions/{version}/restore`（`base_version` 乐观锁，冲突 409）；移入回收站保留历史，彻底删除清理历史，历史不进入备份
@@ -89,7 +95,7 @@
 - [x] M2（P0）文章编辑器内直接插入绘图（快照图片上传图片库并插入 Markdown）
 - [x] M3（P1）绘图回收站（移入回收站/恢复/彻底删除/清空，不进入备份）
 - [x] M4（P1）绘图历史版本（保留最近 20 版，支持查看/下载/恢复，不进入备份）
-- [ ] M5（P2）绘图模板（6 套内置模板）
+- [x] M5（P2）绘图模板（6 套内置模板）
 - [ ] M6（P2）MCP 绘图工具与 `drawing:read` / `drawing:write` 独立权限
 - [ ] 持续观察 Excalidraw 内置 Radix 依赖的 React 19 peer 警告与前端构建耗时
 

@@ -3,7 +3,7 @@
 
 覆盖一期 MVP 与二期 M1：绘图 CRUD、自动保存、手动保存与 Ctrl+S、浏览器后退保存、
 beforeunload 提示、图片插入后刷新重开、缩略图、SVG/PNG/JSON 导出、损坏导入拒绝、
-保存到图片库、文章内插入绘图、绘图回收站、历史版本、双标签切换公众号隔离、备份恢复、账号切换与生产 CSP。
+保存到图片库、文章内插入绘图、绘图回收站、历史版本、绘图模板、双标签切换公众号隔离、备份恢复、账号切换与生产 CSP。
 
 依赖：Python 3.10+ 与 Playwright（pip install playwright && playwright install chromium）。
 默认会自动启动 server/bin/moge(.exe) 并使用全新临时数据目录；
@@ -93,6 +93,9 @@ def run_flow(playwright, base: str, artifacts: Path) -> None:
         assert page.get_by_text("还没有绘图").count() == 1
 
         page.get_by_role("button", name="新建绘图").first.click()
+        blank_dlg = page.get_by_role("dialog").filter(has_text="选择空白画布或内置模板")
+        blank_dlg.wait_for(timeout=10000)
+        blank_dlg.get_by_role("button", name="新建空白绘图").click()
         page.wait_for_url("**/drawings/*/edit", timeout=20000)
         drawing_id = page.url.split("/drawings/")[1].split("/edit")[0]
         page.wait_for_selector(".excalidraw canvas", timeout=30000)
@@ -907,6 +910,75 @@ def run_flow(playwright, base: str, artifacts: Path) -> None:
         version_dlg.wait_for(state="hidden", timeout=15000)
         page.wait_for_selector("text=已在其他窗口更新", timeout=15000)
         print("PASS M4 绘图历史版本与冲突处理")
+
+        # M5：绘图模板（6 套内置模板、缩略预览、模板新建与保存）
+        template_specs = [
+            ("流程图", "开始"),
+            ("系统架构图", "接入层"),
+            ("对比矩阵", "方案 A"),
+            ("时间线", "需求"),
+            ("组织架构", "负责人"),
+            ("发布流程", "版本号"),
+        ]
+        page.goto(base + "/drawings", wait_until="networkidle")
+        page.wait_for_selector("article")
+        template_titles: list[str] = []
+        for idx, (template_name, expected_text) in enumerate(template_specs):
+            page.get_by_role("button", name="新建绘图").first.click()
+            template_dlg = page.get_by_role("dialog").filter(has_text="选择空白画布或内置模板")
+            template_dlg.wait_for(timeout=10000)
+            assert template_dlg.locator('svg[aria-label="模板缩略预览"]').count() == 6
+            with page.expect_response(
+                lambda r: r.request.method == "POST"
+                and r.url.endswith("/api/drawings")
+                and r.status == 201,
+                timeout=20000,
+            ):
+                template_dlg.get_by_role(
+                    "button", name=f"使用模板「{template_name}」"
+                ).click()
+            page.wait_for_url("**/drawings/*/edit", timeout=20000)
+            page.wait_for_selector(".excalidraw canvas", timeout=30000)
+            page.wait_for_timeout(1200)
+            template_id = page.url.split("/drawings/")[1].split("/edit")[0]
+            detail = None
+            for _ in range(30):
+                detail = context.request.get(
+                    base + f"/api/drawings/{template_id}", headers={ACCOUNT_HEADER: "default"}
+                ).json()
+                if detail.get("has_thumbnail") and detail.get("element_count", 0) > 0:
+                    break
+                page.wait_for_timeout(400)
+            assert detail and detail["element_count"] > 0 and detail["has_thumbnail"], (
+                template_name,
+                detail,
+            )
+            texts = [
+                e.get("text") or ""
+                for e in detail["scene"]["elements"]
+                if e.get("type") == "text"
+            ]
+            assert any(expected_text in t for t in texts), (template_name, texts)
+            if idx == 0:
+                page.locator('input[aria-label="绘图标题"]').fill("流程图-已保存")
+                with page.expect_response(
+                    lambda r: r.request.method == "PUT"
+                    and f"/api/drawings/{template_id}" in r.url
+                    and r.status == 200,
+                    timeout=15000,
+                ):
+                    page.get_by_role("button", name="保存", exact=True).click()
+                template_titles.append("流程图-已保存")
+            else:
+                template_titles.append(template_name)
+            page.get_by_title("返回绘图列表").click()
+            page.wait_for_url("**/drawings", timeout=10000)
+            page.wait_for_selector(f'article:has-text("{template_titles[-1]}")', timeout=15000)
+        for title in template_titles:
+            card = page.locator("article", has_text=title).first
+            card.wait_for(state="visible", timeout=10000)
+            assert card.locator("img").count() >= 1, f"模板绘图卡片缺少缩略图: {title}"
+        print("PASS M5 绘图模板与缩略预览")
 
         # 未登录访问受保护路由回登录页
         anonymous = browser.new_context(viewport={"width": 1000, "height": 700})

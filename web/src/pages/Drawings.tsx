@@ -34,6 +34,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { DrawingThumbnail } from '@/components/drawings/DrawingThumbnail'
+import { DrawingTemplateDialog } from '@/components/drawings/DrawingTemplateDialog'
 import { useAccountStore } from '@/stores/account'
 import {
   apiClearDrawingTrash,
@@ -47,6 +48,7 @@ import {
   apiRenameDrawing,
   apiRestoreDrawing,
   type DrawingMeta,
+  type DrawingScene,
   type DrawingTrashItem,
 } from '@/lib/api'
 import { cn, formatTime } from '@/lib/utils'
@@ -83,6 +85,7 @@ export function DrawingsPage() {
   const [deleteTarget, setDeleteTarget] = useState<DrawingMeta | null>(null)
   const [purgeTarget, setPurgeTarget] = useState<DrawingTrashItem | null>(null)
   const [clearOpen, setClearOpen] = useState(false)
+  const [templateOpen, setTemplateOpen] = useState(false)
   const fileRef = useRef<HTMLInputElement | null>(null)
 
   const switchView = (next: View) => {
@@ -137,16 +140,13 @@ export function DrawingsPage() {
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
-  const handleCreate = async () => {
-    setBusy('create')
-    try {
-      const created = await apiCreateDrawing({ title: '未命名绘图' }, accountId || undefined)
-      navigate(`/drawings/${created.id}/edit`)
-    } catch (e) {
-      toast.error(`新建失败：${apiErrorText(e)}`)
-    } finally {
-      setBusy('')
-    }
+  const handleCreate = () => {
+    setTemplateOpen(true)
+  }
+
+  const handleCreateFromTemplate = async (input: { title?: string; scene?: DrawingScene }) => {
+    const created = await apiCreateDrawing(input, accountId || undefined)
+    navigate(`/drawings/${created.id}/edit`)
   }
 
   const handleImport = async (file: File) => {
@@ -663,6 +663,12 @@ export function DrawingsPage() {
         confirmText="清空回收站"
         destructive
         onConfirm={handleClearTrash}
+      />
+
+      <DrawingTemplateDialog
+        open={templateOpen}
+        onOpenChange={setTemplateOpen}
+        onCreate={handleCreateFromTemplate}
       />
     </div>
   )
