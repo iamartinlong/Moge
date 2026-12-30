@@ -21,10 +21,10 @@ web/src/
 │   ├── layout/AppShell.tsx # 侧边栏、账号切换器、顶栏、Outlet key 重挂载
 │   ├── common/ConfirmDialog.tsx
 │   ├── drawings/           # DrawingThumbnail（Blob URL 缩略图）
-│   └── editor/             # EditorToolbar、MarkdownEditor、StylePanel、ImageLibraryModal、各类弹窗
+│   └── editor/             # EditorToolbar、MarkdownEditor、StylePanel、ImageLibraryModal、DrawingPickerModal、各类弹窗
 ├── pages/                  # Login、Dashboard、Articles、Templates、Images、Drawings、Presets、Trash、Backup、McpAccess、Settings、Accounts、Editor、DrawingEditor
 ├── stores/                 # auth.ts、account.ts、editor.ts、theme.ts
-├── lib/                    # api.ts、markdownEngine.ts、articleTemplates.ts、cm.ts、utils.ts、excalidrawAssets.ts、excalidrawScene.ts
+├── lib/                    # api.ts、markdownEngine.ts、articleTemplates.ts、cm.ts、utils.ts、excalidrawAssets.ts、excalidrawScene.ts、excalidrawSnapshot.ts
 ├── packages/               # 49 个排版组件（17 种 Mermaid 图表 + 卡片、边框、标题、装饰等，纯 TS 渲染函数）
 ├── settings/markdown/      # theme.ts、style.ts（字体、颜色、代码主题预设）
 └── utils/markdown/         # renderer.ts、MDAlert.ts、MDKatex.js、index.ts（复制/导出/格式化）
@@ -61,6 +61,13 @@ web/src/
 - 保存到图片库：导出菜单打开弹窗（名称/分组/关键字），将当前画布导出为 PNG 快照（逐级压缩至 ≤10MB）并调用 `POST /api/uploads` 写入当前公众号图片库；请求显式携带编辑器进入时固定的账号 ID。成功后展示预览、Markdown 引用复制与图片库入口；插入的是快照，后续修改绘图不自动更新。
 - 导入：`.excalidraw` 先经过 `lib/excalidrawScene.ts` 的 `restore` 校验/规范化，损坏或恢复后无元素的文件拒绝建库；iframe/embeddable 关闭。
 - 回归：`scripts/e2e/drawings_mvp.py` 启动全新临时实例验证浏览器后退保存、损坏导入、缩略图、SVG 导出、备份恢复、账号切换、未登录重定向与 CSP 外部请求。
+
+### 2.2 文章编辑器插入绘图
+
+- 文章编辑器顶部「插入 → 插入绘图」打开 `DrawingPickerModal`：按当前公众号搜索/分页展示绘图缩略图，显式携带当前账号头。
+- 选择绘图后动态加载 `lib/excalidrawSnapshot.ts`（按需加载 `@excalidraw/excalidraw`，不进入文章编辑器首屏、不引入 Excalidraw CSS），用 `restore` 恢复场景并 `exportToBlob` 导出 PNG 快照（长边 2000/1400/1000 逐级控制在 10MB 内）。
+- 快照复用 `apiUploadImage` 上传当前公众号图片库（关键字「绘图」），再通过 `insertAtCursor` 插入 `![名称](/uploads/...)`；空画布或损坏场景提示失败且不插入。插入的是快照，绘图后续修改需重新插入。
+- 复制到公众号/导出 HTML 仍复用正文的 `/uploads/` 自动转 data URL 链路。
 
 ## 3. 状态管理
 

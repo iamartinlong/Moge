@@ -23,6 +23,7 @@ import {
   PanelRight,
   Plus,
   RotateCcw,
+  Shapes,
   Smartphone,
   Table2,
 } from 'lucide-react'
@@ -54,6 +55,7 @@ import { TableModal } from '@/components/editor/TableModal'
 import { ReadmoreModal } from '@/components/editor/ReadmoreModal'
 import { CssEditorModal } from '@/components/editor/CssEditorModal'
 import { ImageLibraryModal } from '@/components/editor/ImageLibraryModal'
+import { DrawingPickerModal } from '@/components/editor/DrawingPickerModal'
 import { useEditorStore, setRouteRewrite, type SaveState } from '@/stores/editor'
 import { useAccountStore } from '@/stores/account'
 import { AccountAvatar } from '@/components/account/AccountAvatar'
@@ -293,6 +295,7 @@ export function EditorPage() {
   const [tableOpen, setTableOpen] = useState(false)
   const [readmoreOpen, setReadmoreOpen] = useState(false)
   const [imageOpen, setImageOpen] = useState(false)
+  const [drawingPickerOpen, setDrawingPickerOpen] = useState(false)
   const [cssOpen, setCssOpen] = useState(false)
   const [metaOpen, setMetaOpen] = useState(false)
   const [copying, setCopying] = useState(false)
@@ -670,6 +673,9 @@ ${content}
               <DropdownMenuItem onClick={() => setImageOpen(true)}>
                 <Images /> 图片库
               </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setDrawingPickerOpen(true)}>
+                <Shapes /> 插入绘图
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setTableOpen(true)}>
                 <Table2 /> 表格
               </DropdownMenuItem>
@@ -963,6 +969,7 @@ ${content}
 
       <TemplateModal open={templateOpen} onOpenChange={setTemplateOpen} />
       <ImageLibraryModal open={imageOpen} onOpenChange={setImageOpen} />
+      <DrawingPickerModal open={drawingPickerOpen} onOpenChange={setDrawingPickerOpen} />
       <TableModal open={tableOpen} onOpenChange={setTableOpen} />
       <ReadmoreModal open={readmoreOpen} onOpenChange={setReadmoreOpen} />
       <CssEditorModal open={cssOpen} onOpenChange={setCssOpen} />

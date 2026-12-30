@@ -1,6 +1,6 @@
 # 绘图模块（Excalidraw）技术方案
 
-> 状态：一期 MVP 已合入 Moge 主仓并通过复审；二期 M1（导出到图片库与验证收口）已完成（2026-12-30）；后续开发以 Moge 仓库为准
+> 状态：一期 MVP 已合入 Moge 主仓并通过复审；二期 M1（导出到图片库与验证收口）、M2（文章内插入绘图）已完成（2026-12-30）；后续开发以 Moge 仓库为准
 > 合入记录：2026-12-30 从 `Super.Weditor.Web` 的 `feature/just-front`（原提交 `a2a2a9b` / `d5424c3` / `c126128`）迁移适配到 Moge `main`，保留 Moge 较新的 MCP、编辑器组件等变更
 > 日期：2026-12-29
 > 审计报告：[excalidraw-drawings-audit.md](./excalidraw-drawings-audit.md)
@@ -516,6 +516,13 @@ snapshot.json
 - 插入后在预览/复制到公众号/导出 HTML 中图片正常，复制时自动内联 data URL。
 - 打开文章编辑器首屏不加载 Excalidraw 大 chunk（构建产物与 Network 验证）。
 - E2E 覆盖：插入绘图到文章、刷新后正文与服务端已保存一致。
+
+**完成记录（2026-12-30）**
+
+- 入口落在文章编辑器顶部「插入」菜单的「插入绘图」（与「图片库」「表格」「推荐阅读」并列），打开 `components/editor/DrawingPickerModal.tsx`；支持搜索、分页、缩略图卡片与空画布拒绝提示。
+- 新增 `lib/excalidrawSnapshot.ts` 动态加载 `@excalidraw/excalidraw` 渲染 PNG 快照（2000/1400/1000 逐级压至 ≤10MB），不进入文章编辑器首屏，不加载 Excalidraw CSS。
+- 快照复用 `apiUploadImage` 上传当前公众号图片库（关键字「绘图」，显式账号头），随后 `insertAtCursor` 插入 `![名称](/uploads/...)`；弹窗文案明确快照语义。
+- 自动化验证：`scripts/e2e/drawings_mvp.py` 覆盖第二账号绘图不出现在选择器、空画布绘图拒绝插入、PNG 快照上传账号头/命名/关键字、Markdown 落库与预览显示、刷新后一致、首屏无 Excalidraw chunk 且插入后才动态加载 JS、不加载 Excalidraw CSS；`DRAWINGS E2E PASS`。
 
 ### 11.5 M3 绘图回收站
 

@@ -3,7 +3,7 @@
 
 覆盖一期 MVP 与二期 M1：绘图 CRUD、自动保存、手动保存与 Ctrl+S、浏览器后退保存、
 beforeunload 提示、图片插入后刷新重开、缩略图、SVG/PNG/JSON 导出、损坏导入拒绝、
-保存到图片库、双标签切换公众号隔离、备份恢复、账号切换与生产 CSP。
+保存到图片库、文章内插入绘图、双标签切换公众号隔离、备份恢复、账号切换与生产 CSP。
 
 依赖：Python 3.10+ 与 Playwright（pip install playwright && playwright install chromium）。
 默认会自动启动 server/bin/moge(.exe) 并使用全新临时数据目录；
@@ -458,6 +458,111 @@ def run_flow(playwright, base: str, artifacts: Path) -> None:
         assert not tab_d.is_closed()
         tab_d.close()
         print("PASS M1 关闭标签页 beforeunload 提示")
+
+        # M2：文章编辑器内直接插入绘图（快照图片上传图片库并插入 Markdown）
+        article = context.request.post(
+            base + "/api/articles",
+            headers={ACCOUNT_HEADER: "default"},
+            data={"title": "E2E 插入绘图", "body": "开头\n\n"},
+        )
+        assert article.status == 201, article.text()
+        article_id = article.json()["id"]
+        empty_drawing = context.request.post(
+            base + "/api/drawings",
+            headers={ACCOUNT_HEADER: "default"},
+            data={"title": "空白画布绘图"},
+        )
+        assert empty_drawing.status == 201, empty_drawing.text()
+        second_drawing = context.request.post(
+            base + "/api/drawings",
+            headers={ACCOUNT_HEADER: second_account_id},
+            data={"title": "第二账号专属绘图"},
+        )
+        assert second_drawing.status == 201, second_drawing.text()
+
+        article_page = context.new_page()
+        article_console_errors: list[str] = []
+        article_page_errors: list[str] = []
+        article_requests: list[str] = []
+        article_page.on(
+            "console", lambda m: article_console_errors.append(m.text) if m.type == "error" else None
+        )
+        article_page.on("pageerror", lambda e: article_page_errors.append(str(e)))
+        article_page.on("request", lambda r: article_requests.append(r.url))
+        article_page.goto(base + f"/design/{article_id}", wait_until="networkidle")
+        article_page.wait_for_selector(".CodeMirror", timeout=20000)
+        article_page.wait_for_timeout(1000)
+        before_insert_urls = set(article_requests)
+        assert not any(
+            "/prod-" in u or "excalidraw" in u.lower() or "DrawingEditor" in u
+            for u in before_insert_urls
+        ), [u for u in before_insert_urls if "/prod-" in u or "excalidraw" in u.lower()]
+
+        article_page.get_by_role("button", name="插入", exact=True).click()
+        article_page.get_by_role("menuitem", name="插入绘图").click()
+        picker = article_page.get_by_role("dialog")
+        picker.get_by_text("插入的是快照").wait_for(timeout=10000)
+        picker.locator('button[title="插入绘图「E2E 跨标签仍写原账号」"]').wait_for(timeout=15000)
+        assert picker.get_by_text("第二账号专属绘图").count() == 0
+
+        # 空画布绘图：提示失败且不插入正文
+        picker.locator('button[title="插入绘图「空白画布绘图」"]').click()
+        article_page.wait_for_selector("text=插入绘图失败", timeout=15000)
+        assert picker.is_visible()
+        assert not any(
+            "/api/uploads" in u for u in article_requests if u.endswith("/api/uploads")
+        )
+
+        card_btn = picker.locator('button[title="插入绘图「E2E 跨标签仍写原账号」"]')
+        with article_page.expect_response(
+            lambda r: r.request.method == "POST" and r.url.endswith("/api/uploads") and r.status == 201,
+            timeout=30000,
+        ) as article_upload:
+            with article_page.expect_response(
+                lambda r: r.request.method == "PUT"
+                and f"/api/articles/{article_id}" in r.url
+                and r.status == 200,
+                timeout=30000,
+            ) as article_put:
+                card_btn.click()
+        picker.wait_for(state="hidden", timeout=10000)
+        snap_item = article_upload.value.json()
+        assert article_upload.value.request.headers.get(ACCOUNT_HEADER.lower()) == "default"
+        assert snap_item["display_name"] == "E2E 跨标签仍写原账号.png"
+        assert snap_item["keywords"] == "绘图"
+        assert snap_item["url"].startswith("/uploads/default/")
+        markdown_ref = f"![E2E 跨标签仍写原账号]({snap_item['url']})"
+        saved_article = None
+        for _ in range(20):
+            saved_article = context.request.get(
+                base + f"/api/articles/{article_id}", headers={ACCOUNT_HEADER: "default"}
+            ).json()
+            if markdown_ref in saved_article["body"]:
+                break
+            article_page.wait_for_timeout(300)
+        assert saved_article and markdown_ref in saved_article["body"], saved_article
+        article_page.locator(f'.preview-paper img[src="{snap_item["url"]}"]').first.wait_for(
+            state="visible", timeout=15000
+        )
+        new_urls = set(article_requests) - before_insert_urls
+        assert any("/prod-" in u and u.endswith(".js") for u in new_urls), new_urls
+        assert not any(
+            "/prod-" in u and u.endswith(".css") for u in set(article_requests)
+        ), "文章编辑器不应加载 Excalidraw CSS"
+
+        article_page.reload(wait_until="networkidle")
+        article_page.wait_for_selector(".CodeMirror", timeout=20000)
+        article_page.wait_for_timeout(800)
+        reloaded_article = context.request.get(
+            base + f"/api/articles/{article_id}", headers={ACCOUNT_HEADER: "default"}
+        ).json()
+        assert markdown_ref in reloaded_article["body"]
+        article_page.locator(f'.preview-paper img[src="{snap_item["url"]}"]').first.wait_for(
+            state="visible", timeout=15000
+        )
+        assert not article_page_errors, article_page_errors
+        assert not [e for e in article_console_errors if "Content Security Policy" in e or "violates" in e]
+        print("PASS M2 文章内插入绘图与懒加载验证")
 
         # 未登录访问受保护路由回登录页
         anonymous = browser.new_context(viewport={"width": 1000, "height": 700})
