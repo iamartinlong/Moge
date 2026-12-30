@@ -1,20 +1,15 @@
-import { ConfigType, PackagesCategoryEnum, ChartFrameEnum } from '@/packages/index.d'
+import { PackagesCategoryEnum, type FenceComponent, type FenceRenderContext } from '@/packages/index.d'
+import { escapeHtml } from '@/packages/helpers'
 import { ChatCategoryEnum, ChatCategoryEnumName } from '../../index.d'
-import { getStyleString } from '@/utils/markdown/index'
 
-export const Heading05Config: ConfigType = {
+export const Heading05Config: FenceComponent = {
+    fence: true,
     key: 'Heading05',
-    chartKey: 'VHeading05',
-    conKey: 'VCHeading05',
     title: '自定义标题-H05',
     category: ChatCategoryEnum.MORE,
     categoryName: ChatCategoryEnumName.MORE,
     package: PackagesCategoryEnum.HEADINGS,
-    chartFrame: ChartFrameEnum.STATIC,
-    image: 'heading05.png',
-    option: {
-        content: '```Heading05 \n结语\n```',
-    },
+    insert: '```Heading05 \n结语\n```',
     styles: {
         box: {
             "margin": "20px 0px"
@@ -62,14 +57,14 @@ export const Heading05Config: ConfigType = {
             "color": "rgb(255, 129, 9)"
         }
     },
-    render(text: string, baseStyle?: any) {
-        const boxStyle = getStyleString({ ...baseStyle, ...this.styles.box });
-        const titleStyle = getStyleString({ ...baseStyle, ...this.styles.title });
-        const lineStyle = getStyleString({ ...baseStyle, ...this.styles.line });
-        const headStyle = getStyleString({ ...baseStyle, ...this.styles.head });
-        const contentStyle = getStyleString({ ...baseStyle, ...this.styles.content });
-        const emStyle = getStyleString({ ...baseStyle, ...this.styles.em });
-        const line2Style = getStyleString({ ...baseStyle, ...this.styles.line2 });
+    render({ text, key, style, parseMarkdown }: FenceRenderContext) {
+        const boxStyle = style('box');
+        const titleStyle = style('title');
+        const lineStyle = style('line');
+        const headStyle = style('head');
+        const contentStyle = style('content');
+        const emStyle = style('em');
+        const line2Style = style('line2');
 
         const template = `
             <section data-name="Heading05" style="${boxStyle}">
@@ -80,7 +75,7 @@ export const Heading05Config: ConfigType = {
                 <section style="${contentStyle}">
                      <section style="${titleStyle}">
                         <section style="${line2Style}"></section>
-                        <p style="padding:0px 10px 10px 10px;"><em style="${emStyle}">${text}</em></p>
+                        <p style="padding:0px 10px 10px 10px;"><em style="${emStyle}">${escapeHtml(text)}</em></p>
                     </section>
                 </section>
             </section>

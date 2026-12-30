@@ -6,6 +6,47 @@
 
 ### 已完成
 
+- **v1.2.0 发版**
+  - 同步 `VERSION`、`web/package.json`、`site-docs/package.json` 为 `1.2.0`
+  - 版本内容：Excalidraw 绘图模块及二期 M1–M5（导出到图片库、文章内插入绘图、绘图回收站、绘图历史版本、6 套内置模板）；编辑器自定义组件注册表与渲染契约收敛、`llms.txt` 自动生成与组件测试；新增使用手册「绘图」章节
+  - 发布流程：`develop` 合并到 `main` 并推送 Tag `v1.2.0`，由 GitHub Release 工作流构建 Windows/Linux 单二进制与校验和
+- **编辑器自定义组件扩展机制评估与 M1/M2/M3 部分落地**
+  - 评估输出 `docs/editor-component-extension-plan.md`：保留围栏代码块语法，收敛注册表、分发、类型契约与全局渲染状态
+  - M1/M2：新增 `packages/registry.ts`（唯一注册表，`findFenceComponent` 精确查找，`packagesComponentList` 纳入 Charts）、`packages/helpers.ts`（字段解析/转义/样式合并）、`FenceComponent`/`SnippetComponent`/`FenceRenderContext` 显式类型；32 个静态组件迁移到 `render(ctx)`，`h1`–`h6` 与 Mermaid 改为仅插入片段，修复 `Card06` 正文不解析 Markdown、`Card04` 非法样式 `content: ''`
+  - 渲染器移除 5 段硬编码 `startsWith` 分流，未知/小写/片段围栏回退普通代码块且保留内容；`markdownEngine` 每次渲染创建独立 `Marked` 实例并缓存 CSS 解析，修复 `marked.use(markedAlert)` 逐次累积与脚注跨渲染重复
+  - `ComponentPanel`/`EditorComponentsDoc` 改读注册表计数与分类；新增 `packages/llmsExport.ts` 与 `web/scripts/generate-llms-txt.mjs`（`llms:generate`/`llms:check`），`public/llms.txt` 由注册表生成
+  - 新增 `web/scripts/test-editor-components.mjs`（`pnpm -C web test:editor`，devDependency `jsdom`）覆盖注册表、全部组件示例、围栏回退、脚注稳定性、XSS 净化与 llms.txt 一致性；CI 前端任务增加该检查
+  - M3 部分：新增 `web/src/lib/componentRuntime.ts` 占位水合协议，Mermaid 迁入为首个 hydrator，编辑器预览/复制/导出统一走 `hydrateComponents`；组件渲染缓存/防抖待后续性能优化
+  - 验证：`pnpm -C web typecheck`、`pnpm -C web test:editor`、`pnpm -C web build` 通过
+- **绘图二期 M5：绘图模板**
+  - 新增 `web/src/settings/drawingTemplates/index.ts`：6 套内置静态模板（流程图、系统架构图、对比矩阵、时间线、组织架构、发布流程），全部本地场景、中文示例、无外部资源
+  - 新增 `DrawingTemplateDialog`：绘图管理页「新建绘图」打开模板画廊（空白画布 + 模板缩略预览/说明/元素数），选择模板后经 `normalizeExcalidrawScene` 校验规范化并复用 `POST /api/drawings` 创建进入编辑器
+  - 模板卡片使用本地 SVG 缩略预览，不加载 Excalidraw 大 chunk；新建模板绘图进入编辑器后自动生成缩略图
+  - 扩展 `scripts/e2e/drawings_mvp.py`：6 套模板逐个从 UI 创建、校验中文文本与缩略图、首套模板修改并保存，列表卡片与缩略图校验
+  - 验证通过：`go test ./...`、`go vet ./...`、`python scripts/e2e/drawings_mvp.py`（`DRAWINGS E2E PASS`）、`pnpm -C web typecheck`、`pnpm -C web build`、单二进制重建
+- **绘图二期 M4：绘图历史版本**
+  - 后端 `drawing_versions` 表与 `drawings/.history/<id>/<version>.{excalidraw,meta.json}` 存储；每次保存前归档旧版本，每个绘图保留最近 20 个版本，`Reindex()` 可按清单重建索引
+  - 新增接口：`GET /api/drawings/{id}/versions`、`GET /api/drawings/{id}/versions/{version}`、`POST /api/drawings/{id}/versions/{version}/restore`（`base_version` 乐观锁，冲突 409）；移入回收站保留历史，彻底删除清理历史，历史不进入备份
+  - 编辑器顶栏新增「历史版本」入口与 `DrawingVersionDialog`：版本列表、PNG 预览、下载 `.excalidraw`、二次确认恢复；恢复前先保存当前修改，冲突进入现有版本冲突提示
+  - 补齐 store/httpapi 单测（归档、恢复、冲突、Reindex 重建、20 版裁剪、回收站保留与彻底删除清理、跨账号隔离）与 E2E（M4 API 全链路 + 弹窗预览/下载/恢复/外部更新 409）
+  - 验证通过：`go test ./...`、`go vet ./...`、`python scripts/e2e/drawings_mvp.py`（`DRAWINGS E2E PASS`）、`pnpm -C web typecheck`、`pnpm -C web build`、单二进制重建
+- **绘图二期 M3：绘图回收站**
+  - 后端 `drawings_trash` 表与 `drawings-trash/<id>.{excalidraw,thumb.webp,meta.json}` 存储；`DELETE /api/drawings/{id}` 改为移入回收站（保留版本/场景/缩略图），`Reindex()` 按 `*.meta.json` 重建回收站索引
+  - 新增接口：`GET /api/drawings/trash`、`POST /api/drawings/{id}/restore`、`DELETE /api/drawings/{id}/purge`、`POST /api/drawings/trash/clear`；恢复同 ID 冲突返回 409；回收站不进入备份/安全快照
+  - 绘图管理页增加「全部绘图 / 回收站」标签页：搜索、分页、恢复、彻底删除、清空回收站；删除确认与文案改为「移入回收站」
+  - 补齐 store/httpapi 单测（移入、列表搜索、Reindex 重建、恢复、冲突 409、彻底删除、清空、跨账号隔离、备份排除）与 E2E（回收站 API 流程、界面移入/恢复/彻底删除/清空、账号隔离）
+  - 验证通过：`go test ./...`、`go vet ./...`、`python scripts/e2e/drawings_mvp.py`（`DRAWINGS E2E PASS`）、`pnpm -C web typecheck`、`pnpm -C web build`、单二进制重建
+- **绘图二期 M2：文章编辑器内直接插入绘图**
+  - 文章编辑器顶部「插入」菜单新增「插入绘图」，打开 `DrawingPickerModal`：按当前公众号分页/搜索展示绘图缩略图，空画布绘图给出明确失败提示
+  - 新增 `lib/excalidrawSnapshot.ts`：用户选择绘图时才动态加载 `@excalidraw/excalidraw` 渲染 PNG 快照（长边 2000/1400/1000 逐级控制在 10MB 内），不进入文章编辑器首屏、不加载 Excalidraw CSS
+  - 快照上传当前公众号图片库（关键字「绘图」，显式携带当前账号头）并插入 Markdown；弹窗说明快照语义（绘图后续修改需重新插入）
+  - 扩展 `scripts/e2e/drawings_mvp.py`：覆盖文章内插入绘图、账号隔离、空画布拒绝、懒加载 chunk/CSS 校验、刷新后正文与预览一致；全部通过
+  - 验证通过：`python scripts/e2e/drawings_mvp.py`（`DRAWINGS E2E PASS`）、`pnpm -C web typecheck`、`pnpm -C web build`、单二进制重建
+- **绘图二期 M1：导出到图片库与一期验证收口**
+  - 绘图编辑器「导出」菜单新增「保存到图片库」：弹窗填写名称/分组/关键字，导出 PNG 快照（按 2400/1600/1000 逐级控制在 10MB 内）并复用 `POST /api/uploads` 写入当前公众号图片库；成功后展示预览、Markdown 引用复制与跳转图片库
+  - `apiUploadImage` / `apiListUploadGroups` 支持显式 `accountId`，编辑器使用进入时固定的账号 ID，跨标签切换公众号后保存与导出仍写入原账号
+  - 扩展 `scripts/e2e/drawings_mvp.py`：覆盖图片插入后刷新重开、手动保存与 `Ctrl+S`、`beforeunload` 关闭标签提示、保存到图片库（分组/关键字/账号头）、双标签切换公众号隔离；全部通过
+  - 验证通过：`python scripts/e2e/drawings_mvp.py`（`DRAWINGS E2E PASS`）、`pnpm -C web typecheck`、`pnpm -C web build`、单二进制重建
 - **绘图模块（Excalidraw）合入 Moge 主仓**
   - 从历史仓库 `Super.Weditor.Web` 的 `feature/just-front` 迁移一期 MVP：侧边栏「绘图」入口、绘图管理页、独立全屏 Excalidraw 编辑器、自动保存/手动保存/版本冲突、缩略图、PNG/SVG/`.excalidraw` 导出与导入
   - 后端新增 `store.Drawings` 与 `/api/drawings*` 9 个接口，按公众号隔离存储 `drawings/<id>.excalidraw`，备份格式升级为 `moge/2` 并兼容 `moge/1`
@@ -60,13 +101,19 @@
 - [ ] 文章库：标题增加复制图标
 - [ ] 文章增加分组能力
 
+### 编辑器组件扩展机制改进（见 `editor-component-extension-plan.md` 第 5 节）
+
+- [x] M1（P0）：统一围栏注册表精确分发（去除 `startsWith` 静默吞内容）、修正 `packagesComponentList` 漏 Charts、修复 `marked.use(markedAlert)` 累积与脚注重置、补组件注册/渲染/净化测试
+- [x] M2（P1）：拆分 `SnippetComponent`/`FenceComponent` 去 `any` 与隐式 `this`、统一字段解析 helper、`llms.txt` 脚本生成与一致性校验、面板读注册表、清理旧字段
+- [ ] M3（P2）：占位水合协议已完成（`componentRuntime.ts`，Mermaid 迁入，预览/复制/导出共用）；组件渲染缓存或预览防抖待做（注意引用模式脚注副作用）
+
 ### 绘图二期（见 `excalidraw-drawings-plan.md` 第 11 节）
 
-- [ ] M1（P0）收口一期遗留 E2E（图片刷新重开、保存按钮/快捷键、关闭标签提示、双标签账号切换）；绘图导出到图片库
-- [ ] M2（P0）文章编辑器内直接插入绘图（快照图片上传图片库并插入 Markdown）
-- [ ] M3（P1）绘图回收站（移入回收站/恢复/彻底删除/清空，不进入备份）
-- [ ] M4（P1）绘图历史版本（保留最近 20 版，支持查看/下载/恢复，不进入备份）
-- [ ] M5（P2）绘图模板（6 套内置模板）
+- [x] M1（P0）收口一期遗留 E2E（图片刷新重开、保存按钮/快捷键、关闭标签提示、双标签账号切换）；绘图导出到图片库
+- [x] M2（P0）文章编辑器内直接插入绘图（快照图片上传图片库并插入 Markdown）
+- [x] M3（P1）绘图回收站（移入回收站/恢复/彻底删除/清空，不进入备份）
+- [x] M4（P1）绘图历史版本（保留最近 20 版，支持查看/下载/恢复，不进入备份）
+- [x] M5（P2）绘图模板（6 套内置模板）
 - [ ] M6（P2）MCP 绘图工具与 `drawing:read` / `drawing:write` 独立权限
 - [ ] 持续观察 Excalidraw 内置 Radix 依赖的 React 19 peer 警告与前端构建耗时
 

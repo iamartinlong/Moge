@@ -23,6 +23,7 @@ import {
   PanelRight,
   Plus,
   RotateCcw,
+  Shapes,
   Smartphone,
   Table2,
 } from 'lucide-react'
@@ -54,6 +55,7 @@ import { TableModal } from '@/components/editor/TableModal'
 import { ReadmoreModal } from '@/components/editor/ReadmoreModal'
 import { CssEditorModal } from '@/components/editor/CssEditorModal'
 import { ImageLibraryModal } from '@/components/editor/ImageLibraryModal'
+import { DrawingPickerModal } from '@/components/editor/DrawingPickerModal'
 import { useEditorStore, setRouteRewrite, type SaveState } from '@/stores/editor'
 import { useAccountStore } from '@/stores/account'
 import { AccountAvatar } from '@/components/account/AccountAvatar'
@@ -61,7 +63,7 @@ import { cm } from '@/lib/cm'
 import { ARTICLE_TEMPLATES } from '@/lib/articleTemplates'
 import { apiErrorText } from '@/lib/api'
 import { clampCodePoints, cn } from '@/lib/utils'
-import { renderMermaidInElement } from '@/lib/mermaidRuntime'
+import { hydrateComponents } from '@/lib/componentRuntime'
 import { solveForWeChat } from '@/utils/markdown'
 
 const SPLIT_KEY = 'moge-editor-split'
@@ -293,6 +295,7 @@ export function EditorPage() {
   const [tableOpen, setTableOpen] = useState(false)
   const [readmoreOpen, setReadmoreOpen] = useState(false)
   const [imageOpen, setImageOpen] = useState(false)
+  const [drawingPickerOpen, setDrawingPickerOpen] = useState(false)
   const [cssOpen, setCssOpen] = useState(false)
   const [metaOpen, setMetaOpen] = useState(false)
   const [copying, setCopying] = useState(false)
@@ -394,7 +397,7 @@ export function EditorPage() {
   }, [])
 
   // 预览 DOM 每次随 store.output 更新；主题/主色/字体/字号变化会更新 output 并触发重绘。
-  // Mermaid 初始化与渲染统一走 mermaidRuntime，按当前样式生成主题并支持取消旧任务。
+  // 占位组件（当前为 Mermaid）统一走 componentRuntime.hydrateComponents，按当前样式生成主题并支持取消旧任务。
   useEffect(() => {
     const root = previewRef.current
     if (!root || !ready) return
@@ -408,17 +411,14 @@ export function EditorPage() {
       root.innerHTML = store.output
     }
     const controller = new AbortController()
-    void renderMermaidInElement(
-      root,
-      {
-        theme: store.theme,
-        primaryColor: store.primaryColor,
-        fontFamily: store.fontFamily,
-        fontSize: store.fontSize,
-      },
-      { signal: controller.signal }
-    ).catch((error) => {
-      console.error('渲染 Mermaid 图表失败', error)
+    void hydrateComponents(root, {
+      theme: store.theme,
+      primaryColor: store.primaryColor,
+      fontFamily: store.fontFamily,
+      fontSize: store.fontSize,
+      signal: controller.signal,
+    }).catch((error) => {
+      console.error('渲染组件失败', error)
     })
     return () => controller.abort()
   }, [ready, store.output, store.theme, store.primaryColor, store.fontFamily, store.fontSize, viewType])
@@ -525,7 +525,7 @@ export function EditorPage() {
     const latest = useEditorStore.getState()
     const holder = document.createElement('div')
     holder.innerHTML = latest.output
-    await renderMermaidInElement(holder, {
+    await hydrateComponents(holder, {
       theme: latest.theme,
       primaryColor: latest.primaryColor,
       fontFamily: latest.fontFamily,
@@ -563,7 +563,7 @@ ${content}
       editorState.refreshPreview()
       const latest = useEditorStore.getState()
       holder.innerHTML = latest.output
-      await renderMermaidInElement(holder, {
+      await hydrateComponents(holder, {
         theme: latest.theme,
         primaryColor: latest.primaryColor,
         fontFamily: latest.fontFamily,
@@ -669,6 +669,9 @@ ${content}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setImageOpen(true)}>
                 <Images /> 图片库
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setDrawingPickerOpen(true)}>
+                <Shapes /> 插入绘图
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setTableOpen(true)}>
                 <Table2 /> 表格
@@ -963,6 +966,7 @@ ${content}
 
       <TemplateModal open={templateOpen} onOpenChange={setTemplateOpen} />
       <ImageLibraryModal open={imageOpen} onOpenChange={setImageOpen} />
+      <DrawingPickerModal open={drawingPickerOpen} onOpenChange={setDrawingPickerOpen} />
       <TableModal open={tableOpen} onOpenChange={setTableOpen} />
       <ReadmoreModal open={readmoreOpen} onOpenChange={setReadmoreOpen} />
       <CssEditorModal open={cssOpen} onOpenChange={setCssOpen} />

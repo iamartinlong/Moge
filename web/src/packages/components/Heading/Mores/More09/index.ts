@@ -1,20 +1,15 @@
-import { ConfigType, PackagesCategoryEnum, ChartFrameEnum } from '@/packages/index.d'
+import { PackagesCategoryEnum, type FenceComponent, type FenceRenderContext } from '@/packages/index.d'
 import { ChatCategoryEnum, ChatCategoryEnumName } from '../../index.d'
-import { getStyleString } from '@/utils/markdown/index'
+import { escapeHtml, field } from '@/packages/helpers'
 
-export const Heading09Config: ConfigType = {
+export const Heading09Config: FenceComponent = {
+    fence: true,
     key: 'Heading09',
-    chartKey: 'VHeading09',
-    conKey: 'VCHeading09',
     title: '日历-H09',
     category: ChatCategoryEnum.MORE,
     categoryName: ChatCategoryEnumName.MORE,
     package: PackagesCategoryEnum.HEADINGS,
-    chartFrame: ChartFrameEnum.STATIC,
-    image: 'heading09.png',
-    option: {
-        content: '```Heading09 \nthusday\n18\n```',
-    },
+    insert: '```Heading09 \nthusday\n18\n```',
     styles: {
         card: {
             'display': 'flex',
@@ -51,28 +46,28 @@ export const Heading09Config: ConfigType = {
             'background-color': '#fff'
         },
     },
-    render(text: string, baseStyle?: any) {
-        const cardStyle = getStyleString({ ...baseStyle, ...this.styles.card });
-        const boxStyle = getStyleString({ ...baseStyle, ...this.styles.box });
-        const titleStyle = getStyleString({ ...baseStyle, ...this.styles.title });
-        const subTitleStyle = getStyleString({ ...baseStyle, ...this.styles.subtitle });
-        const boxHeaderStyle = getStyleString({ ...baseStyle, ...this.styles.boxHeader });
+    render({ text, key, style, parseMarkdown }: FenceRenderContext) {
+        const cardStyle = style('card');
+        const boxStyle = style('box');
+        const titleStyle = style('title');
+        const subTitleStyle = style('subtitle');
+        const boxHeaderStyle = style('boxHeader');
 
-        const dot1Style = getStyleString({ ...baseStyle, ...this.styles.dot });
+        const dot1Style = style('dot');
 
         let lines = text.split('\n');
-        let subTitle = lines[0].trim(); 
-        let title = lines.slice(1).map(line => `<p>${line.trim()}</p>`).join('');
+        let subTitle = field(lines, 0);
+        let title = lines.slice(1).map(line => `<p>${escapeHtml(line.trim())}</p>`).join('');
 
         const template = `
-            <section data-name="${this.key}" style="${cardStyle}">
+            <section data-name="${key}" style="${cardStyle}">
                 <section style="${boxStyle}">
                     <section style="${boxHeaderStyle}">
                         <section style="${dot1Style}"></section>
-                        <section style="${subTitleStyle}">${subTitle}</section>
+                        <section style="${subTitleStyle}">${escapeHtml(subTitle)}</section>
                         <section style="${dot1Style}"></section>
                     </section>
-                    <section style="${titleStyle}">${title}</section>
+                    <section style="${titleStyle}">${escapeHtml(title)}</section>
                 </section>
             </section>
         `;

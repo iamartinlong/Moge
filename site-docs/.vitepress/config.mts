@@ -56,6 +56,7 @@ export default defineConfig({
             { text: '排版工作台', link: '/guide/editor' },
             { text: '主题与样式方案', link: '/guide/styles' },
             { text: '模板与排版组件', link: '/guide/templates' },
+            { text: '绘图（Excalidraw）', link: '/guide/drawings' },
             { text: '图片库', link: '/guide/images' },
             { text: '复制到公众号与导出', link: '/guide/publish' },
           ],

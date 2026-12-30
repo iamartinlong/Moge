@@ -1,6 +1,6 @@
 # 绘图模块（Excalidraw）技术方案
 
-> 状态：一期 MVP 已合入 Moge 主仓并通过复审；后续开发以 Moge 仓库为准
+> 状态：一期 MVP 已合入 Moge 主仓并通过复审；二期 M1（导出到图片库与验证收口）、M2（文章内插入绘图）、M3（绘图回收站）、M4（绘图历史版本）、M5（绘图模板）已完成（2026-12-30）；后续开发以 Moge 仓库为准
 > 合入记录：2026-12-30 从 `Super.Weditor.Web` 的 `feature/just-front`（原提交 `a2a2a9b` / `d5424c3` / `c126128`）迁移适配到 Moge `main`，保留 Moge 较新的 MCP、编辑器组件等变更
 > 日期：2026-12-29
 > 审计报告：[excalidraw-drawings-audit.md](./excalidraw-drawings-audit.md)
@@ -495,6 +495,12 @@ snapshot.json
 - 另一标签页切换公众号后，正在编辑的绘图导出仍写入原公众号。
 - 导出超过 10MB 时提示并引导降低尺寸/导出 PNG 到本地，不产生半成品。
 
+**完成记录（2026-12-30）**
+
+- 已实现：编辑器「导出 → 保存到图片库」弹窗（名称/分组/关键字）、PNG 快照导出（2400/1600/1000 逐级压缩至 ≤10MB）、复用 `POST /api/uploads`（显式携带编辑器固定 `accountId`）、成功态预览/复制 Markdown/查看图片库；`apiUploadImage`、`apiListUploadGroups` 增加可选 `accountId`。
+- 自动化验证：`scripts/e2e/drawings_mvp.py` 已覆盖图片插入后刷新重开、手动保存与 `Ctrl+S`、`beforeunload` 关闭提示、保存到图片库（分组/关键字/账号头）、双标签切换公众号后保存与导出仍写入原账号；`DRAWINGS E2E PASS`。
+- 说明：导出超 10MB 的强制失败路径在当前画布规模下未单独构造 E2E 样本，由逐级压缩与上限判断逻辑保证，后续可在 E2E 中补充大画布样本。
+
 ### 11.4 M2 文章编辑器内直接插入绘图
 
 **范围**
@@ -510,6 +516,13 @@ snapshot.json
 - 插入后在预览/复制到公众号/导出 HTML 中图片正常，复制时自动内联 data URL。
 - 打开文章编辑器首屏不加载 Excalidraw 大 chunk（构建产物与 Network 验证）。
 - E2E 覆盖：插入绘图到文章、刷新后正文与服务端已保存一致。
+
+**完成记录（2026-12-30）**
+
+- 入口落在文章编辑器顶部「插入」菜单的「插入绘图」（与「图片库」「表格」「推荐阅读」并列），打开 `components/editor/DrawingPickerModal.tsx`；支持搜索、分页、缩略图卡片与空画布拒绝提示。
+- 新增 `lib/excalidrawSnapshot.ts` 动态加载 `@excalidraw/excalidraw` 渲染 PNG 快照（2000/1400/1000 逐级压至 ≤10MB），不进入文章编辑器首屏，不加载 Excalidraw CSS。
+- 快照复用 `apiUploadImage` 上传当前公众号图片库（关键字「绘图」，显式账号头），随后 `insertAtCursor` 插入 `![名称](/uploads/...)`；弹窗文案明确快照语义。
+- 自动化验证：`scripts/e2e/drawings_mvp.py` 覆盖第二账号绘图不出现在选择器、空画布绘图拒绝插入、PNG 快照上传账号头/命名/关键字、Markdown 落库与预览显示、刷新后一致、首屏无 Excalidraw chunk 且插入后才动态加载 JS、不加载 Excalidraw CSS；`DRAWINGS E2E PASS`。
 
 ### 11.5 M3 绘图回收站
 
@@ -531,6 +544,13 @@ snapshot.json
 - 单测：删除后列表不可见、回收站可见、恢复后内容/版本完整、彻底删除清理场景/缩略图、跨公众号 404、备份不包含回收站、旧库迁移与 Reindex。
 - E2E：删除 → 回收站恢复 → 打开内容完整；彻底删除后不可恢复；账号 A/B 回收站隔离。
 
+**完成记录（2026-12-30）**
+
+- 存储：`index.db` 新增 `drawings_trash` 表（`CREATE TABLE IF NOT EXISTS` 幂等建表）；当前账号目录新增 `drawings-trash/<id>.excalidraw`、`<id>.thumb.webp`、`<id>.meta.json`；`Reindex()` 扫描 `*.meta.json` 校验场景并重建回收站索引，自动清理孤儿行。
+- 接口：`DELETE /api/drawings/{id}` 改为移入回收站（204）；新增 `GET /api/drawings/trash?q=&limit=&offset=`、`POST /api/drawings/{id}/restore`、`DELETE /api/drawings/{id}/purge`、`POST /api/drawings/trash/clear`；恢复同 ID 冲突返回 409；`ExportDrawings` 只导出活动绘图，备份/安全快照不包含回收站。
+- 前端：绘图管理页增加「全部绘图 / 回收站」标签；回收站视图支持搜索、分页、恢复、彻底删除、清空回收站；删除确认与菜单文案改为「移入回收站」，成功提示可直接跳转回收站。
+- 验证：store/httpapi 单测覆盖移入、搜索、Reindex 重建、恢复保留版本/场景/缩略图、冲突 409、彻底删除、清空、跨账号 404 与备份排除；`scripts/e2e/drawings_mvp.py` 新增 M3 流程（API 全链路 + 界面移入/恢复/彻底删除/清空 + 账号隔离），`DRAWINGS E2E PASS`。
+
 ### 11.6 M4 绘图历史版本
 
 **范围**
@@ -550,6 +570,13 @@ snapshot.json
 - 单测：连续保存生成旧版本、保留上限清理、隔离（跨账号 404）、恢复递增版本且内容一致、`base_version` 冲突 409、历史文件损坏/缺失时的错误处理、备份不打包历史、Reindex 可重建元数据。
 - E2E：编辑并保存两次 → 历史列表出现旧版本 → 恢复后画布回到旧内容且产生新版本。
 
+**完成记录（2026-12-30）**
+
+- 存储：`index.db` 新增 `drawing_versions` 表；保存前将旧场景写入 `drawings/.history/<id>/<version>.excalidraw` 与 `<version>.meta.json`；每个绘图保留最近 20 个版本（超出按版本从旧到新清理文件与索引）；`Reindex()` 扫描 `.history/*/*.meta.json` 校验场景并重建索引；彻底删除绘图清理历史目录与索引；移入回收站保留历史，恢复后历史仍在。
+- 接口：`GET /api/drawings/{id}/versions`、`GET /api/drawings/{id}/versions/{version}`、`POST /api/drawings/{id}/versions/{version}/restore`（`{base_version}`，冲突 409，成功后生成新版本并保留当前内容到历史）；跨账号 404；`ExportDrawings` 不包含历史版本。
+- 前端：绘图编辑器顶栏新增「历史版本」按钮，`DrawingVersionDialog` 展示版本列表、保存时间/元素数/大小，支持 PNG 预览（动态加载导出辅助）、下载 `.excalidraw`、恢复（先保存当前未保存修改并携带最新 `base_version`，二次确认；409 进入现有版本冲突提示）。
+- 验证：store/httpapi 单测覆盖归档、列表/详情、恢复与冲突、Reindex 重建、20 版裁剪、回收站保留与彻底删除清理、跨账号 404；`scripts/e2e/drawings_mvp.py` 新增 M4 API 全链路与弹窗预览/下载/恢复/外部更新 409 流程，`DRAWINGS E2E PASS`。
+
 ### 11.7 M5 绘图模板
 
 **范围**
@@ -563,6 +590,12 @@ snapshot.json
 
 - 每个模板创建后打开编辑器元素/中文文本渲染正常，CSP 无报错、无外部请求。
 - E2E：从模板新建绘图并保存，列表出现该绘图与新缩略图。
+
+**完成记录（2026-12-30）**
+
+- 模板定义位于 `web/src/settings/drawingTemplates/index.ts`：`flowchart`（流程图）、`architecture`（系统架构图）、`comparison`（对比矩阵）、`timeline`（时间线）、`org-chart`（组织架构）、`launch-process`（发布流程），由前端构建函数生成标准 Excalidraw 元素（矩形/椭圆/箭头/中文文本），无外部图片与网络请求。
+- 新增 `components/drawings/DrawingTemplateDialog.tsx`：绘图管理页「新建绘图」改为打开模板画廊（空白画布 + 6 套模板），每张卡片用本地 SVG 预览（不加载 Excalidraw 大 chunk），显示名称、说明与元素数；选择模板后动态加载 `normalizeExcalidrawScene` 校验规范化并复用 `POST /api/drawings` 创建，随后进入编辑器。
+- 验证：`scripts/e2e/drawings_mvp.py` 新增 M5 流程，依次从 UI 创建 6 套模板绘图，校验元素数与中文文本、自动缩略图，首套模板修改标题并手动保存，返回列表校验 6 张卡片与缩略图；生产 CSP 无报错、无外部网络请求；`DRAWINGS E2E PASS`。
 
 ### 11.8 M6 MCP 绘图工具与权限
 

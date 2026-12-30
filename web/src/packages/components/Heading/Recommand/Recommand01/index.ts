@@ -1,20 +1,15 @@
-import { ConfigType, PackagesCategoryEnum, ChartFrameEnum } from '@/packages/index.d'
+import { PackagesCategoryEnum, type FenceComponent, type FenceRenderContext } from '@/packages/index.d'
 import { ChatCategoryEnum, ChatCategoryEnumName } from '../../index.d'
-import { getStyleString, parseMarkdown } from '@/utils/markdown/index'
+import { escapeHtml, field } from '@/packages/helpers'
 
-export const HeadingR01Config: ConfigType = {
+export const HeadingR01Config: FenceComponent = {
+    fence: true,
     key: 'HeadingR01',
-    chartKey: 'VHeadingR01',
-    conKey: 'VCHeadingR01',
     title: '推荐标题-HR01',
     category: ChatCategoryEnum.RECOMMAND,
     categoryName: ChatCategoryEnumName.RECOMMAND,
     package: PackagesCategoryEnum.HEADINGS,
-    chartFrame: ChartFrameEnum.STATIC,
-    image: 'heading10.png',
-    option: {
-        content: '```HeadingR01 \n标题-H03\n子标题\n```',
-    },
+    insert: '```HeadingR01 \n标题-H03\n子标题\n```',
     styles: {
         title: {
             'font-size': '20px'
@@ -29,24 +24,24 @@ export const HeadingR01Config: ConfigType = {
             'margin': '10px 0'
         }
     },
-    render(text: string, baseStyle?: any) {
-        const titleStyle = getStyleString({ ...baseStyle, ...this.styles.title });
-        const wrapStyle = getStyleString({ ...baseStyle, ...this.styles.wrap });
-        const subtitleStyle = getStyleString({ ...baseStyle, ...this.styles.subtitle });
+    render({ text, key, style, parseMarkdown }: FenceRenderContext) {
+        const titleStyle = style('title');
+        const wrapStyle = style('wrap');
+        const subtitleStyle = style('subtitle');
 
         let lines = text.split('\n');
-        let title = lines[0].trim();
+        let title = field(lines, 0);
         let subtitle = lines.slice(1).join('');
         //let result = parseMarkdown(body);
 
         const template = `
-            <section  data-name="${this.key}">
+            <section  data-name="${key}">
                 <section style="${wrapStyle}">
                     <section style="${titleStyle}">
-                        ${title}
+                        ${escapeHtml(title)}
                     </section>
                     <section style="${subtitleStyle}">
-                        ${subtitle}
+                        ${escapeHtml(subtitle)}
                     </section>
                 </section>
             </section>

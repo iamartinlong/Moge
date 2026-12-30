@@ -1,9 +1,12 @@
-import { marked } from 'marked'
+import { Marked } from 'marked'
 import DOMPurify from 'dompurify'
-import { initRenderer } from '@/utils/markdown/renderer'
+import { createRenderer } from '@/utils/markdown/renderer'
+import markedAlert from '@/utils/markdown/MDAlert'
+import { MDKatex } from '@/utils/markdown/MDKatex'
 import { css2json, customCssWithTemplate, customizeTheme } from '@/utils/markdown'
 import { themeMap } from '@/settings/markdown/theme'
 import DEFAULT_CSS_CONTENT from '@/assets/example/themes/default/theme-css.txt?raw'
+import type { IOpts } from '@/types/markdown'
 
 export interface MarkdownStyleOptions {
   theme: keyof typeof themeMap
@@ -16,7 +19,16 @@ export interface MarkdownStyleOptions {
   css?: string
 }
 
-let renderer: ReturnType<typeof initRenderer> | null = null
+const cssJsonCache = new Map<string, ReturnType<typeof css2json>>()
+
+function parseCss(css: string) {
+  const cached = cssJsonCache.get(css)
+  if (cached) return cached
+  const parsed = css2json(css)
+  if (cssJsonCache.size >= 20) cssJsonCache.clear()
+  cssJsonCache.set(css, parsed)
+  return parsed
+}
 
 function cleanCssText(css: string) {
   return css
@@ -52,17 +64,17 @@ function sanitizeRenderedHtml(html: string) {
   return tpl.innerHTML
 }
 
-export function applyMarkdownOptions(opts: MarkdownStyleOptions) {
+function resolveRenderOptions(opts: MarkdownStyleOptions): IOpts {
   const fontSizeNumber = Number.parseFloat(opts.fontSize) || 15
   const theme = customCssWithTemplate(
-    css2json(opts.css || DEFAULT_CSS_CONTENT),
+    parseCss(opts.css || DEFAULT_CSS_CONTENT),
     opts.primaryColor,
     customizeTheme(themeMap[opts.theme] || themeMap.default, {
       fontSize: fontSizeNumber,
       color: opts.primaryColor,
     })
   )
-  const options = {
+  return {
     theme,
     fonts: opts.fontFamily,
     size: opts.fontSize,
@@ -70,21 +82,23 @@ export function applyMarkdownOptions(opts: MarkdownStyleOptions) {
     legend: opts.legend,
     citeStatus: opts.citeStatus,
   }
-  if (!renderer) {
-    renderer = initRenderer(options)
-    renderer.setOptions(options)
-  } else {
-    renderer.setOptions(options)
-  }
-  return renderer
 }
 
 export function renderMarkdown(md: string, opts: MarkdownStyleOptions) {
-  const r = applyMarkdownOptions(opts)
+  const renderOptions = resolveRenderOptions(opts)
+  // 每次渲染使用独立的 Marked 实例：主题、扩展与脚注状态互不影响，
+  // 避免全局 marked.use 反复叠加扩展和模板预览污染编辑器渲染。
+  const marked = new Marked()
+  const parseMarkdown = (text: string) => marked.parse(text) as string
+  const { renderer, styleMapping, buildFootnotes, buildAddition } = createRenderer(renderOptions, parseMarkdown)
+  marked.use(MDKatex({ nonStandard: true }))
+  marked.use(markedAlert({ styles: styleMapping }))
+  marked.use({ renderer })
+
   let html = marked.parse(md) as string
   // 去掉首行多余的上边距，与旧版行为保持一致
   html = html.replace(/(style=".*?)"/, '$1;margin-top: 0"')
-  html += r.buildFootnotes()
-  html += r.buildAddition()
+  html += buildFootnotes()
+  html += buildAddition()
   return sanitizeRenderedHtml(html)
 }

@@ -1,16 +1,10 @@
 import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronRight, LayoutList, Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
-import { packagesList } from '@/packages'
-import { PackagesCategoryEnum, type ConfigType } from '@/packages/index.d'
+import { componentCount, packagesList, PANEL_CATEGORIES as CATEGORIES } from '@/packages/registry'
+import type { ComponentConfig, PackagesCategoryEnum } from '@/packages/index.d'
 import { useEditorStore } from '@/stores/editor'
 import { cn } from '@/lib/utils'
-
-const CATEGORIES = [
-  { key: PackagesCategoryEnum.HEADINGS, label: '标题' },
-  { key: PackagesCategoryEnum.DECORATES, label: '小组件' },
-  { key: PackagesCategoryEnum.CHARTS, label: '图表' },
-]
 
 const ACCENTS = ['#0f766e', '#e07a5f', '#d99a2b', '#4f7fa8', '#9a6b9e', '#5e8c61']
 
@@ -20,10 +14,7 @@ export function ComponentPanel({ className }: { className?: string }) {
   const [tab, setTab] = useState<'all' | PackagesCategoryEnum>('all')
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
 
-  const totalCount = useMemo(
-    () => CATEGORIES.reduce((sum, cat) => sum + (packagesList[cat.key]?.length || 0), 0),
-    []
-  )
+  const totalCount = componentCount
 
   const grouped = useMemo(() => {
     const q = keyword.trim().toLowerCase()
@@ -41,8 +32,8 @@ export function ComponentPanel({ className }: { className?: string }) {
 
   const visibleCount = grouped.reduce((sum, g) => sum + g.items.length, 0)
 
-  const insert = (item: ConfigType) => {
-    const content = (item.option?.content || `\`\`\`${item.key}\n${item.title}\n\`\`\``).trim()
+  const insert = (item: ComponentConfig) => {
+    const content = (item.insert || `\`\`\`${item.key}\n${item.title}\n\`\`\``).trim()
     insertAtCursor(content)
   }
 

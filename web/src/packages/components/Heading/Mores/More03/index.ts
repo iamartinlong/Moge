@@ -1,20 +1,15 @@
-import { ConfigType, PackagesCategoryEnum, ChartFrameEnum } from '@/packages/index.d'
+import { PackagesCategoryEnum, type FenceComponent, type FenceRenderContext } from '@/packages/index.d'
+import { escapeHtml } from '@/packages/helpers'
 import { ChatCategoryEnum, ChatCategoryEnumName } from '../../index.d'
-import { getStyleString, parseMarkdown } from '@/utils/markdown/index'
 
-export const Heading03Config: ConfigType = {
+export const Heading03Config: FenceComponent = {
+    fence: true,
     key: 'Heading03',
-    chartKey: 'VHeading03',
-    conKey: 'VCHeading03',
     title: '自定义标题-H03',
     category: ChatCategoryEnum.MORE,
     categoryName: ChatCategoryEnumName.MORE,
     package: PackagesCategoryEnum.HEADINGS,
-    chartFrame: ChartFrameEnum.STATIC,
-    image: 'heading03.png',
-    option: {
-        content: '```Heading03 \n为什么强烈推荐？\n```',
-    },
+    insert: '```Heading03 \n为什么强烈推荐？\n```',
     styles: {
         content: {
             "outline": "0px",
@@ -45,18 +40,18 @@ export const Heading03Config: ConfigType = {
             'text-align': 'center'
         }
     },
-    render(text: string, baseStyle?: any) {
-        const box = getStyleString({ ...baseStyle, ...this.styles.box });
-        const contentStyle = getStyleString({ ...baseStyle, ...this.styles.content });
-        const wrapStyle = getStyleString({ ...baseStyle, ...this.styles.wrap });
-        const titleStyle = getStyleString({ ...baseStyle, ...this.styles.title });
+    render({ text, key, style, parseMarkdown }: FenceRenderContext) {
+        const box = style('box');
+        const contentStyle = style('content');
+        const wrapStyle = style('wrap');
+        const titleStyle = style('title');
 
         const template = `
             <section style="${box}">
                 <section style="${contentStyle}">
                     <section style="${wrapStyle}">
                         <section data-brushtype="text" style="${titleStyle}">
-                            ${text}
+                            ${escapeHtml(text)}
                         </section>
                     </section>
                 </section>

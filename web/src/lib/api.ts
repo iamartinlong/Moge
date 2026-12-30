@@ -327,6 +327,22 @@ export interface DrawingDetail extends DrawingMeta {
   scene: DrawingScene
 }
 
+export interface DrawingTrashItem extends DrawingMeta {
+  deleted_at: string
+}
+
+export interface DrawingVersionMeta {
+  version: number
+  title: string
+  saved_at: string
+  size_bytes: number
+  element_count: number
+}
+
+export interface DrawingVersionDetail extends DrawingVersionMeta {
+  scene: DrawingScene
+}
+
 export const apiListDrawings = (
   params: { q?: string; limit?: number; offset?: number } = {},
   accountId?: string
@@ -376,6 +392,65 @@ export const apiDeleteDrawing = (id: string, accountId?: string) =>
     method: 'DELETE',
     accountId,
   })
+
+export const apiListDrawingTrash = (
+  params: { q?: string; limit?: number; offset?: number } = {},
+  accountId?: string
+) => {
+  const search = new URLSearchParams()
+  if (params.q) search.set('q', params.q)
+  search.set('limit', String(params.limit ?? 12))
+  search.set('offset', String(params.offset ?? 0))
+  return apiFetch<{ items: DrawingTrashItem[]; total: number }>(
+    `/api/drawings/trash?${search.toString()}`,
+    { accountId }
+  )
+}
+
+export const apiRestoreDrawing = (id: string, accountId?: string) =>
+  apiFetch<DrawingMeta>(`/api/drawings/${encodeURIComponent(id)}/restore`, {
+    method: 'POST',
+    accountId,
+  })
+
+export const apiPurgeDrawing = (id: string, accountId?: string) =>
+  apiFetch<void>(`/api/drawings/${encodeURIComponent(id)}/purge`, {
+    method: 'DELETE',
+    accountId,
+  })
+
+export const apiClearDrawingTrash = (accountId?: string) =>
+  apiFetch<{ deleted: number }>('/api/drawings/trash/clear', {
+    method: 'POST',
+    accountId,
+  })
+
+export const apiListDrawingVersions = (id: string, accountId?: string) =>
+  apiFetch<{ items: DrawingVersionMeta[]; total: number }>(
+    `/api/drawings/${encodeURIComponent(id)}/versions`,
+    { accountId }
+  )
+
+export const apiGetDrawingVersion = (id: string, version: number, accountId?: string) =>
+  apiFetch<DrawingVersionDetail>(
+    `/api/drawings/${encodeURIComponent(id)}/versions/${version}`,
+    { accountId }
+  )
+
+export const apiRestoreDrawingVersion = (
+  id: string,
+  version: number,
+  baseVersion: number,
+  accountId?: string
+) =>
+  apiFetch<DrawingDetail>(
+    `/api/drawings/${encodeURIComponent(id)}/versions/${version}/restore`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ base_version: baseVersion }),
+      accountId,
+    }
+  )
 
 export const apiDuplicateDrawing = (id: string, accountId?: string) =>
   apiFetch<DrawingDetail>(`/api/drawings/${encodeURIComponent(id)}/duplicate`, {
@@ -453,12 +528,12 @@ export interface UploadGroup {
 
 export const apiListUploads = () => apiFetch<{ items: UploadItem[] }>('/api/uploads')
 
-export const apiUploadImage = (file: File, groupId = '', keywords = '') => {
+export const apiUploadImage = (file: File, groupId = '', keywords = '', accountId?: string) => {
   const form = new FormData()
   form.append('file', file, file.name)
   if (groupId) form.append('group_id', groupId)
   if (keywords) form.append('keywords', keywords)
-  return apiFetch<UploadItem>('/api/uploads', { method: 'POST', body: form })
+  return apiFetch<UploadItem>('/api/uploads', { method: 'POST', body: form, accountId })
 }
 
 export const apiUpdateUpload = (
@@ -485,8 +560,8 @@ export const apiMoveUploads = (names: string[], groupId: string) =>
     body: JSON.stringify({ names, group_id: groupId }),
   })
 
-export const apiListUploadGroups = () =>
-  apiFetch<{ items: UploadGroup[] }>('/api/upload-groups').then((r) => r.items ?? [])
+export const apiListUploadGroups = (accountId?: string) =>
+  apiFetch<{ items: UploadGroup[] }>('/api/upload-groups', { accountId }).then((r) => r.items ?? [])
 
 export const apiCreateUploadGroup = (name: string) =>
   apiFetch<UploadGroup>('/api/upload-groups', {

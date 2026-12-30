@@ -1,20 +1,15 @@
-import { ConfigType, PackagesCategoryEnum, ChartFrameEnum } from '@/packages/index.d'
+import { PackagesCategoryEnum, type FenceComponent, type FenceRenderContext } from '@/packages/index.d'
+import { escapeHtml } from '@/packages/helpers'
 import { ChatCategoryEnum, ChatCategoryEnumName } from '../../index.d'
-import { getStyleString } from '@/utils/markdown/index'
 
-export const Heading02Config: ConfigType = {
+export const Heading02Config: FenceComponent = {
+    fence: true,
     key: 'Heading02',
-    chartKey: 'VHeading02',
-    conKey: 'VCHeading02',
     title: '自定义标题-H02',
     category: ChatCategoryEnum.MORE,
     categoryName: ChatCategoryEnumName.MORE,
     package: PackagesCategoryEnum.HEADINGS,
-    chartFrame: ChartFrameEnum.STATIC,
-    image: 'heading02.png',
-    option: {
-        content: '```Heading02 \n往期精彩推荐\n```',
-    },
+    insert: '```Heading02 \n往期精彩推荐\n```',
     styles: {
         content: {
             'background-color': 'var(--md-primary-color)',
@@ -44,18 +39,18 @@ export const Heading02Config: ConfigType = {
             'border-right': '10px solid transparent',
         }
     },
-    render(text: string, baseStyle?: any) {
-        const box = getStyleString({ ...baseStyle, ...this.styles.box });
-        const wrapStyle = getStyleString({ ...baseStyle, ...this.styles.wrap });
-        const contentStyle = getStyleString({ ...baseStyle, ...this.styles.content });
-        const arrowStyle = getStyleString({ ...baseStyle, ...this.styles.arrow });
-        const arrowDotStyle = getStyleString({ ...baseStyle, ...this.styles.arrow_dot });
+    render({ text, key, style, parseMarkdown }: FenceRenderContext) {
+        const box = style('box');
+        const wrapStyle = style('wrap');
+        const contentStyle = style('content');
+        const arrowStyle = style('arrow');
+        const arrowDotStyle = style('arrow_dot');
 
         const template = `
             <section style="${wrapStyle}">
                 <section style="${box}">
                     <section>
-                        <section style="${contentStyle}">${text}</section>
+                        <section style="${contentStyle}">${escapeHtml(text)}</section>
                         <section style="${arrowStyle}">
                             <section style="${arrowDotStyle}"></section>
                         </section>

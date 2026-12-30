@@ -77,7 +77,8 @@ Markdown (CodeMirror)
 ## 7. 模板与组件
 
 - `ARTICLE_TEMPLATES`（`web/src/lib/articleTemplates.ts`）：6 套场景模板（编辑手记、实战教程、活动预告、人物专访、周报盘点、节日散文），`/templates` 页面可预览与用模板新建
-- `packages/`：按分类组织（Charts/Mermaid 17 种图表配置、Decorates/Cards/Borders/Timelines/Scrolls、Heading/Common/Recommand/Mores）；`findComponent(lang)` 按代码块语言查找并渲染；组件面板支持按中文名/英文图表类型/关键字搜索
+- `packages/`：按分类组织（Charts/Mermaid 17 种图表配置、Decorates/Cards/Borders/Timelines/Scrolls、Heading/Common/Recommand/Mores）；`packages/registry.ts` 是唯一注册表，`findFenceComponent` 按围栏首个 token 精确匹配已注册的 `FenceComponent`，未知/小写/仅插入片段（`h1`–`h6`、Mermaid 配置）回退为普通代码块不丢内容；`h1`–`h6` 与 Mermaid 配置为 `SnippetComponent`（仅提供 `insert` 片段）；组件 `render(ctx)` 使用显式 `text/style/parseMarkdown/key` 上下文，不依赖 `this` / 全局 `marked` 状态；组件面板支持按中文名/英文图表类型/关键字搜索
+- `web/public/llms.txt` 由 `web/scripts/generate-llms-txt.mjs` 根据注册表生成（`pnpm -C web llms:generate` / `llms:check`）；组件注册、渲染与净化回归测试：`pnpm -C web test:editor`
 - `TemplateModal` 模板快速插入；`ComponentPanel` 组件面板；`TableModal`、`ReadmoreModal`、`CssEditorModal` 等弹窗
 - 模板预览同样通过 `renderMarkdown`（已净化）
 
@@ -87,3 +88,4 @@ Markdown (CodeMirror)
 - 远端代码高亮主题依赖网络（代码高亮主题 URL）；离线场景需本地化主题资源。Mermaid 13 及其图表插件随前端构建产物打包为本地动态 chunk，不依赖外网 CDN
 - 编辑器状态模块级单例，后续可拆分为多实例会话、补充单元测试
 - `packages` 与 `utils/markdown` 为迁移自旧版 Vue 编辑器的复用代码，存在 `any` 与旧拼写（如 `babckgroundTexture`），改动时保持兼容并逐步类型化
+- 自定义组件扩展机制（围栏分发、注册表、类型契约、marked 全局状态与异步组件协议）的评估与改进方案见 [editor-component-extension-plan.md](./editor-component-extension-plan.md)

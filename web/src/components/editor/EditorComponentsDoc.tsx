@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { apiErrorText } from '@/lib/api'
+import { componentCount } from '@/packages/registry'
 import { copyText, cn } from '@/lib/utils'
 
 const LLMS_PATH = '/llms.txt'
@@ -82,10 +83,10 @@ export function EditorComponentsDoc({ className }: { className?: string }) {
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           <p className="text-xs leading-5 text-muted-foreground">
-            汇总 49 个编辑器组件的 Key、语法与完整示例，以及图片、Mermaid、标题层级等排版规范，方便 Agent 通过 MCP 创建带自定义组件排版的文章。
+            汇总 {componentCount} 个编辑器组件的 Key、语法与完整示例，以及图片、Mermaid、标题层级等排版规范，方便 Agent 通过 MCP 创建带自定义组件排版的文章。
           </p>
           <div className="flex flex-wrap gap-1.5">
-            {['49 个组件', 'Markdown 语法', 'Agent 可读'].map((tag) => (
+            {[`${componentCount} 个组件`, 'Markdown 语法', 'Agent 可读'].map((tag) => (
               <Badge key={tag} variant="outline">{tag}</Badge>
             ))}
           </div>

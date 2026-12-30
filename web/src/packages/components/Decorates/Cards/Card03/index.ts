@@ -1,20 +1,15 @@
-import { ConfigType, PackagesCategoryEnum, ChartFrameEnum } from '@/packages/index.d'
+import { PackagesCategoryEnum, type FenceComponent, type FenceRenderContext } from '@/packages/index.d'
 import { ChatCategoryEnum, ChatCategoryEnumName } from '../../index.d'
-import { getStyleString,parseMarkdown } from '@/utils/markdown/index'
+import { escapeHtml, field, restFromLine } from '@/packages/helpers'
 
-export const Card03Config: ConfigType = {
+export const Card03Config: FenceComponent = {
+    fence: true,
     key: 'Card03',
-    chartKey: 'VCard03',
-    conKey: 'VCCard03',
     title: '卡片-03',
     category: ChatCategoryEnum.CARD,
     categoryName: ChatCategoryEnumName.CARD,
     package: PackagesCategoryEnum.DECORATES,
-    chartFrame: ChartFrameEnum.STATIC,
-    image: 'card03.png',
-    option: {
-        content: '```Card03 \n墨格\n墨格是一款专为微信公众号文章打造的高效排版工具。无论您是新媒体运营者、内容创作者还是偶尔需要美化文章的个人用户，墨格都能为您提供丰富的排版模板和便捷的设计功能，让您的文章脱颖而出。\n```'
-    },
+    insert: '```Card03 \n墨格\n墨格是一款专为微信公众号文章打造的高效排版工具。无论您是新媒体运营者、内容创作者还是偶尔需要美化文章的个人用户，墨格都能为您提供丰富的排版模板和便捷的设计功能，让您的文章脱颖而出。\n```',
     styles: {
         card: {
             'margin-bottom': '1rem'
@@ -42,23 +37,23 @@ export const Card03Config: ConfigType = {
             "padding": "0px 1rem"
         }
     },
-    render(text: string, baseStyle?: any) {
+    render({ text, key, style, parseMarkdown }: FenceRenderContext) {
 
-        const cardStyle = getStyleString({ ...baseStyle, ...this.styles.card });
-        const leftStyle = getStyleString({ ...baseStyle, ...this.styles.left });
-        const rightStyle = getStyleString({ ...baseStyle, ...this.styles.right });
-        const bodyStyle = getStyleString({ ...baseStyle, ...this.styles.body });
+        const cardStyle = style('card');
+        const leftStyle = style('left');
+        const rightStyle = style('right');
+        const bodyStyle = style('body');
 
         let lines = text.split('\n');
-        let title = lines[0].trim(); // 使用 trim() 去除可能存在的多余空格
-        let body = lines.slice(1).join('\n');
+        let title = field(lines, 0); // 使用 trim() 去除可能存在的多余空格
+        let body = restFromLine(lines, 1);
 
         const result = parseMarkdown(body);
 
         const template = `
-            <section data-name="${this.key}" style="${cardStyle}">
+            <section data-name="${key}" style="${cardStyle}">
                  <section style="${bodyStyle}">
-                    <section style="${leftStyle}">${title}</section>
+                    <section style="${leftStyle}">${escapeHtml(title)}</section>
                     <section style="${rightStyle}">${result}</section>
                  </section>
             </section>

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 
 	"github.com/go-chi/chi/v5"
 )
@@ -125,6 +126,96 @@ func (a *API) deleteDrawing(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (a *API) listDrawingTrash(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query().Get("q")
+	limit := atoiOr(r.URL.Query().Get("limit"), 50)
+	offset := atoiOr(r.URL.Query().Get("offset"), 0)
+	items, total, err := a.store(r).ListDrawingTrash(q, limit, offset)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": items, "total": total})
+}
+
+func (a *API) restoreDrawing(w http.ResponseWriter, r *http.Request) {
+	meta, err := a.store(r).RestoreDrawing(chi.URLParam(r, "id"))
+	if err != nil {
+		writeErr(w, statusFor(err), err)
+		return
+	}
+	writeJSON(w, http.StatusOK, meta)
+}
+
+func (a *API) purgeDrawing(w http.ResponseWriter, r *http.Request) {
+	if err := a.store(r).PurgeDrawing(chi.URLParam(r, "id")); err != nil {
+		writeErr(w, statusFor(err), err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (a *API) clearDrawingTrash(w http.ResponseWriter, r *http.Request) {
+	cleared, err := a.store(r).ClearDrawingTrash()
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"deleted": cleared})
+}
+
+func parseDrawingVersion(r *http.Request) (int, error) {
+	version, err := strconv.Atoi(chi.URLParam(r, "version"))
+	if err != nil || version < 1 {
+		return 0, errors.New("版本号不合法")
+	}
+	return version, nil
+}
+
+func (a *API) listDrawingVersions(w http.ResponseWriter, r *http.Request) {
+	items, err := a.store(r).ListDrawingVersions(chi.URLParam(r, "id"))
+	if err != nil {
+		writeErr(w, statusFor(err), err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": items, "total": len(items)})
+}
+
+func (a *API) getDrawingVersion(w http.ResponseWriter, r *http.Request) {
+	version, err := parseDrawingVersion(r)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err)
+		return
+	}
+	d, err := a.store(r).GetDrawingVersion(chi.URLParam(r, "id"), version)
+	if err != nil {
+		writeErr(w, statusFor(err), err)
+		return
+	}
+	writeJSON(w, http.StatusOK, d)
+}
+
+func (a *API) restoreDrawingVersion(w http.ResponseWriter, r *http.Request) {
+	version, err := parseDrawingVersion(r)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err)
+		return
+	}
+	var in struct {
+		BaseVersion int `json:"base_version"`
+	}
+	if err := decode(r, &in); err != nil {
+		writeErr(w, http.StatusBadRequest, err)
+		return
+	}
+	d, err := a.store(r).RestoreDrawingVersion(chi.URLParam(r, "id"), version, in.BaseVersion)
+	if err != nil {
+		writeErr(w, statusFor(err), err)
+		return
+	}
+	writeJSON(w, http.StatusOK, d)
 }
 
 func (a *API) duplicateDrawing(w http.ResponseWriter, r *http.Request) {

@@ -2,12 +2,7 @@ import type { Block, ExtendedProperties, Inline, Theme } from '@/types/markdown'
 import { prefix } from '@/settings/markdown';
 import type { PropertiesHyphen } from 'csstype';
 import juice from 'juice';
-import { marked } from 'marked';
 
-
-export function parseMarkdown(text: string) {
-    return marked.parse(text);
-}
 
 export function addPrefix(str: string) {
     return `${prefix}__${str}`
