@@ -327,6 +327,10 @@ export interface DrawingDetail extends DrawingMeta {
   scene: DrawingScene
 }
 
+export interface DrawingTrashItem extends DrawingMeta {
+  deleted_at: string
+}
+
 export const apiListDrawings = (
   params: { q?: string; limit?: number; offset?: number } = {},
   accountId?: string
@@ -374,6 +378,38 @@ export const apiRenameDrawing = (id: string, title: string, accountId?: string) 
 export const apiDeleteDrawing = (id: string, accountId?: string) =>
   apiFetch<void>(`/api/drawings/${encodeURIComponent(id)}`, {
     method: 'DELETE',
+    accountId,
+  })
+
+export const apiListDrawingTrash = (
+  params: { q?: string; limit?: number; offset?: number } = {},
+  accountId?: string
+) => {
+  const search = new URLSearchParams()
+  if (params.q) search.set('q', params.q)
+  search.set('limit', String(params.limit ?? 12))
+  search.set('offset', String(params.offset ?? 0))
+  return apiFetch<{ items: DrawingTrashItem[]; total: number }>(
+    `/api/drawings/trash?${search.toString()}`,
+    { accountId }
+  )
+}
+
+export const apiRestoreDrawing = (id: string, accountId?: string) =>
+  apiFetch<DrawingMeta>(`/api/drawings/${encodeURIComponent(id)}/restore`, {
+    method: 'POST',
+    accountId,
+  })
+
+export const apiPurgeDrawing = (id: string, accountId?: string) =>
+  apiFetch<void>(`/api/drawings/${encodeURIComponent(id)}/purge`, {
+    method: 'DELETE',
+    accountId,
+  })
+
+export const apiClearDrawingTrash = (accountId?: string) =>
+  apiFetch<{ deleted: number }>('/api/drawings/trash/clear', {
+    method: 'POST',
     accountId,
   })
 

@@ -495,6 +495,9 @@ func (s *Store) Reindex() error {
 			}
 		}
 	}
+	if err := s.reindexDrawingsTrash(); err != nil {
+		return err
+	}
 	return nil
 }
 

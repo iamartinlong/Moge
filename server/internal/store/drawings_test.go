@@ -115,6 +115,145 @@ func TestDrawingDuplicateImportExportThumbnailDelete(t *testing.T) {
 	}
 }
 
+func TestDrawingTrashRestorePurgeReindexAndClear(t *testing.T) {
+	s := newStore(t)
+	created, err := s.CreateDrawing("回收站 100%_草图", json.RawMessage(sampleDrawingScene))
+	if err != nil {
+		t.Fatal(err)
+	}
+	thumb := []byte("\x89PNG\r\n\x1a\n" + "thumb")
+	if err := s.SaveDrawingThumbnail(created.ID, thumb); err != nil {
+		t.Fatal(err)
+	}
+	saved, err := s.SaveDrawing(created.ID, "回收站 100%_草图", json.RawMessage(sampleDrawingScene), 1)
+	if err != nil || saved.Version != 2 {
+		t.Fatalf("SaveDrawing: %+v err=%v", saved, err)
+	}
+
+	// 移入回收站：活动列表/导出不可见，文件移入 drawings-trash/
+	if err := s.DeleteDrawing(created.ID); err != nil {
+		t.Fatalf("DeleteDrawing: %v", err)
+	}
+	if _, err := s.GetDrawing(created.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("回收站中的绘图不应可读: %v", err)
+	}
+	if _, err := os.Stat(s.drawingFile(created.ID)); !os.IsNotExist(err) {
+		t.Fatalf("活动场景文件应移走: %v", err)
+	}
+	if _, err := os.Stat(s.drawingTrashFile(created.ID)); err != nil {
+		t.Fatalf("回收站场景文件应存在: %v", err)
+	}
+	if _, err := os.Stat(s.drawingTrashThumbFile(created.ID)); err != nil {
+		t.Fatalf("回收站缩略图应随绘图移入: %v", err)
+	}
+	if _, err := os.Stat(s.drawingTrashMetaFile(created.ID)); err != nil {
+		t.Fatalf("回收站元数据清单应存在: %v", err)
+	}
+	if exported, err := s.ExportDrawings(); err != nil || len(exported) != 0 {
+		t.Fatalf("备份导出不应包含回收站绘图: len=%d err=%v", len(exported), err)
+	}
+	items, total, err := s.ListDrawingTrash("", 10, 0)
+	if err != nil || total != 1 || len(items) != 1 {
+		t.Fatalf("回收站列表异常: total=%d items=%+v err=%v", total, items, err)
+	}
+	it := items[0]
+	if it.ID != created.ID || it.Title != "回收站 100%_草图" || it.Version != 2 || !it.HasThumbnail || it.DeletedAt == "" {
+		t.Fatalf("回收站条目字段不符: %+v", it)
+	}
+	if found, total, err := s.ListDrawingTrash("100%_", 10, 0); err != nil || total != 1 || len(found) != 1 {
+		t.Fatalf("回收站字面搜索失败: total=%d err=%v", total, err)
+	}
+	if _, total, _ := s.ListDrawingTrash("不存在", 10, 0); total != 0 {
+		t.Fatalf("回收站无关关键词不应命中")
+	}
+	if err := s.DeleteDrawing(created.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("重复移入回收站应返回 ErrNotFound，实际 %v", err)
+	}
+
+	// Reindex 可从 drawings-trash/ 元数据清单重建索引
+	if _, err := s.db.Exec(`DELETE FROM drawings_trash`); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Reindex(); err != nil {
+		t.Fatalf("Reindex: %v", err)
+	}
+	rebuilt, total, err := s.ListDrawingTrash("回收站", 10, 0)
+	if err != nil || total != 1 || len(rebuilt) != 1 {
+		t.Fatalf("Reindex 未重建回收站条目: total=%d items=%+v err=%v", total, rebuilt, err)
+	}
+	if rebuilt[0].ID != created.ID || rebuilt[0].Title != "回收站 100%_草图" || rebuilt[0].Version != 2 || !rebuilt[0].HasThumbnail || rebuilt[0].DeletedAt == "" {
+		t.Fatalf("Reindex 重建字段不符: %+v", rebuilt[0])
+	}
+
+	// 恢复：保留版本、场景与缩略图
+	restored, err := s.RestoreDrawing(created.ID)
+	if err != nil {
+		t.Fatalf("RestoreDrawing: %v", err)
+	}
+	if restored.ID != created.ID || restored.Version != 2 || !restored.HasThumbnail || restored.Title != "回收站 100%_草图" {
+		t.Fatalf("恢复元数据不符: %+v", restored)
+	}
+	detail, err := s.GetDrawing(created.ID)
+	if err != nil || string(detail.Scene) != sampleDrawingScene {
+		t.Fatalf("恢复后场景不符: %+v err=%v", detail, err)
+	}
+	if _, _, err := s.GetDrawingThumbnail(created.ID); err != nil {
+		t.Fatalf("恢复后缩略图应可用: %v", err)
+	}
+	if items, total, _ := s.ListDrawingTrash("", 10, 0); total != 0 || len(items) != 0 {
+		t.Fatalf("恢复后回收站应为空: %+v", items)
+	}
+	if _, err := os.Stat(s.drawingTrashMetaFile(created.ID)); !os.IsNotExist(err) {
+		t.Fatalf("恢复后回收站元数据清单应清理: %v", err)
+	}
+	if _, err := s.RestoreDrawing(created.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("恢复不存在记录应 ErrNotFound，实际 %v", err)
+	}
+
+	// 恢复冲突：活动绘图已有同 ID
+	if err := s.DeleteDrawing(created.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.ImportDrawing(DrawingMeta{ID: created.ID, Title: "覆盖恢复冲突", Version: 5}, json.RawMessage(sampleDrawingScene)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.RestoreDrawing(created.ID); !errors.Is(err, ErrDrawingRestoreConflict) {
+		t.Fatalf("同 ID 冲突应返回 ErrDrawingRestoreConflict，实际 %v", err)
+	}
+
+	// 彻底删除与清空回收站
+	if err := s.PurgeDrawing(created.ID); err != nil {
+		t.Fatalf("PurgeDrawing: %v", err)
+	}
+	if _, err := os.Stat(s.drawingTrashFile(created.ID)); !os.IsNotExist(err) {
+		t.Fatalf("彻底删除后场景文件应清理: %v", err)
+	}
+	if err := s.PurgeDrawing(created.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("重复彻底删除应 ErrNotFound，实际 %v", err)
+	}
+	active, err := s.CreateDrawing("保留的活动绘图", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, _ := s.CreateDrawing("清空一", nil)
+	second, _ := s.CreateDrawing("清空二", nil)
+	for _, id := range []string{first.ID, second.ID} {
+		if err := s.DeleteDrawing(id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cleared, err := s.ClearDrawingTrash()
+	if err != nil || cleared != 2 {
+		t.Fatalf("ClearDrawingTrash: cleared=%d err=%v", cleared, err)
+	}
+	if items, total, _ := s.ListDrawingTrash("", 10, 0); total != 0 || len(items) != 0 {
+		t.Fatalf("清空后回收站应为空: %+v", items)
+	}
+	if _, err := s.GetDrawing(active.ID); err != nil {
+		t.Fatalf("清空回收站不应影响活动绘图: %v", err)
+	}
+}
+
 func TestDrawingValidation(t *testing.T) {
 	s := newStore(t)
 	if _, err := s.CreateDrawing(strings.Repeat("长", 101), nil); !errors.Is(err, ErrInvalidDrawingTitle) {

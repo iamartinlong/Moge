@@ -6,6 +6,12 @@
 
 ### 已完成
 
+- **绘图二期 M3：绘图回收站**
+  - 后端 `drawings_trash` 表与 `drawings-trash/<id>.{excalidraw,thumb.webp,meta.json}` 存储；`DELETE /api/drawings/{id}` 改为移入回收站（保留版本/场景/缩略图），`Reindex()` 按 `*.meta.json` 重建回收站索引
+  - 新增接口：`GET /api/drawings/trash`、`POST /api/drawings/{id}/restore`、`DELETE /api/drawings/{id}/purge`、`POST /api/drawings/trash/clear`；恢复同 ID 冲突返回 409；回收站不进入备份/安全快照
+  - 绘图管理页增加「全部绘图 / 回收站」标签页：搜索、分页、恢复、彻底删除、清空回收站；删除确认与文案改为「移入回收站」
+  - 补齐 store/httpapi 单测（移入、列表搜索、Reindex 重建、恢复、冲突 409、彻底删除、清空、跨账号隔离、备份排除）与 E2E（回收站 API 流程、界面移入/恢复/彻底删除/清空、账号隔离）
+  - 验证通过：`go test ./...`、`go vet ./...`、`python scripts/e2e/drawings_mvp.py`（`DRAWINGS E2E PASS`）、`pnpm -C web typecheck`、`pnpm -C web build`、单二进制重建
 - **绘图二期 M2：文章编辑器内直接插入绘图**
   - 文章编辑器顶部「插入」菜单新增「插入绘图」，打开 `DrawingPickerModal`：按当前公众号分页/搜索展示绘图缩略图，空画布绘图给出明确失败提示
   - 新增 `lib/excalidrawSnapshot.ts`：用户选择绘图时才动态加载 `@excalidraw/excalidraw` 渲染 PNG 快照（长边 2000/1400/1000 逐级控制在 10MB 内），不进入文章编辑器首屏、不加载 Excalidraw CSS
@@ -75,7 +81,7 @@
 
 - [x] M1（P0）收口一期遗留 E2E（图片刷新重开、保存按钮/快捷键、关闭标签提示、双标签账号切换）；绘图导出到图片库
 - [x] M2（P0）文章编辑器内直接插入绘图（快照图片上传图片库并插入 Markdown）
-- [ ] M3（P1）绘图回收站（移入回收站/恢复/彻底删除/清空，不进入备份）
+- [x] M3（P1）绘图回收站（移入回收站/恢复/彻底删除/清空，不进入备份）
 - [ ] M4（P1）绘图历史版本（保留最近 20 版，支持查看/下载/恢复，不进入备份）
 - [ ] M5（P2）绘图模板（6 套内置模板）
 - [ ] M6（P2）MCP 绘图工具与 `drawing:read` / `drawing:write` 独立权限

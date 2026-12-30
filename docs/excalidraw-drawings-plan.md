@@ -1,6 +1,6 @@
 # 绘图模块（Excalidraw）技术方案
 
-> 状态：一期 MVP 已合入 Moge 主仓并通过复审；二期 M1（导出到图片库与验证收口）、M2（文章内插入绘图）已完成（2026-12-30）；后续开发以 Moge 仓库为准
+> 状态：一期 MVP 已合入 Moge 主仓并通过复审；二期 M1（导出到图片库与验证收口）、M2（文章内插入绘图）、M3（绘图回收站）已完成（2026-12-30）；后续开发以 Moge 仓库为准
 > 合入记录：2026-12-30 从 `Super.Weditor.Web` 的 `feature/just-front`（原提交 `a2a2a9b` / `d5424c3` / `c126128`）迁移适配到 Moge `main`，保留 Moge 较新的 MCP、编辑器组件等变更
 > 日期：2026-12-29
 > 审计报告：[excalidraw-drawings-audit.md](./excalidraw-drawings-audit.md)
@@ -543,6 +543,13 @@ snapshot.json
 
 - 单测：删除后列表不可见、回收站可见、恢复后内容/版本完整、彻底删除清理场景/缩略图、跨公众号 404、备份不包含回收站、旧库迁移与 Reindex。
 - E2E：删除 → 回收站恢复 → 打开内容完整；彻底删除后不可恢复；账号 A/B 回收站隔离。
+
+**完成记录（2026-12-30）**
+
+- 存储：`index.db` 新增 `drawings_trash` 表（`CREATE TABLE IF NOT EXISTS` 幂等建表）；当前账号目录新增 `drawings-trash/<id>.excalidraw`、`<id>.thumb.webp`、`<id>.meta.json`；`Reindex()` 扫描 `*.meta.json` 校验场景并重建回收站索引，自动清理孤儿行。
+- 接口：`DELETE /api/drawings/{id}` 改为移入回收站（204）；新增 `GET /api/drawings/trash?q=&limit=&offset=`、`POST /api/drawings/{id}/restore`、`DELETE /api/drawings/{id}/purge`、`POST /api/drawings/trash/clear`；恢复同 ID 冲突返回 409；`ExportDrawings` 只导出活动绘图，备份/安全快照不包含回收站。
+- 前端：绘图管理页增加「全部绘图 / 回收站」标签；回收站视图支持搜索、分页、恢复、彻底删除、清空回收站；删除确认与菜单文案改为「移入回收站」，成功提示可直接跳转回收站。
+- 验证：store/httpapi 单测覆盖移入、搜索、Reindex 重建、恢复保留版本/场景/缩略图、冲突 409、彻底删除、清空、跨账号 404 与备份排除；`scripts/e2e/drawings_mvp.py` 新增 M3 流程（API 全链路 + 界面移入/恢复/彻底删除/清空 + 账号隔离），`DRAWINGS E2E PASS`。
 
 ### 11.6 M4 绘图历史版本
 

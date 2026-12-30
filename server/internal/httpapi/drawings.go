@@ -127,6 +127,44 @@ func (a *API) deleteDrawing(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func (a *API) listDrawingTrash(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query().Get("q")
+	limit := atoiOr(r.URL.Query().Get("limit"), 50)
+	offset := atoiOr(r.URL.Query().Get("offset"), 0)
+	items, total, err := a.store(r).ListDrawingTrash(q, limit, offset)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": items, "total": total})
+}
+
+func (a *API) restoreDrawing(w http.ResponseWriter, r *http.Request) {
+	meta, err := a.store(r).RestoreDrawing(chi.URLParam(r, "id"))
+	if err != nil {
+		writeErr(w, statusFor(err), err)
+		return
+	}
+	writeJSON(w, http.StatusOK, meta)
+}
+
+func (a *API) purgeDrawing(w http.ResponseWriter, r *http.Request) {
+	if err := a.store(r).PurgeDrawing(chi.URLParam(r, "id")); err != nil {
+		writeErr(w, statusFor(err), err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (a *API) clearDrawingTrash(w http.ResponseWriter, r *http.Request) {
+	cleared, err := a.store(r).ClearDrawingTrash()
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"deleted": cleared})
+}
+
 func (a *API) duplicateDrawing(w http.ResponseWriter, r *http.Request) {
 	d, err := a.store(r).DuplicateDrawing(chi.URLParam(r, "id"))
 	if err != nil {

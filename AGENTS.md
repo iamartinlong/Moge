@@ -142,7 +142,7 @@ pnpm -C web typecheck && pnpm -C web build
 - 备份导入（默认不覆盖全局配置 / 勾选恢复配置）
 - MCP 令牌创建（指定公众号 / 全部公众号）与工具调用
 - 编辑器预览含 `<img onerror>` 等恶意 HTML 时不执行，Mermaid 正常渲染
-- 绘图回归：`scripts/e2e/drawings_mvp.py` 覆盖绘图 CRUD、自动保存、手动保存/Ctrl+S、缩略图、SVG/JSON 导出、损坏导入拒绝、备份恢复、账号切换、浏览器后退/关闭提示、图片重开、保存到图片库、文章内插入绘图、双标签切号隔离与生产 CSP
+- 绘图回归：`scripts/e2e/drawings_mvp.py` 覆盖绘图 CRUD、自动保存、手动保存/Ctrl+S、缩略图、SVG/JSON 导出、损坏导入拒绝、备份恢复、账号切换、浏览器后退/关闭提示、图片重开、保存到图片库、文章内插入绘图、回收站、双标签切号隔离与生产 CSP
 
 ## 9. Git 分支与提交规范
 

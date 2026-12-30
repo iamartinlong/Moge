@@ -3,7 +3,7 @@
 
 覆盖一期 MVP 与二期 M1：绘图 CRUD、自动保存、手动保存与 Ctrl+S、浏览器后退保存、
 beforeunload 提示、图片插入后刷新重开、缩略图、SVG/PNG/JSON 导出、损坏导入拒绝、
-保存到图片库、文章内插入绘图、双标签切换公众号隔离、备份恢复、账号切换与生产 CSP。
+保存到图片库、文章内插入绘图、绘图回收站、双标签切换公众号隔离、备份恢复、账号切换与生产 CSP。
 
 依赖：Python 3.10+ 与 Playwright（pip install playwright && playwright install chromium）。
 默认会自动启动 server/bin/moge(.exe) 并使用全新临时数据目录；
@@ -23,6 +23,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -233,8 +234,8 @@ def run_flow(playwright, base: str, artifacts: Path) -> None:
         assert page.locator("article").count() == 2
         dup = page.locator("article", has_text="副本").first
         dup.get_by_title("更多操作").click()
-        page.get_by_role("menuitem", name="删除").click()
-        page.get_by_role("dialog").get_by_role("button", name="删除").click()
+        page.get_by_role("menuitem", name="移入回收站").click()
+        page.get_by_role("dialog").get_by_role("button", name="移入回收站").click()
         page.wait_for_timeout(600)
         assert page.locator("article").count() == 1
 
@@ -563,6 +564,179 @@ def run_flow(playwright, base: str, artifacts: Path) -> None:
         assert not article_page_errors, article_page_errors
         assert not [e for e in article_console_errors if "Content Security Policy" in e or "violates" in e]
         print("PASS M2 文章内插入绘图与懒加载验证")
+
+        # M3：绘图回收站（删除/列表/恢复/彻底删除/清空 + 账号隔离）
+        m3 = context.request.post(
+            base + "/api/drawings",
+            headers={ACCOUNT_HEADER: "default"},
+            data={"title": "M3 回收站测试"},
+        )
+        assert m3.status == 201, m3.text()
+        m3_item = m3.json()
+        m3_id = m3_item["id"]
+        thumb_put = context.request.put(
+            base + f"/api/drawings/{m3_id}/thumbnail",
+            headers={ACCOUNT_HEADER: "default", "Content-Type": "image/png"},
+            data=base64.b64decode(TINY_PNG_B64),
+        )
+        assert thumb_put.status == 204, thumb_put.text()
+        assert (
+            context.request.delete(
+                base + f"/api/drawings/{m3_id}", headers={ACCOUNT_HEADER: "default"}
+            ).status
+            == 204
+        )
+        assert (
+            context.request.get(
+                base + f"/api/drawings/{m3_id}", headers={ACCOUNT_HEADER: "default"}
+            ).status
+            == 404
+        )
+        active_search = context.request.get(
+            base + "/api/drawings?q=" + urllib.parse.quote("M3 回收站测试"),
+            headers={ACCOUNT_HEADER: "default"},
+        ).json()
+        assert active_search["total"] == 0
+        trash_list = context.request.get(
+            base + "/api/drawings/trash?q=" + urllib.parse.quote("M3 回收站测试"),
+            headers={ACCOUNT_HEADER: "default"},
+        ).json()
+        assert trash_list["total"] == 1
+        trash_item = trash_list["items"][0]
+        assert trash_item["id"] == m3_id and trash_item["has_thumbnail"] and trash_item["deleted_at"]
+        assert trash_item["version"] == m3_item["version"]
+        second_trash = context.request.get(
+            base + "/api/drawings/trash", headers={ACCOUNT_HEADER: second_account_id}
+        ).json()
+        assert second_trash["total"] == 0
+        assert (
+            context.request.post(
+                base + f"/api/drawings/{m3_id}/restore",
+                headers={ACCOUNT_HEADER: second_account_id},
+            ).status
+            == 404
+        )
+        assert (
+            context.request.delete(
+                base + f"/api/drawings/{m3_id}/purge",
+                headers={ACCOUNT_HEADER: second_account_id},
+            ).status
+            == 404
+        )
+        restored_resp = context.request.post(
+            base + f"/api/drawings/{m3_id}/restore", headers={ACCOUNT_HEADER: "default"}
+        )
+        assert restored_resp.status == 200, restored_resp.text()
+        restored_meta = restored_resp.json()
+        assert restored_meta["id"] == m3_id and restored_meta["has_thumbnail"]
+        assert restored_meta["version"] == m3_item["version"]
+        assert (
+            context.request.get(
+                base + f"/api/drawings/{m3_id}/thumbnail",
+                headers={ACCOUNT_HEADER: "default"},
+            ).status
+            == 200
+        )
+        assert (
+            context.request.delete(
+                base + f"/api/drawings/{m3_id}", headers={ACCOUNT_HEADER: "default"}
+            ).status
+            == 204
+        )
+        assert (
+            context.request.delete(
+                base + f"/api/drawings/{m3_id}/purge", headers={ACCOUNT_HEADER: "default"}
+            ).status
+            == 204
+        )
+        assert (
+            context.request.delete(
+                base + f"/api/drawings/{m3_id}/purge", headers={ACCOUNT_HEADER: "default"}
+            ).status
+            == 404
+        )
+        assert (
+            context.request.get(
+                base + "/api/drawings/trash?q=" + urllib.parse.quote("M3 回收站测试"),
+                headers={ACCOUNT_HEADER: "default"},
+            ).json()["total"]
+            == 0
+        )
+
+        ui_a = context.request.post(
+            base + "/api/drawings",
+            headers={ACCOUNT_HEADER: "default"},
+            data={"title": "M3 界面回收站"},
+        ).json()["id"]
+        ui_b = context.request.post(
+            base + "/api/drawings",
+            headers={ACCOUNT_HEADER: "default"},
+            data={"title": "M3 清空一"},
+        ).json()["id"]
+        ui_c = context.request.post(
+            base + "/api/drawings",
+            headers={ACCOUNT_HEADER: "default"},
+            data={"title": "M3 清空二"},
+        ).json()["id"]
+        page.goto(base + "/drawings", wait_until="networkidle")
+        page.wait_for_selector('article:has-text("M3 界面回收站")')
+        card = page.locator("article", has_text="M3 界面回收站").first
+        card.get_by_title("更多操作").click()
+        page.get_by_role("menuitem", name="移入回收站").click()
+        move_dlg = page.get_by_role("dialog")
+        assert "可在回收站中恢复" in move_dlg.inner_text()
+        move_dlg.get_by_role("button", name="移入回收站").click()
+        page.wait_for_timeout(700)
+        assert page.locator('article:has-text("M3 界面回收站")').count() == 0
+
+        page.get_by_role("button", name="回收站", exact=True).click()
+        page.wait_for_selector('article:has-text("M3 界面回收站")', timeout=10000)
+        restored_card = page.locator("article", has_text="M3 界面回收站").first
+        with page.expect_response(
+            lambda r: r.request.method == "POST"
+            and f"/api/drawings/{ui_a}/restore" in r.url
+            and r.status == 200,
+            timeout=15000,
+        ):
+            restored_card.get_by_role("button", name="恢复").click()
+        page.wait_for_timeout(700)
+        assert page.locator('article:has-text("M3 界面回收站")').count() == 0
+        page.get_by_role("button", name="全部绘图", exact=True).click()
+        page.wait_for_selector('article:has-text("M3 界面回收站")', timeout=10000)
+
+        for target_id in [ui_a, ui_b, ui_c]:
+            assert (
+                context.request.delete(
+                    base + f"/api/drawings/{target_id}", headers={ACCOUNT_HEADER: "default"}
+                ).status
+                == 204
+            )
+        page.get_by_role("button", name="回收站", exact=True).click()
+        page.wait_for_selector('article:has-text("M3 界面回收站")', timeout=10000)
+        purge_card = page.locator("article", has_text="M3 界面回收站").first
+        purge_card.get_by_role("button", name="彻底删除").click()
+        purge_dlg = page.get_by_role("dialog")
+        purge_dlg.get_by_role("button", name="彻底删除").click()
+        page.wait_for_timeout(700)
+        assert page.locator('article:has-text("M3 界面回收站")').count() == 0
+        assert (
+            context.request.get(
+                base + f"/api/drawings/{ui_a}", headers={ACCOUNT_HEADER: "default"}
+            ).status
+            == 404
+        )
+        assert page.locator('article:has-text("M3 清空一")').count() == 1
+        page.get_by_role("button", name="清空回收站", exact=True).click()
+        clear_dlg = page.get_by_role("dialog")
+        clear_dlg.get_by_role("button", name="清空回收站").click()
+        page.wait_for_selector("text=回收站是空的", timeout=10000)
+        assert (
+            context.request.get(
+                base + "/api/drawings/trash", headers={ACCOUNT_HEADER: "default"}
+            ).json()["total"]
+            == 0
+        )
+        print("PASS M3 绘图回收站与账号隔离")
 
         # 未登录访问受保护路由回登录页
         anonymous = browser.new_context(viewport={"width": 1000, "height": 700})
