@@ -30,6 +30,10 @@ features:
     title: 模板与排版组件
     details: 6 套场景模板与 49 个排版组件（含 17 种 Mermaid 图表），支持跟随文章主题、代码高亮、数学公式、表格与推荐阅读。
     link: /guide/templates
+  - icon: ✏️
+    title: Excalidraw 绘图
+    details: 内置流程图、架构图、时间线等模板；支持历史版本、回收站与导出图片库，并可直接插入文章。
+    link: /guide/drawings
   - icon: 🖼️
     title: 图片素材库
     details: 分组管理、关键字与名称搜索、图片预览、重命名与批量选择/移动/删除；插入文章后可自动内嵌。

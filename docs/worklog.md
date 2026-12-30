@@ -6,6 +6,10 @@
 
 ### 已完成
 
+- **v1.2.0 发版**
+  - 同步 `VERSION`、`web/package.json`、`site-docs/package.json` 为 `1.2.0`
+  - 版本内容：Excalidraw 绘图模块及二期 M1–M5（导出到图片库、文章内插入绘图、绘图回收站、绘图历史版本、6 套内置模板）；编辑器自定义组件注册表与渲染契约收敛、`llms.txt` 自动生成与组件测试；新增使用手册「绘图」章节
+  - 发布流程：`develop` 合并到 `main` 并推送 Tag `v1.2.0`，由 GitHub Release 工作流构建 Windows/Linux 单二进制与校验和
 - **编辑器自定义组件扩展机制评估与 M1/M2/M3 部分落地**
   - 评估输出 `docs/editor-component-extension-plan.md`：保留围栏代码块语法，收敛注册表、分发、类型契约与全局渲染状态
   - M1/M2：新增 `packages/registry.ts`（唯一注册表，`findFenceComponent` 精确查找，`packagesComponentList` 纳入 Charts）、`packages/helpers.ts`（字段解析/转义/样式合并）、`FenceComponent`/`SnippetComponent`/`FenceRenderContext` 显式类型；32 个静态组件迁移到 `render(ctx)`，`h1`–`h6` 与 Mermaid 改为仅插入片段，修复 `Card06` 正文不解析 Markdown、`Card04` 非法样式 `content: ''`
