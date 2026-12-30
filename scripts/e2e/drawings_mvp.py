@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""绘图一期 MVP 端到端回归（生产安全头下的单二进制或已启动的新实例）。
+"""绘图模块端到端回归（生产安全头下的单二进制或已启动的新实例）。
+
+覆盖一期 MVP 与二期 M1：绘图 CRUD、自动保存、手动保存与 Ctrl+S、浏览器后退保存、
+beforeunload 提示、图片插入后刷新重开、缩略图、SVG/PNG/JSON 导出、损坏导入拒绝、
+保存到图片库、双标签切换公众号隔离、备份恢复、账号切换与生产 CSP。
 
 依赖：Python 3.10+ 与 Playwright（pip install playwright && playwright install chromium）。
 默认会自动启动 server/bin/moge(.exe) 并使用全新临时数据目录；
@@ -11,6 +15,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import shutil
 import socket
@@ -23,6 +28,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 ACCOUNT_HEADER = "X-Account-Id"
+TINY_PNG_B64 = (
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+)
 
 
 def free_port() -> int:
@@ -129,6 +137,66 @@ def run_flow(playwright, base: str, artifacts: Path) -> None:
         element_types = [e.get("type") for e in detail["scene"]["elements"]]
         assert "rectangle" in element_types and "text" in element_types
 
+        # M1：粘贴插入图片，自动保存后刷新重开不丢失
+        page.mouse.click(600, 400)
+        with page.expect_response(
+            lambda r: r.request.method == "PUT"
+            and "/api/drawings/" in r.url
+            and r.status == 200
+            and b'"type":"image"' in (r.request.post_data_buffer or b""),
+            timeout=15000,
+        ):
+            page.evaluate(
+                """(b64) => {
+                  const bin = atob(b64);
+                  const arr = new Uint8Array(bin.length);
+                  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+                  const file = new File([arr], 'tiny.png', { type: 'image/png' });
+                  const dt = new DataTransfer();
+                  dt.items.add(file);
+                  const ev = new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true });
+                  document.dispatchEvent(ev);
+                }""",
+                TINY_PNG_B64,
+            )
+        page.reload(wait_until="networkidle")
+        page.wait_for_selector(".excalidraw canvas", timeout=30000)
+        page.wait_for_timeout(1200)
+        reopened = context.request.get(base + f"/api/drawings/{drawing_id}").json()
+        assert reopened["scene"].get("files"), "刷新重开后图片文件丢失"
+        assert "image" in [e.get("type") for e in reopened["scene"]["elements"]]
+        print("PASS M1 插入图片后刷新重开不丢失")
+
+        # M1：保存到图片库（名称 / 分组 / 关键字 / 账号头）
+        group = context.request.post(base + "/api/upload-groups", data={"name": "绘图归档"})
+        assert group.status == 201, group.text()
+        group_id = group.json()["id"]
+        page.get_by_role("button", name="导出").click()
+        page.get_by_role("menuitem", name="保存到图片库").click()
+        dlg = page.get_by_role("dialog")
+        dlg.get_by_label("图片名称").fill("E2E 架构草图")
+        dlg.get_by_label("图片分组").click()
+        page.get_by_role("option", name="绘图归档").click()
+        dlg.get_by_label("关键字").fill("E2E绘图")
+        with page.expect_response(
+            lambda r: r.request.method == "POST" and r.url.endswith("/api/uploads") and r.status == 201,
+            timeout=20000,
+        ) as upload_resp:
+            dlg.get_by_role("button", name="保存到图片库").click()
+        saved_item = upload_resp.value.json()
+        assert upload_resp.value.request.headers.get(ACCOUNT_HEADER.lower()) == "default"
+        assert saved_item["display_name"] == "E2E 架构草图.png"
+        assert saved_item["group_id"] == group_id
+        assert saved_item["keywords"] == "E2E绘图"
+        assert saved_item["url"].startswith("/uploads/default/")
+        md_input = dlg.get_by_label("Markdown 引用")
+        md_input.wait_for(state="visible", timeout=10000)
+        assert md_input.input_value() == f"![E2E 架构草图.png]({saved_item['url']})"
+        uploads = context.request.get(base + "/api/uploads").json()["items"]
+        assert any(u["name"] == saved_item["name"] and u["group_id"] == group_id for u in uploads)
+        dlg.get_by_role("button", name="关闭", exact=True).first.click()
+        print("PASS M1 绘图保存到图片库")
+
         # 导出 .excalidraw / PNG
         page.get_by_role("button", name="导出").click()
         with page.expect_download() as dl_info:
@@ -175,7 +243,28 @@ def run_flow(playwright, base: str, artifacts: Path) -> None:
         page.wait_for_url("**/drawings/*/edit", timeout=10000)
         page.wait_for_selector(".excalidraw canvas", timeout=30000)
         page.wait_for_timeout(1000)
-        page.locator('input[aria-label="绘图标题"]').fill("E2E 浏览器后退已保存")
+        # M1：手动保存按钮与 Ctrl+S
+        editor_title = page.locator('input[aria-label="绘图标题"]')
+        editor_title.fill("E2E 手动保存")
+        with page.expect_response(
+            lambda r: r.request.method == "PUT" and "/api/drawings/" in r.url and r.status == 200,
+            timeout=15000,
+        ):
+            page.get_by_role("button", name="保存", exact=True).click()
+        editor_title.fill("E2E 快捷键保存")
+        with page.expect_response(
+            lambda r: r.request.method == "PUT" and "/api/drawings/" in r.url and r.status == 200,
+            timeout=15000,
+        ):
+            page.keyboard.press("Control+s")
+        page.wait_for_timeout(300)
+        assert page.get_by_role("button", name="保存", exact=True).is_disabled()
+        shortcut_saved = context.request.get(base + f"/api/drawings/{drawing_id}").json()
+        assert shortcut_saved["title"] == "E2E 快捷键保存"
+        print("PASS M1 手动保存按钮与 Ctrl+S")
+
+        # 审计 A-01：修改标题后不等待防抖立即浏览器后退，应先保存再离开
+        editor_title.fill("E2E 浏览器后退已保存")
         page.go_back()
         page.wait_for_url("**/drawings", timeout=15000)
         page.wait_for_selector('article:has-text("E2E 浏览器后退已保存")', timeout=15000)
@@ -257,6 +346,7 @@ def run_flow(playwright, base: str, artifacts: Path) -> None:
             data={"name": "第二公众号", "description": "", "color": "#0369a1", "avatar": ""},
         )
         assert acc.status == 201
+        second_account_id = acc.json()["id"]
         page.reload(wait_until="networkidle")
         page.wait_for_selector("article")
         page.locator('[aria-label="切换公众号"]').first.click()
@@ -273,6 +363,101 @@ def run_flow(playwright, base: str, artifacts: Path) -> None:
         page.wait_for_selector('article:has-text("E2E")')
         assert page.locator("article").count() == 2
         print("PASS 账号切换列表隔离")
+
+        # M1：双标签页一边编辑一边切换公众号，保存与图片库导出仍写入原账号
+        page.locator("article", has_text="E2E").first.locator("button").first.click()
+        page.wait_for_url("**/drawings/*/edit", timeout=10000)
+        page.wait_for_selector(".excalidraw canvas", timeout=30000)
+        page.wait_for_timeout(1000)
+        tab_b = context.new_page()
+        tab_b.goto(base + "/drawings", wait_until="networkidle")
+        tab_b.wait_for_selector("article")
+        tab_b.locator('[aria-label="切换公众号"]').first.click()
+        tab_b.get_by_role("menuitem").filter(has_text="第二公众号").click()
+        tab_b.wait_for_url("**/dashboard")
+        page.wait_for_timeout(300)
+
+        tab_title = page.locator('input[aria-label="绘图标题"]')
+        tab_title.fill("E2E 跨标签仍写原账号")
+        with page.expect_response(
+            lambda r: r.request.method == "PUT"
+            and f"/api/drawings/{drawing_id}" in r.url
+            and r.status == 200,
+            timeout=15000,
+        ) as cross_save:
+            page.get_by_role("button", name="保存", exact=True).click()
+        assert cross_save.value.request.headers.get(ACCOUNT_HEADER.lower()) == "default"
+        saved_default = context.request.get(
+            base + f"/api/drawings/{drawing_id}", headers={ACCOUNT_HEADER: "default"}
+        ).json()
+        assert saved_default["title"] == "E2E 跨标签仍写原账号"
+        second_list = context.request.get(
+            base + "/api/drawings?limit=50", headers={ACCOUNT_HEADER: second_account_id}
+        ).json()
+        assert second_list["total"] == 0
+
+        page.get_by_role("button", name="导出").click()
+        page.get_by_role("menuitem", name="保存到图片库").click()
+        cross_dlg = page.get_by_role("dialog")
+        cross_dlg.get_by_label("图片名称").fill("E2E 跨标签图片")
+        with page.expect_response(
+            lambda r: r.request.method == "POST" and r.url.endswith("/api/uploads") and r.status == 201,
+            timeout=20000,
+        ) as cross_upload:
+            cross_dlg.get_by_role("button", name="保存到图片库").click()
+        assert cross_upload.value.request.headers.get(ACCOUNT_HEADER.lower()) == "default"
+        cross_item = cross_upload.value.json()
+        assert cross_item["url"].startswith("/uploads/default/")
+        cross_dlg.get_by_role("button", name="关闭", exact=True).first.click()
+        default_uploads = context.request.get(
+            base + "/api/uploads", headers={ACCOUNT_HEADER: "default"}
+        ).json()["items"]
+        assert any(u["name"] == cross_item["name"] for u in default_uploads)
+        second_uploads = context.request.get(
+            base + "/api/uploads", headers={ACCOUNT_HEADER: second_account_id}
+        ).json()["items"]
+        assert not any(u["name"] == cross_item["name"] for u in second_uploads)
+        tab_b.close()
+        print("PASS M1 双标签切换公众号后保存与导出仍写原账号")
+
+        # 回到原公众号并继续后续检查
+        page.get_by_title("返回绘图列表").click()
+        page.wait_for_url("**/drawings", timeout=10000)
+        page.wait_for_timeout(500)
+        page.locator('[aria-label="切换公众号"]').first.click()
+        page.get_by_role("menuitem").filter(has_text="我的公众号").click()
+        page.wait_for_url("**/dashboard")
+        page.get_by_role("link", name="绘图").click()
+        page.wait_for_url("**/drawings")
+        page.wait_for_selector('article:has-text("E2E 跨标签仍写原账号")', timeout=15000)
+
+        # M1：关闭标签页前有未保存修改时触发 beforeunload 提示
+        tab_d = context.new_page()
+        tab_d.goto(base + "/drawings", wait_until="networkidle")
+        tab_d.wait_for_selector('article:has-text("E2E 跨标签仍写原账号")')
+        tab_d.locator("article", has_text="E2E 跨标签仍写原账号").first.locator("button").first.click()
+        tab_d.wait_for_url("**/drawings/*/edit", timeout=10000)
+        tab_d.wait_for_selector(".excalidraw canvas", timeout=30000)
+        tab_d.wait_for_timeout(1200)
+        tab_d.locator('input[aria-label="绘图标题"]').fill("E2E 关闭标签提示")
+        seen_dialogs: list[str] = []
+
+        def on_unload_dialog(d):
+            seen_dialogs.append(d.type)
+            try:
+                d.dismiss()
+            except Exception:
+                pass
+
+        tab_d.on("dialog", on_unload_dialog)
+        tab_d.close(run_before_unload=True)
+        tab_d.wait_for_timeout(500)
+        assert [t.strip().lower() for t in seen_dialogs] == ["beforeunload"], [
+            ascii(x) for x in seen_dialogs
+        ]
+        assert not tab_d.is_closed()
+        tab_d.close()
+        print("PASS M1 关闭标签页 beforeunload 提示")
 
         # 未登录访问受保护路由回登录页
         anonymous = browser.new_context(viewport={"width": 1000, "height": 700})

@@ -453,12 +453,12 @@ export interface UploadGroup {
 
 export const apiListUploads = () => apiFetch<{ items: UploadItem[] }>('/api/uploads')
 
-export const apiUploadImage = (file: File, groupId = '', keywords = '') => {
+export const apiUploadImage = (file: File, groupId = '', keywords = '', accountId?: string) => {
   const form = new FormData()
   form.append('file', file, file.name)
   if (groupId) form.append('group_id', groupId)
   if (keywords) form.append('keywords', keywords)
-  return apiFetch<UploadItem>('/api/uploads', { method: 'POST', body: form })
+  return apiFetch<UploadItem>('/api/uploads', { method: 'POST', body: form, accountId })
 }
 
 export const apiUpdateUpload = (
@@ -485,8 +485,8 @@ export const apiMoveUploads = (names: string[], groupId: string) =>
     body: JSON.stringify({ names, group_id: groupId }),
   })
 
-export const apiListUploadGroups = () =>
-  apiFetch<{ items: UploadGroup[] }>('/api/upload-groups').then((r) => r.items ?? [])
+export const apiListUploadGroups = (accountId?: string) =>
+  apiFetch<{ items: UploadGroup[] }>('/api/upload-groups', { accountId }).then((r) => r.items ?? [])
 
 export const apiCreateUploadGroup = (name: string) =>
   apiFetch<UploadGroup>('/api/upload-groups', {

@@ -6,6 +6,11 @@
 
 ### 已完成
 
+- **绘图二期 M1：导出到图片库与一期验证收口**
+  - 绘图编辑器「导出」菜单新增「保存到图片库」：弹窗填写名称/分组/关键字，导出 PNG 快照（按 2400/1600/1000 逐级控制在 10MB 内）并复用 `POST /api/uploads` 写入当前公众号图片库；成功后展示预览、Markdown 引用复制与跳转图片库
+  - `apiUploadImage` / `apiListUploadGroups` 支持显式 `accountId`，编辑器使用进入时固定的账号 ID，跨标签切换公众号后保存与导出仍写入原账号
+  - 扩展 `scripts/e2e/drawings_mvp.py`：覆盖图片插入后刷新重开、手动保存与 `Ctrl+S`、`beforeunload` 关闭标签提示、保存到图片库（分组/关键字/账号头）、双标签切换公众号隔离；全部通过
+  - 验证通过：`python scripts/e2e/drawings_mvp.py`（`DRAWINGS E2E PASS`）、`pnpm -C web typecheck`、`pnpm -C web build`、单二进制重建
 - **绘图模块（Excalidraw）合入 Moge 主仓**
   - 从历史仓库 `Super.Weditor.Web` 的 `feature/just-front` 迁移一期 MVP：侧边栏「绘图」入口、绘图管理页、独立全屏 Excalidraw 编辑器、自动保存/手动保存/版本冲突、缩略图、PNG/SVG/`.excalidraw` 导出与导入
   - 后端新增 `store.Drawings` 与 `/api/drawings*` 9 个接口，按公众号隔离存储 `drawings/<id>.excalidraw`，备份格式升级为 `moge/2` 并兼容 `moge/1`
@@ -62,7 +67,7 @@
 
 ### 绘图二期（见 `excalidraw-drawings-plan.md` 第 11 节）
 
-- [ ] M1（P0）收口一期遗留 E2E（图片刷新重开、保存按钮/快捷键、关闭标签提示、双标签账号切换）；绘图导出到图片库
+- [x] M1（P0）收口一期遗留 E2E（图片刷新重开、保存按钮/快捷键、关闭标签提示、双标签账号切换）；绘图导出到图片库
 - [ ] M2（P0）文章编辑器内直接插入绘图（快照图片上传图片库并插入 Markdown）
 - [ ] M3（P1）绘图回收站（移入回收站/恢复/彻底删除/清空，不进入备份）
 - [ ] M4（P1）绘图历史版本（保留最近 20 版，支持查看/下载/恢复，不进入备份）

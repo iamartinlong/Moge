@@ -53,7 +53,7 @@ cd server && go test ./... && go build -o bin/moge.exe ./cmd/moge && bash script
 - `pnpm -C web build` 会先执行 `tsc --noEmit` 再 `vite build`
 - 前端目前没有独立的 ESLint/Prettier 检查脚本；`make lint` 等价于 `pnpm -C web typecheck`
 - 涉及编辑器/账号切换/上传/备份等交互变更时，建议额外用 Playwright 或浏览器手工验证并覆盖关键回归路径
-- 绘图模块回归：先构建 `server/bin/moge(.exe)`，再执行 `python scripts/e2e/drawings_mvp.py`（依赖 Python Playwright；脚本自动启动全新临时实例并校验生产 CSP、保存、缩略图、导入导出、备份恢复与账号切换）
+- 绘图模块回归：先构建 `server/bin/moge(.exe)`，再执行 `python scripts/e2e/drawings_mvp.py`（依赖 Python Playwright；脚本自动启动全新临时实例并校验生产 CSP、保存、手动保存/Ctrl+S、beforeunload、图片重开、保存到图片库、缩略图、导入导出、备份恢复与账号切换/双标签切号隔离）
 
 ## 4. 构建单二进制
 

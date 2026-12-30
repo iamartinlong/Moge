@@ -20,9 +20,12 @@ import {
   Check,
   ChevronDown,
   CloudOff,
+  Copy,
   Download,
+  ExternalLink,
   FileJson,
   Image as ImageIcon,
+  ImagePlus,
   Loader2,
   Moon,
   RefreshCw,
@@ -32,6 +35,22 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -46,10 +65,14 @@ import {
   ApiError,
   apiErrorText,
   apiGetDrawing,
+  apiListUploadGroups,
   apiSaveDrawing,
   apiSaveDrawingThumbnail,
+  apiUploadImage,
   type DrawingDetail,
   type DrawingScene,
+  type UploadGroup,
+  type UploadItem,
 } from '@/lib/api'
 import { cn, formatTime } from '@/lib/utils'
 
@@ -64,6 +87,8 @@ interface LiveScene {
 type SaveState = 'loading' | 'saved' | 'dirty' | 'saving' | 'error' | 'conflict'
 
 const AUTOSAVE_DELAY = 1800
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024
+const NO_GROUP = '__none__'
 
 function sceneSignature(live: LiveScene) {
   const app = live.appState as AppState & { gridStep?: number }
@@ -170,6 +195,14 @@ export function DrawingEditorPage() {
   const [exporting, setExporting] = useState('')
   const [conflictConfirmOpen, setConflictConfirmOpen] = useState(false)
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false)
+  const [imageDialogOpen, setImageDialogOpen] = useState(false)
+  const [imageName, setImageName] = useState('')
+  const [imageKeywords, setImageKeywords] = useState('绘图')
+  const [imageGroupId, setImageGroupId] = useState(NO_GROUP)
+  const [imageGroups, setImageGroups] = useState<UploadGroup[]>([])
+  const [imageGroupsLoading, setImageGroupsLoading] = useState(false)
+  const [imageSaving, setImageSaving] = useState(false)
+  const [savedImage, setSavedImage] = useState<UploadItem | null>(null)
 
   const titleRef = useRef('')
   const versionRef = useRef(0)
@@ -494,6 +527,88 @@ export function DrawingEditorPage() {
     setReloadTick((t) => t + 1)
   }
 
+  const openImageDialog = () => {
+    setSavedImage(null)
+    setImageName(titleRef.current.trim() || '未命名绘图')
+    setImageKeywords('绘图')
+    setImageGroupId(NO_GROUP)
+    setImageGroups([])
+    setImageDialogOpen(true)
+    setImageGroupsLoading(true)
+    apiListUploadGroups(accountId || undefined)
+      .then((groups) => {
+        if (mountedRef.current) setImageGroups(groups)
+      })
+      .catch(() => {
+        if (mountedRef.current) setImageGroups([])
+      })
+      .finally(() => {
+        if (mountedRef.current) setImageGroupsLoading(false)
+      })
+  }
+
+  const handleSaveToImageLibrary = async () => {
+    const live = liveRef.current
+    const elements = live ? nonDeletedElements(live) : []
+    if (!live || elements.length === 0) {
+      toast.error('画布为空，没有可保存到图片库的内容')
+      return
+    }
+    const baseName = safeFilename(imageName).slice(0, 100).trim()
+    if (!baseName) {
+      toast.error('请填写图片名称')
+      return
+    }
+    setImageSaving(true)
+    try {
+      let blob: Blob | null = null
+      for (const maxSize of [2400, 1600, 1000]) {
+        const candidate = await exportToBlob({
+          elements,
+          appState: exportAppState(live),
+          files: live.files,
+          mimeType: 'image/png',
+          exportPadding: 16,
+          maxWidthOrHeight: maxSize,
+        })
+        blob = candidate
+        if (candidate.size <= MAX_IMAGE_BYTES) break
+      }
+      if (!blob || blob.size > MAX_IMAGE_BYTES) {
+        toast.error('导出的图片超过 10MB，请缩小画布范围后重试，或先导出 PNG 到本地')
+        return
+      }
+      const fileName = /\.png$/i.test(baseName) ? baseName : `${baseName}.png`
+      const file = new File([blob], fileName, { type: 'image/png' })
+      const item = await apiUploadImage(
+        file,
+        imageGroupId === NO_GROUP ? '' : imageGroupId,
+        imageKeywords.trim(),
+        accountId || undefined
+      )
+      setSavedImage(item)
+      toast.success('已保存到图片库')
+    } catch (e) {
+      toast.error(`保存到图片库失败：${apiErrorText(e)}`)
+    } finally {
+      setImageSaving(false)
+    }
+  }
+
+  const savedImageMarkdown = savedImage
+    ? `![${savedImage.display_name}](${savedImage.url})`
+    : ''
+
+  const handleCopySavedImageMarkdown = async () => {
+    if (!savedImageMarkdown) return
+    try {
+      await navigator.clipboard.writeText(savedImageMarkdown)
+      toast.success('已复制 Markdown 引用')
+    } catch {
+      toast.error('复制失败，请手动复制')
+    }
+  }
+
   const handleExport = async (kind: 'png' | 'svg' | 'excalidraw') => {
     const live = liveRef.current
     if (!live) return
@@ -683,6 +798,10 @@ export function DrawingEditorPage() {
                 <Shapes /> 导出 SVG
               </DropdownMenuItem>
               <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={openImageDialog}>
+                <ImagePlus /> 保存到图片库
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => void handleExport('excalidraw')}>
                 <FileJson /> 导出 .excalidraw
               </DropdownMenuItem>
@@ -740,6 +859,126 @@ export function DrawingEditorPage() {
           }}
         />
       </div>
+
+      <Dialog
+        open={imageDialogOpen}
+        onOpenChange={(open) => {
+          if (imageSaving) return
+          setImageDialogOpen(open)
+          if (!open) setSavedImage(null)
+        }}
+      >
+        <DialogContent className="max-w-md">
+          {savedImage ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>已保存到图片库</DialogTitle>
+                <DialogDescription>
+                  已保存为「{savedImage.display_name}」，可在文章编辑器中通过「图片库」插入。
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-3">
+                <img
+                  src={savedImage.url}
+                  alt={savedImage.display_name}
+                  className="max-h-40 w-full rounded-md border bg-muted/30 object-contain"
+                />
+                <Input
+                  readOnly
+                  value={savedImageMarkdown}
+                  aria-label="Markdown 引用"
+                  onFocus={(e) => e.currentTarget.select()}
+                />
+              </div>
+              <DialogFooter className="gap-2 sm:gap-2">
+                <Button variant="outline" onClick={() => void handleCopySavedImageMarkdown()}>
+                  <Copy /> 复制 Markdown
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setImageDialogOpen(false)
+                    navigate('/images')
+                  }}
+                >
+                  <ExternalLink /> 查看图片库
+                </Button>
+                <Button onClick={() => setImageDialogOpen(false)}>关闭</Button>
+              </DialogFooter>
+            </>
+          ) : (
+            <>
+              <DialogHeader>
+                <DialogTitle>保存到图片库</DialogTitle>
+                <DialogDescription>
+                  将当前画布导出为 PNG 快照并保存到当前公众号的图片库（不超过 10MB）。后续修改绘图不会自动更新已保存的图片。
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <label htmlFor="drawing-image-name" className="text-sm font-medium">
+                    图片名称
+                  </label>
+                  <Input
+                    id="drawing-image-name"
+                    autoFocus
+                    value={imageName}
+                    maxLength={100}
+                    placeholder="图片名称"
+                    onChange={(e) => setImageName(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="drawing-image-group" className="text-sm font-medium">
+                    分组
+                  </label>
+                  <Select value={imageGroupId} onValueChange={setImageGroupId}>
+                    <SelectTrigger id="drawing-image-group" aria-label="图片分组">
+                      <SelectValue placeholder="未分组" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NO_GROUP}>未分组</SelectItem>
+                      {imageGroups.map((group) => (
+                        <SelectItem key={group.id} value={group.id}>
+                          {group.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {imageGroupsLoading && (
+                    <p className="text-xs text-muted-foreground">正在加载分组…</p>
+                  )}
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="drawing-image-keywords" className="text-sm font-medium">
+                    关键字
+                  </label>
+                  <Input
+                    id="drawing-image-keywords"
+                    value={imageKeywords}
+                    maxLength={200}
+                    placeholder="便于在图片库搜索，例如：绘图"
+                    onChange={(e) => setImageKeywords(e.target.value)}
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button
+                  variant="outline"
+                  onClick={() => setImageDialogOpen(false)}
+                  disabled={imageSaving}
+                >
+                  取消
+                </Button>
+                <Button onClick={() => void handleSaveToImageLibrary()} disabled={imageSaving}>
+                  {imageSaving && <Loader2 className="animate-spin" />}
+                  保存到图片库
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <ConfirmDialog
         open={conflictConfirmOpen}

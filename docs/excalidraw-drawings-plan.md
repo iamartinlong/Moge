@@ -1,6 +1,6 @@
 # 绘图模块（Excalidraw）技术方案
 
-> 状态：一期 MVP 已合入 Moge 主仓并通过复审；后续开发以 Moge 仓库为准
+> 状态：一期 MVP 已合入 Moge 主仓并通过复审；二期 M1（导出到图片库与验证收口）已完成（2026-12-30）；后续开发以 Moge 仓库为准
 > 合入记录：2026-12-30 从 `Super.Weditor.Web` 的 `feature/just-front`（原提交 `a2a2a9b` / `d5424c3` / `c126128`）迁移适配到 Moge `main`，保留 Moge 较新的 MCP、编辑器组件等变更
 > 日期：2026-12-29
 > 审计报告：[excalidraw-drawings-audit.md](./excalidraw-drawings-audit.md)
@@ -494,6 +494,12 @@ snapshot.json
 - 绘图导出图片出现在当前公众号图片库，名称/分组/关键字正确，`/uploads/<account>/<name>` 可插入文章并随复制转 data URL。
 - 另一标签页切换公众号后，正在编辑的绘图导出仍写入原公众号。
 - 导出超过 10MB 时提示并引导降低尺寸/导出 PNG 到本地，不产生半成品。
+
+**完成记录（2026-12-30）**
+
+- 已实现：编辑器「导出 → 保存到图片库」弹窗（名称/分组/关键字）、PNG 快照导出（2400/1600/1000 逐级压缩至 ≤10MB）、复用 `POST /api/uploads`（显式携带编辑器固定 `accountId`）、成功态预览/复制 Markdown/查看图片库；`apiUploadImage`、`apiListUploadGroups` 增加可选 `accountId`。
+- 自动化验证：`scripts/e2e/drawings_mvp.py` 已覆盖图片插入后刷新重开、手动保存与 `Ctrl+S`、`beforeunload` 关闭提示、保存到图片库（分组/关键字/账号头）、双标签切换公众号后保存与导出仍写入原账号；`DRAWINGS E2E PASS`。
+- 说明：导出超 10MB 的强制失败路径在当前画布规模下未单独构造 E2E 样本，由逐级压缩与上限判断逻辑保证，后续可在 E2E 中补充大画布样本。
 
 ### 11.4 M2 文章编辑器内直接插入绘图
 
