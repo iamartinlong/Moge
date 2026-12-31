@@ -120,7 +120,7 @@ function ComponentCard({
         onFocus={(event) => onPreviewStart(item, event.currentTarget)}
         onBlur={onPreviewEnd}
         title={`插入 ${item.title}`}
-        className="flex h-full w-full flex-col gap-1 rounded-lg border border-border/80 bg-background/70 p-2 text-left transition-all hover:-translate-y-px hover:border-primary/45 hover:bg-card hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:translate-y-0"
+        className="flex h-full min-h-[52px] w-full flex-col gap-1 rounded-lg border border-border/80 bg-background/70 p-2 text-left transition-all hover:-translate-y-px hover:border-primary/45 hover:bg-card hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:translate-y-0"
       >
         <span className="flex min-w-0 items-center gap-1.5">
           <span
@@ -131,7 +131,7 @@ function ComponentCard({
             <HighlightedText text={item.title} query={query} />
           </span>
         </span>
-        <span className="truncate pl-3 pr-5 text-[10px] leading-3 text-muted-foreground">
+        <span className="truncate pl-3 pr-7 text-[10px] leading-3 text-muted-foreground">
           {item.diagramType ? `${item.categoryName} · ${item.diagramType}` : item.categoryName}
         </span>
       </button>
@@ -145,9 +145,9 @@ function ComponentCard({
         aria-label={favorite ? `取消收藏 ${item.title}` : `收藏 ${item.title}`}
         aria-pressed={favorite}
         className={cn(
-          'absolute bottom-0.5 right-0.5 flex size-5 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+          'absolute bottom-0.5 right-0.5 flex size-6 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
           favorite
-            ? 'text-amber-500 hover:bg-amber-500/10'
+            ? 'text-warning hover:bg-warning/10'
             : 'text-muted-foreground/60 opacity-70 hover:bg-muted hover:text-foreground group-hover:opacity-100'
         )}
       >
@@ -242,6 +242,22 @@ export function ComponentPanel({ className }: { className?: string }) {
     },
     []
   )
+
+  useEffect(() => {
+    const onResize = () => {
+      if (openTimerRef.current) {
+        clearTimeout(openTimerRef.current)
+        openTimerRef.current = null
+      }
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current)
+        closeTimerRef.current = null
+      }
+      setPreview(null)
+    }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
 
   const clearPreviewTimers = () => {
     if (openTimerRef.current) {
@@ -498,7 +514,7 @@ export function ComponentPanel({ className }: { className?: string }) {
             <EmptyState
               icon={<Star className="size-4" />}
               title="还没有收藏组件"
-              hint="点击卡片右上角星标，常用组件会出现在这里"
+              hint="点击卡片右下角星标，常用组件会出现在这里"
             />
           ) : (
             <>
@@ -535,7 +551,9 @@ export function ComponentPanel({ className }: { className?: string }) {
         )}
       </div>
 
-      {preview ? <ComponentPreview item={preview.item} rect={preview.rect} /> : null}
+      {preview ? (
+        <ComponentPreview key={preview.item.key} item={preview.item} rect={preview.rect} />
+      ) : null}
     </aside>
   )
 }

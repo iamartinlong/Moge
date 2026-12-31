@@ -6,6 +6,10 @@
 
 ### 已完成
 
+- **排版组件面板与 Mermaid 预览专项审计**
+  - 输出 `docs/audit-2026-12-31-editor-panel.md`：功能/安全/性能/可访问性审计与验证记录
+  - 修复：收藏空状态文案方向、星标改用 `text-warning` token 且点击区域扩大到 24px、预览切换 key 重新挂载避免闪帧、窗口 resize 关闭浮层、加载态增加 `role="status"`、同步规划文档旧描述
+  - 验证通过：`go test ./...`/`go vet ./...`、前端 typecheck/lint/format:check/test:editor/build、`site-docs docs:build`、`core_mvp.py`、`drawings_mvp.py` 与面板/Mermaid 专项 Playwright 检查
 - **Mermaid 组件 hover 预览实时渲染**
   - `ComponentPreview.tsx` 对 Mermaid 占位节点调用 `hydrateComponents` 实时渲染 SVG，增加加载骨架与失败回退源码，Mermaid 浮层宽度 400px
   - 新增 `lib/mermaidPreviewCache.ts`：按源码 + 主题/主色/字体/字号做 30 条 LRU 缓存；`lib/mermaidRuntime.ts` 增加全局串行渲染队列，避免文章预览/复制导出/hover 预览并发渲染冲突

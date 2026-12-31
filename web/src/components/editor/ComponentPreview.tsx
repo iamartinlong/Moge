@@ -145,7 +145,11 @@ export function ComponentPreview({ item, rect }: { item: ComponentConfig; rect: 
         }
       >
         {state.status === 'loading' ? (
-          <div className="flex min-h-[120px] flex-col items-center justify-center gap-2 text-[11px] text-muted-foreground">
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex min-h-[120px] flex-col items-center justify-center gap-2 text-[11px] text-muted-foreground"
+          >
             <Loader2 className="size-4 animate-spin" />
             Mermaid 渲染中…
           </div>
