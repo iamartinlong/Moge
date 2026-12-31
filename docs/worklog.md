@@ -6,6 +6,11 @@
 
 ### 已完成
 
+- **文档站同步更新**
+  - 快速上手/公众号/排版工作台/备份/FAQ 补充绘图入口、公众号隔离范围、插入绘图、备份包含活动绘图且不含绘图回收站/历史版本/缩略图
+  - 部署文档补充反代需 `-allow-public` 的说明与 IIS（URL Rewrite + ARR）反向代理 `web.config` 示例
+  - 首页 MCP 特性描述补充图片库配图能力；README 目录树补充 `drawings.md`
+  - 验证：`pnpm -C site-docs docs:build` 通过
 - **v1.2.1 发版**
   - 同步 `VERSION`、`web/package.json`、`site-docs/package.json` 为 `1.2.1`
   - 版本内容：上线前最终审计修复（MCP 令牌列表补齐 image scopes、上传元数据删除错误处理）、ESLint/Prettier 与核心/绘图 E2E 接入 CI、图片库组件拆分、编辑器组件渲染缓存与预览防抖、文档口径统一

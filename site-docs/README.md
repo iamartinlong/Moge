@@ -43,6 +43,7 @@ site-docs/
 │   ├── editor.md
 │   ├── styles.md
 │   ├── templates.md
+│   ├── drawings.md
 │   ├── images.md
 │   ├── publish.md
 │   ├── backup.md
