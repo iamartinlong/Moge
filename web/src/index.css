@@ -267,3 +267,8 @@
 .selection-bar-in {
   animation: selection-bar-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+/* 图片画廊：隐藏桌面预览的横向滚动条，保留触摸/触控板滑动 */
+.moge-gallery-track::-webkit-scrollbar {
+  display: none;
+}

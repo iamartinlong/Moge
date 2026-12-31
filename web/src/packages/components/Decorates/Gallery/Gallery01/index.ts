@@ -56,6 +56,14 @@ export const Gallery01Config: FenceComponent = {
     wrap: {
       margin: '20px 0',
     },
+    hint: {
+      margin: '0 0 8px',
+      'font-size': '12px',
+      'line-height': '1.7',
+      color: '#8a8094',
+      'text-align': 'center',
+      'letter-spacing': '0.5px',
+    },
     track: {
       display: 'flex',
       'flex-wrap': 'nowrap',
@@ -63,7 +71,18 @@ export const Gallery01Config: FenceComponent = {
       'overflow-y': 'hidden',
       '-webkit-overflow-scrolling': 'touch',
       'scroll-snap-type': 'x mandatory',
-      padding: '0 0 8px',
+      'scrollbar-width': 'none',
+      '-ms-overflow-style': 'none',
+      padding: '0 0 4px',
+    },
+    index: {
+      display: 'block',
+      margin: '8px 0 0',
+      'font-size': '12px',
+      'line-height': '1.7',
+      color: '#91859d',
+      'text-align': 'center',
+      'letter-spacing': '0.5px',
     },
     slide: {
       flex: '0 0 100%',
@@ -96,21 +115,26 @@ export const Gallery01Config: FenceComponent = {
     if (!images.length) {
       return `<section data-name="${key}" style="${style('empty')}">图片画廊：请在围栏内添加至少两张 Markdown 图片</section>`
     }
+    const total = images.length
     if (mode === 'vertical') {
       const items = images
         .map(
-          (image) =>
-            `<section style="${style('item')}"><img src="${escapeHtml(image.url)}" alt="${escapeHtml(image.alt)}" style="${style('img')}" /></section>`
+          (image, index) =>
+            `<section style="${style('item')}"><img src="${escapeHtml(image.url)}" alt="${escapeHtml(image.alt)}" style="${style('img')}" /><p style="${style('index')}">${index + 1} / ${total}</p></section>`
         )
         .join('')
       return `<section data-name="${key}" style="${style('wrap')}">${items}</section>`
     }
+    const hint =
+      total > 1
+        ? `<section style="${style('hint')}">左右滑动查看全部 ${total} 张图片</section>`
+        : ''
     const slides = images
       .map(
-        (image) =>
-          `<section style="${style('slide')}"><img src="${escapeHtml(image.url)}" alt="${escapeHtml(image.alt)}" style="${style('img')}" /></section>`
+        (image, index) =>
+          `<section style="${style('slide')}"><img src="${escapeHtml(image.url)}" alt="${escapeHtml(image.alt)}" style="${style('img')}" /><p style="${style('index')}">‹ ${index + 1} / ${total} ›</p></section>`
       )
       .join('')
-    return `<section data-name="${key}" style="${style('wrap')}"><section style="${style('track')}">${slides}</section></section>`
+    return `<section data-name="${key}" style="${style('wrap')}">${hint}<section class="moge-gallery-track" style="${style('track')}">${slides}</section></section>`
   },
 }
