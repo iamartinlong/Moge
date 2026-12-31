@@ -46,7 +46,7 @@ chmod +x moge-linux-amd64
 程序启动后会打印访问地址：
 
 ```text
-墨格 MOGE 1.2.0  数据目录: /path/to/data  全文检索: true
+墨格 MOGE 1.2.1  数据目录: /path/to/data  全文检索: true
 打开 http://127.0.0.1:8199
 ```
 

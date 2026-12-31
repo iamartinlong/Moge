@@ -32,7 +32,7 @@
 - GitHub：`https://github.com/iamartinlong/Moge.git`（`main` 已推送）
 - 项目结构：单仓 `web/`（React 前端）+ `server/`（Go 后端）+ `docs/` + `AGENTS.md`
 - 历史说明：新仓库使用全新初始提交（`69b426b`），已移除旧项目历史以及旧 `.workflow/`、`.husky/`、迁移计划等遗留文件；原 `Super.Weditor.Web` 仓库仅作为历史对照保留，不再作为本版本主开发目录
-- 当前发布：`v1.2.0`（Excalidraw 绘图模块及二期：导出到图片库、文章内插入绘图、绘图回收站、历史版本、6 套内置模板；编辑器自定义组件注册表/渲染契约收敛、`llms.txt` 自动生成与组件测试）；`v1.1.0` 为 MCP 图片库查询/上传/图片分组与 Skills 接入、Mermaid 主题跟随与 17 种图表组件等；`v1.0.1` 起产品命名统一为 **MOGE / moge**（可执行文件 `moge.exe`、`moge-*-amd64`，环境变量 `MOGE_*`，Cookie `moge_token`）；`v1.0.0` 为历史 `weditor` 命名版本
+- 当前发布：`v1.2.1`（上线前最终审计修复、ESLint/Prettier 与核心/绘图 E2E 接入 CI、图片库组件拆分、编辑器组件渲染缓存与预览防抖；MCP 令牌列表补齐 image scopes、上传元数据删除错误处理）；`v1.2.0` 为 Excalidraw 绘图模块及二期（导出到图片库、文章内插入绘图、绘图回收站、历史版本、6 套内置模板）与编辑器组件注册表收敛；`v1.1.0` 为 MCP 图片库查询/上传/图片分组与 Skills 接入、Mermaid 主题跟随与 17 种图表组件等；`v1.0.1` 起产品命名统一为 **MOGE / moge**（可执行文件 `moge.exe`、`moge-*-amd64`，环境变量 `MOGE_*`，Cookie `moge_token`）；`v1.0.0` 为历史 `weditor` 命名版本
 - 当前功能可用，`go test ./...`、`go vet ./...`、`pnpm typecheck`、`pnpm build` 均通过
 - 生产构建、CSP、编辑器 XSS 净化、公众号切换保存、备份导入配置隔离等关键路径已用 Playwright 实测验证
 

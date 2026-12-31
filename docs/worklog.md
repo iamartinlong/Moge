@@ -6,6 +6,10 @@
 
 ### 已完成
 
+- **v1.2.1 发版**
+  - 同步 `VERSION`、`web/package.json`、`site-docs/package.json` 为 `1.2.1`
+  - 版本内容：上线前最终审计修复（MCP 令牌列表补齐 image scopes、上传元数据删除错误处理）、ESLint/Prettier 与核心/绘图 E2E 接入 CI、图片库组件拆分、编辑器组件渲染缓存与预览防抖、文档口径统一
+  - 发布流程：`develop` 合并到 `main` 并推送 Tag `v1.2.1`，由 GitHub Release 工作流构建 Windows/Linux 单二进制与校验和
 - **最终上线审计（2026-12-31）**
   - 输出 `docs/final-audit-2026-12-31.md`：完成功能、安全、性能三维审计与部署检查清单
   - 修复 `GET /api/mcp-tokens` 返回 `scopes` 缺少 `image:read`/`image:write`（补 Go 测试）；`DELETE /api/uploads/{name}` 不再忽略元数据删除错误
