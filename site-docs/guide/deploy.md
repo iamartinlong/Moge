@@ -108,7 +108,65 @@ sudo systemctl status moge
 
 ### Windows
 
-可以把启动命令写入 `.bat` 脚本，用「任务计划程序」设置为登录时启动；或用 NSSM 等工具注册为 Windows 服务。请保持程序窗口常驻，数据目录需要有写入权限。
+可以使用 **NSSM**（Non-Sucking Service Manager）把墨格 MOGE 注册为 Windows 服务，实现开机自启、崩溃自动重启和后台运行；也可以把启动命令写入 `.bat` 脚本并用「任务计划程序」设置为登录时启动。
+
+#### 使用 NSSM 注册为 Windows 服务
+
+1. 下载 NSSM（如 `nssm-2.24.zip`），解压后把对应架构目录下的 `nssm.exe` 放到 `C:\tools\nssm\`（或加入 `PATH`），以下命令以管理员身份打开 PowerShell 执行。
+2. 假设程序位于 `C:\moge\moge.exe`，数据目录为 `D:\moge-data`：
+
+```powershell
+# 安装服务（服务名 moge）
+C:\tools\nssm\nssm.exe install moge "C:\moge\moge.exe"
+
+# 启动参数：公网/反向代理访问时加 -allow-public
+C:\tools\nssm\nssm.exe set moge AppParameters "-addr 127.0.0.1:8199 -data D:\moge-data -allow-public"
+
+# 工作目录与日志
+C:\tools\nssm\nssm.exe set moge AppDirectory "C:\moge"
+C:\tools\nssm\nssm.exe set moge AppStdout "D:\moge-data\logs\moge.log"
+C:\tools\nssm\nssm.exe set moge AppStderr "D:\moge-data\logs\moge-error.log"
+New-Item -ItemType Directory -Force D:\moge-data\logs | Out-Null
+
+# 日志按大小轮转（每文件约 10MB，旧文件按 moge.log.1 / .2 ... 轮转，需定期清理）
+C:\tools\nssm\nssm.exe set moge AppRotateFiles 1
+C:\tools\nssm\nssm.exe set moge AppRotateOnline 1
+C:\tools\nssm\nssm.exe set moge AppRotateBytes 10485760
+
+# 崩溃后自动重启
+C:\tools\nssm\nssm.exe set moge AppExit Default Restart
+C:\tools\nssm\nssm.exe set moge AppRestartDelay 3000
+
+# 启动服务
+C:\tools\nssm\nssm.exe start moge
+Get-Service moge
+```
+
+3. 验证与日常维护：
+
+```powershell
+# 健康检查
+Invoke-RestMethod http://127.0.0.1:8199/api/health
+
+# 停止 / 启动 / 重启 / 卸载
+C:\tools\nssm\nssm.exe stop moge
+C:\tools\nssm\nssm.exe start moge
+C:\tools\nssm\nssm.exe restart moge
+C:\tools\nssm\nssm.exe remove moge confirm
+
+# 查看服务配置
+C:\tools\nssm\nssm.exe dump moge
+```
+
+4. 也可以直接运行 `nssm install moge` 打开图形界面，在 **Application** 页填写程序路径与参数、**I/O** 页配置日志、**Exit actions** 页配置自动重启。
+
+注意事项：
+
+- 服务默认以 `LocalSystem` 运行，请确保该账号对程序目录和数据目录有读写权限；如需指定专用账号，可在服务属性（`services.msc`）的「登录」页修改，或在 NSSM 图形界面设置
+- 升级时先 `nssm stop moge`，备份数据目录后替换 `moge.exe`，再 `nssm start moge`
+- 通过服务运行时不会弹出命令行窗口；如需临时前台调试，先停止服务再直接执行 `moge.exe`
+- 使用 IIS 反向代理时，按上文 IIS 示例保留 `-allow-public` 且只监听 `127.0.0.1:8199`
+- 如果数据目录路径包含空格，`AppParameters` 整体用引号，路径部分单独用双引号包住
 
 ## 5. 局域网与公网访问
 
