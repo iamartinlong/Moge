@@ -73,6 +73,7 @@ try {
   const registry = await server.ssrLoadModule('/src/packages/registry.ts')
   const llmsExport = await server.ssrLoadModule('/src/packages/llmsExport.ts')
   const engine = await server.ssrLoadModule('/src/lib/markdownEngine.ts')
+  const panelState = await server.ssrLoadModule('/src/components/editor/componentPanelState.ts')
 
   await test('registry keys are unique and cover current 49 components', () => {
     const list = registry.packagesComponentList
@@ -185,6 +186,74 @@ try {
     } finally {
       component.render = originalRender
     }
+  })
+
+  await test('component panel prefs normalize invalid values and unknown keys', () => {
+    const knownKeys = new Set(registry.packagesComponentList.map((item) => item.key))
+    const knownCategories = new Set(registry.PANEL_CATEGORIES.map((item) => item.key))
+    const isKnownKey = (key) => knownKeys.has(key)
+    const isKnownCategory = (key) => knownCategories.has(key)
+    const keys = registry.packagesComponentList.map((item) => item.key)
+
+    const fallback = panelState.parseComponentPanelPrefs('{broken', isKnownKey, isKnownCategory)
+    assert.deepEqual(fallback, {
+      version: 1,
+      favorites: [],
+      recent: [],
+      scope: 'all',
+      collapsed: {},
+    })
+
+    const parsed = panelState.parseComponentPanelPrefs(
+      JSON.stringify({
+        favorites: ['Card01', 'Card01', 'Nope', 42, 'Timeline01'],
+        recent: [...keys.slice(0, 14), 'Unknown'],
+        scope: 'recent',
+        collapsed: { Headings: true, Decorates: 'yes', Unknown: true },
+      }),
+      isKnownKey,
+      isKnownCategory
+    )
+    assert.deepEqual(parsed.favorites, ['Card01', 'Timeline01'])
+    assert.equal(parsed.recent.length, panelState.COMPONENT_PANEL_RECENT_LIMIT)
+    assert.equal(parsed.recent[0], keys[0])
+    assert.equal(parsed.scope, 'recent')
+    assert.deepEqual(parsed.collapsed, { Headings: true })
+
+    const invalidScope = panelState.parseComponentPanelPrefs(
+      JSON.stringify({ scope: 'unknown', favorites: [], recent: [], collapsed: [] }),
+      isKnownKey,
+      isKnownCategory
+    )
+    assert.equal(invalidScope.scope, 'all')
+    assert.deepEqual(invalidScope.collapsed, {})
+  })
+
+  await test('component panel favorites / recent / collapsed helpers', () => {
+    assert.deepEqual(panelState.toggleFavorite([], 'Card01'), ['Card01'])
+    assert.deepEqual(panelState.toggleFavorite(['Card01', 'Card02'], 'Card01'), ['Card02'])
+
+    assert.deepEqual(panelState.recordRecent(['Card01', 'Card02'], 'Card03'), [
+      'Card03',
+      'Card01',
+      'Card02',
+    ])
+    assert.deepEqual(panelState.recordRecent(['Card01', 'Card02'], 'Card02'), ['Card02', 'Card01'])
+    const capped = panelState.recordRecent(
+      Array.from({ length: 12 }, (_, index) => `key-${index}`),
+      'new-key'
+    )
+    assert.equal(capped.length, 12)
+    assert.equal(capped[0], 'new-key')
+    assert.ok(!capped.includes('key-11'))
+
+    assert.deepEqual(panelState.toggleCollapsed({ Headings: true }, 'Headings'), {
+      Headings: false,
+    })
+    assert.deepEqual(
+      panelState.setAllCollapsed({ Headings: true }, ['Headings', 'Decorates'], true),
+      { Headings: true, Decorates: true }
+    )
   })
 
   await test('llms.txt is generated from the registry', () => {

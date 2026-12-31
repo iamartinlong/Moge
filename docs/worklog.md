@@ -6,6 +6,11 @@
 
 ### 已完成
 
+- **排版组件面板 P0–P2 功能扩展**
+  - `ComponentPanel`：标题栏移除副标题；视图 Tab 改为「全部 / 收藏 / 最近」并显示计数；全部视图保留分类折叠并增加收起/展开全部；搜索跨全部组件、自动展开命中分组、关键词高亮与清除按钮；收藏星标、最近使用（上限 12、清空）与空状态
+  - 新增 `componentPanelState.ts`（localStorage 偏好校验/去重/截断/未知 key 过滤与收藏/最近/折叠纯函数）和 `ComponentPreview.tsx`（hover/focus 延迟按需示例预览，复用当前主题样式，Mermaid 显示占位提示）
+  - `test-editor-components.mjs` 增加偏好校验与收藏/最近/折叠测试；Playwright 验证视图切换、收藏/最近持久化、搜索与预览浮层；`typecheck`/`lint`/`format:check`/`test:editor`/`build` 通过
+  - 同步文档：`docs/editor-component-panel-plan.md`（标记 P0–P2 完成）、`docs/frontend.md`、`docs/editor-design.md`、`site-docs/guide/templates.md`
 - **排版组件面板扩展研究规划**
   - 新增 `docs/editor-component-panel-plan.md`：分析 Tab 与分类折叠重叠、状态不持久、卡片辨识度等问题，提出「全部/收藏/最近」智能视图 + 分类折叠、收藏/最近使用、localStorage 偏好与 P0–P3 分阶段方案（未实施）
 - **新增编辑器组件开发指南**
