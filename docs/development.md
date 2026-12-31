@@ -59,7 +59,9 @@ cd server && go test ./... && go build -o bin/moge.exe ./cmd/moge && bash script
 - 前端使用 ESLint 9+ 扁平配置（`web/eslint.config.js`）与 Prettier（`web/.prettierrc.json`）：`pnpm -C web lint`、`pnpm -C web format:check`，修复用 `pnpm -C web lint:fix` / `pnpm -C web format`；`make lint` 依次运行 typecheck、lint 与 format:check
 - `pnpm -C web typecheck` 使用 `@typescript/native` 提供的 TypeScript 7 `tsc`；`typescript` 包名通过别名指向 `@typescript/typescript6`，供 typescript-eslint 使用兼容的 TS 6 API
 - 涉及编辑器/账号切换/上传/备份等交互变更时，建议额外用 Playwright 或浏览器手工验证并覆盖关键回归路径
-- 绘图模块回归：先构建 `server/bin/moge(.exe)`，再执行 `python scripts/e2e/drawings_mvp.py`（依赖 Python Playwright；脚本自动启动全新临时实例并校验生产 CSP、保存、手动保存/Ctrl+S、beforeunload、图片重开、保存到图片库、缩略图、导入导出、备份恢复与账号切换/双标签切号隔离）
+- 核心功能回归：先构建 `server/bin/moge(.exe)`，再执行 `python scripts/e2e/core_mvp.py`（依赖 Python Playwright；自动启动全新临时实例并校验首次初始化/改密/登录、公众号新建/切换/编辑/删除归档与隔离、文章自动保存/XSS 净化/Mermaid/回收站、图片库上传/分组/搜索/重命名/预览/批量移动删除、备份导入默认保留/勾选恢复全局配置、MCP 令牌与工具调用、无外部请求与 CSP 错误）
+- 绘图模块回归：先构建 `server/bin/moge(.exe)`，再执行 `python scripts/e2e/drawings_mvp.py`（依赖 Python Playwright；脚本自动启动全新临时实例并校验生产 CSP、保存、手动保存/Ctrl+S、beforeunload、图片重开、保存到图片库、文章内插入绘图、历史版本、回收站、绘图模板、缩略图、导入导出、备份恢复与账号切换/双标签切号隔离）
+- 两个 E2E 脚本均可通过 `--base-url` 指向已启动的全新实例；自动启动二进制时也支持 `MOGE_BIN` 环境变量指定路径（CI 的 `e2e` job 会在打包 job 之后运行两份回归）
 
 ## 4. 构建单二进制
 

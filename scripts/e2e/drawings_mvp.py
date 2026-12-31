@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import os
 import shutil
 import socket
 import subprocess
@@ -52,7 +53,9 @@ def wait_health(base: str) -> None:
 
 
 def start_server(workdir: Path) -> tuple[subprocess.Popen, str]:
-    candidates = [ROOT / "server" / "bin" / "moge.exe", ROOT / "server" / "bin" / "moge"]
+    env_bin = os.environ.get("MOGE_BIN", "").strip()
+    candidates = [Path(env_bin)] if env_bin else []
+    candidates += [ROOT / "server" / "bin" / "moge.exe", ROOT / "server" / "bin" / "moge"]
     binary = next((p for p in candidates if p.exists()), None)
     if binary is None:
         raise RuntimeError("未找到 server/bin/moge(.exe)，请先执行 bash scripts/build.sh")

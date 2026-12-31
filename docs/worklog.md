@@ -6,6 +6,10 @@
 
 ### 已完成
 
+- **工程化：非绘图核心 E2E 入仓并接入 CI**
+  - 新增 `scripts/e2e/core_mvp.py`：覆盖首次初始化/改密/登录、公众号新建/切换/编辑/删除归档与隔离、文章自动保存/XSS 净化/Mermaid/回收站、图片库上传/分组/搜索/重命名/预览/批量移动删除、备份导入默认保留/勾选恢复全局配置、MCP 令牌创建与 `list_accounts`/`create_article` 调用、账号隔离与无 CSP/外部请求检查
+  - CI 新增 `e2e` job（依赖 `package`）：下载打包 Linux 二进制，安装 Python Playwright/Chromium，依次运行 `core_mvp.py` 与 `drawings_mvp.py`（两个脚本均支持 `MOGE_BIN` 环境变量）
+  - 同步更新 `AGENTS.md`、`docs/development.md`；本地两套 E2E 全部通过
 - **工程化：ESLint + Prettier 接入 CI**
   - 新增 `web/eslint.config.js`（ESLint 9+ 扁平配置，typescript-eslint + react-hooks 基础规则）、`web/.prettierrc.json`、`web/.prettierignore`
   - 为兼容 TypeScript 7 项目：`typescript` 别名指向 `@typescript/typescript6`（提供 typescript-eslint 所需 TS 6 API），`@typescript/native` 别名保留 TypeScript 7 的 `tsc` 供 typecheck/build 使用
@@ -130,7 +134,7 @@
 
 ### 高优先级
 
-- [ ] 将绘图之外的临时 Playwright 回归脚本整理为仓库内自动化 E2E 用例并接入 CI（绘图已有 `scripts/e2e/drawings_mvp.py`）
+- [x] 将绘图之外的临时 Playwright 回归脚本整理为仓库内自动化 E2E 用例并接入 CI（`scripts/e2e/core_mvp.py`，CI `e2e` job 同时运行 core 与 drawings）
 - [x] 引入 ESLint / Prettier 检查并接入 CI
 - [ ] 进一步适配 Mermaid SVG 粘贴到微信公众号后台的兼容性（当前优先保证预览与导出正确）
 - [ ] 拆分图片库大组件 `ImageLibraryModal.tsx` 为 hooks 与独立弹窗组件
