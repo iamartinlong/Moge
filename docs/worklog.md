@@ -6,6 +6,11 @@
 
 ### 已完成
 
+- **编辑器组件 M3：渲染缓存与预览防抖**
+  - `renderer.ts` 增加组件渲染结果 LRU 缓存（200 条）：key 为组件 key + 围栏文本 + 样式签名（含影响组件内 `parseMarkdown` 的 `legend`）；引用/脚注模式跳过缓存，避免脚注副作用丢失
+  - `stores/editor.ts` 输入触发的预览刷新改为 120ms 防抖；复制/导出/样式切换等显式 `refreshPreview()` 立即刷新并取消 pending 定时器
+  - `test-editor-components.mjs` 新增缓存命中、样式/文本变更失效、引用模式绕过缓存测试
+  - 验证：`pnpm -C web typecheck`、`lint`、`format:check`、`test:editor`、`build` 通过，`python scripts/e2e/core_mvp.py` → `CORE E2E PASS`
 - **重构：拆分图片库大组件 `ImageLibraryModal.tsx`**
   - `ImageLibraryModal.tsx` 由 1232 行收敛为薄封装（仅保留编辑器插入弹窗外壳与导出兼容）
   - 新增 `components/editor/image-library/`：`useImageLibrary` hook 管理加载/分组/搜索/选择/上传/重命名/移动/删除与分组 CRUD；独立组件 `ImageLibraryManager`、`ImageCard`、`ImageUploadCard`、`ImageSearchControl`、`ImageSelectionBar`、`ImagePreviewDialog`、`ImageEditDialog`、`MoveGroupDialog`、`NewGroupDialog`、`ManageGroupsDialog`、`ImageDeleteConfirmDialog`、`GroupSelect` 与常量
@@ -125,7 +130,7 @@
 
 - [x] M1（P0）：统一围栏注册表精确分发（去除 `startsWith` 静默吞内容）、修正 `packagesComponentList` 漏 Charts、修复 `marked.use(markedAlert)` 累积与脚注重置、补组件注册/渲染/净化测试
 - [x] M2（P1）：拆分 `SnippetComponent`/`FenceComponent` 去 `any` 与隐式 `this`、统一字段解析 helper、`llms.txt` 脚本生成与一致性校验、面板读注册表、清理旧字段
-- [ ] M3（P2）：占位水合协议已完成（`componentRuntime.ts`，Mermaid 迁入，预览/复制/导出共用）；组件渲染缓存或预览防抖待做（注意引用模式脚注副作用）
+- [x] M3（P2）：占位水合协议（`componentRuntime.ts`，Mermaid 迁入，预览/复制/导出共用）+ 组件渲染 LRU 缓存（引用/脚注模式绕过）+ 120ms 预览防抖已完成
 
 ### 绘图二期（见 `excalidraw-drawings-plan.md` 第 11 节）
 

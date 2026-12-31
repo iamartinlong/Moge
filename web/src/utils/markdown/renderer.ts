@@ -98,6 +98,12 @@ export type RendererBundle = {
   buildAddition: () => string
 }
 
+const COMPONENT_CACHE_LIMIT = 200
+// 组件渲染结果缓存：key + text + 本次渲染的样式签名。
+// 仅在非引用（脚注）模式下缓存；引用模式下组件内 parseMarkdown 可能向当前渲染注册脚注，
+// 跳过缓存可避免重复渲染时丢失脚注副作用。
+const componentHtmlCache = new Map<string, string>()
+
 /**
  * 每次渲染创建一个独立的渲染器实例，脚注、列表序号与主题样式都只属于本次渲染，
  * 避免跨预览/跨界面共享可变状态。
@@ -109,6 +115,7 @@ export function createRenderer(
   const footnotes: [number, string, string][] = []
   let footnoteIndex: number = 0
   const styleMapping: ThemeStyles = buildTheme(opts)
+  const styleSignature = JSON.stringify(styleMapping) + '\u0000' + (opts.legend || '')
   let listIndex: number = 0
   let isOrdered: boolean = false
 
@@ -140,6 +147,16 @@ export function createRenderer(
   function renderComponent(componentKey: string, text: string): string | null {
     const component = findFenceComponent(componentKey)
     if (!component) return null
+    const cacheKey = opts.citeStatus ? '' : `${component.key}\u0000${text}\u0000${styleSignature}`
+    if (cacheKey) {
+      const cached = componentHtmlCache.get(cacheKey)
+      if (cached !== undefined) {
+        // 命中后移到最新位置，维持简单的 LRU 淘汰顺序
+        componentHtmlCache.delete(cacheKey)
+        componentHtmlCache.set(cacheKey, cached)
+        return cached
+      }
+    }
     const baseStyle = styleMapping.base ?? {}
     const ctx: FenceRenderContext = {
       key: component.key,
@@ -159,6 +176,13 @@ export function createRenderer(
       if (typeof html !== 'string' || html.trim() === '') {
         console.error(`组件 ${component.key} 未返回有效 HTML，已回退为代码块`)
         return null
+      }
+      if (cacheKey) {
+        if (componentHtmlCache.size >= COMPONENT_CACHE_LIMIT) {
+          const oldest = componentHtmlCache.keys().next().value
+          if (oldest !== undefined) componentHtmlCache.delete(oldest)
+        }
+        componentHtmlCache.set(cacheKey, html)
       }
       return html
     } catch (error) {

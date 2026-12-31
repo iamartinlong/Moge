@@ -84,7 +84,7 @@ Markdown (CodeMirror)
 
 ## 8. 已知限制与演进方向
 
-- 预览在每次正文变更时同步渲染（含 CSS 解析、marked 扩展注册、highlight.js）；长文输入性能可通过渲染防抖、CSS 解析缓存、Web Worker 进一步优化
+- 正文输入触发的预览渲染已做 120ms 防抖；CSS 解析结果有缓存；组件围栏结果按 `key + text + 样式签名` 做 LRU 缓存（引用/脚注模式跳过缓存）；长文仍可进一步评估 Web Worker 等离线渲染优化
 - 远端代码高亮主题依赖网络（代码高亮主题 URL）；离线场景需本地化主题资源。Mermaid 13 及其图表插件随前端构建产物打包为本地动态 chunk，不依赖外网 CDN
 - 编辑器状态模块级单例，后续可拆分为多实例会话、补充单元测试
 - `packages` 与 `utils/markdown` 为迁移自旧版 Vue 编辑器的复用代码，存在 `any` 与旧拼写（如 `babckgroundTexture`），改动时保持兼容并逐步类型化

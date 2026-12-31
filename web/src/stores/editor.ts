@@ -193,6 +193,21 @@ const activeCssContent = (s: Pick<EditorState, 'cssConfig'>) => {
 }
 
 let storeGetRef: (() => EditorState) | null = null
+let previewTimer: ReturnType<typeof setTimeout> | null = null
+const PREVIEW_DEBOUNCE_MS = 120
+const clearPreviewTimer = () => {
+  if (previewTimer !== null) {
+    clearTimeout(previewTimer)
+    previewTimer = null
+  }
+}
+const schedulePreviewRefresh = (refresh: () => void) => {
+  clearPreviewTimer()
+  previewTimer = setTimeout(() => {
+    previewTimer = null
+    refresh()
+  }, PREVIEW_DEBOUNCE_MS)
+}
 const liveBody = (): string => cm.getEditor()?.getValue() ?? storeGetRef?.().editorContent ?? ''
 
 const optionsFromState = (s: EditorState) => ({
@@ -237,6 +252,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   presetSavedAt: '',
 
   refreshPreview: () => {
+    clearPreviewTimer()
     const s = get()
     const body = liveBody() || s.editorContent || ''
     const html = renderMarkdown(body, optionsFromState(s))
@@ -347,7 +363,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   setEditorContent: (value) => {
     set({ editorContent: value })
-    get().refreshPreview()
+    schedulePreviewRefresh(get().refreshPreview)
     get().scheduleSave()
   },
 
