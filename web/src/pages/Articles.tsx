@@ -3,8 +3,11 @@ import { useNavigate } from 'react-router-dom'
 import {
   ChevronLeft,
   ChevronRight,
+  Copy,
   FilePenLine,
   FileText,
+  Folder,
+  FolderKanban,
   Loader2,
   Plus,
   Search,
@@ -27,15 +30,25 @@ import {
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/primitives'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import {
+  ManageArticleGroupsDialog,
+  MoveArticleGroupDialog,
+} from '@/components/articles/ArticleGroupDialogs'
+import {
   apiCreateArticle,
+  apiCreateArticleGroup,
   apiDeleteArticle,
+  apiDeleteArticleGroup,
   apiErrorText,
   apiGetArticle,
+  apiListArticleGroups,
   apiListArticles,
+  apiRenameArticleGroup,
   apiSaveArticle,
+  apiSetArticleGroup,
+  type ArticleGroup,
   type ArticleMeta,
 } from '@/lib/api'
-import { formatTime } from '@/lib/utils'
+import { copyText, formatTime } from '@/lib/utils'
 
 type StatusFilter = 'all' | 'draft' | 'published'
 
@@ -52,6 +65,10 @@ export function ArticlesPage() {
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState('')
   const [deleteTarget, setDeleteTarget] = useState<ArticleMeta | null>(null)
+  const [groups, setGroups] = useState<ArticleGroup[]>([])
+  const [activeGroup, setActiveGroup] = useState('all')
+  const [manageGroupsOpen, setManageGroupsOpen] = useState(false)
+  const [groupTarget, setGroupTarget] = useState<ArticleMeta | null>(null)
   const fileRef = useRef<HTMLInputElement | null>(null)
 
   useEffect(() => {
@@ -62,15 +79,49 @@ export function ArticlesPage() {
     return () => clearTimeout(timer)
   }, [keywordInput])
 
+  const loadGroups = useCallback(async () => {
+    try {
+      setGroups(await apiListArticleGroups())
+    } catch (e) {
+      setError(apiErrorText(e))
+    }
+  }, [])
+
+  useEffect(() => {
+    void loadGroups()
+  }, [loadGroups])
+
+  useEffect(() => {
+    if (
+      activeGroup !== 'all' &&
+      activeGroup !== '__ungrouped__' &&
+      !groups.some((group) => group.id === activeGroup)
+    ) {
+      setActiveGroup('all')
+    }
+  }, [groups, activeGroup])
+
+  const selectedGroupName =
+    activeGroup === 'all' || activeGroup === '__ungrouped__'
+      ? ''
+      : (groups.find((group) => group.id === activeGroup)?.name ?? '')
+
   const load = useCallback(async () => {
     setLoading(true)
     setError('')
     try {
+      const groupParam =
+        activeGroup === 'all'
+          ? ''
+          : activeGroup === '__ungrouped__'
+            ? '__ungrouped__'
+            : selectedGroupName
       const res = await apiListArticles(
         keyword,
         pageSize,
         (page - 1) * pageSize,
-        status === 'all' ? '' : status
+        status === 'all' ? '' : status,
+        groupParam
       )
       setItems(res.items ?? [])
       setTotal(res.total ?? 0)
@@ -79,7 +130,7 @@ export function ArticlesPage() {
     } finally {
       setLoading(false)
     }
-  }, [keyword, page, pageSize, status])
+  }, [keyword, page, pageSize, status, activeGroup, selectedGroupName])
 
   useEffect(() => {
     void load()
@@ -111,6 +162,68 @@ export function ArticlesPage() {
       await load()
     } catch (e) {
       toast.error(`导入失败：${apiErrorText(e)}`)
+    }
+  }
+
+  const handleCopyTitle = async (item: ArticleMeta) => {
+    const title = item.title || '未命名文章'
+    try {
+      await copyText(title)
+      toast.success('已复制标题')
+    } catch {
+      toast.error('复制失败')
+    }
+  }
+
+  const handleCreateGroup = async (name: string) => {
+    try {
+      const group = await apiCreateArticleGroup(name)
+      toast.success(`已创建分组「${group.name}」`)
+      await loadGroups()
+      return true
+    } catch (e) {
+      toast.error(`创建分组失败：${apiErrorText(e)}`)
+      return false
+    }
+  }
+
+  const handleRenameGroup = async (id: string, name: string) => {
+    try {
+      await apiRenameArticleGroup(id, name)
+      toast.success('分组已重命名')
+      await loadGroups()
+      await load()
+      return true
+    } catch (e) {
+      toast.error(`重命名失败：${apiErrorText(e)}`)
+      return false
+    }
+  }
+
+  const handleDeleteGroup = async (id: string) => {
+    try {
+      await apiDeleteArticleGroup(id)
+      toast.success('分组已删除，组内文章已移到未分组')
+      if (activeGroup === id) setActiveGroup('all')
+      await loadGroups()
+      await load()
+      return true
+    } catch (e) {
+      toast.error(`删除分组失败：${apiErrorText(e)}`)
+      return false
+    }
+  }
+
+  const handleMoveArticle = async (articleId: string, groupName: string) => {
+    try {
+      await apiSetArticleGroup(articleId, groupName)
+      toast.success(groupName ? `已移到「${groupName}」` : '已移到未分组')
+      await loadGroups()
+      await load()
+      return true
+    } catch (e) {
+      toast.error(`设置分组失败：${apiErrorText(e)}`)
+      return false
     }
   }
 
@@ -153,20 +266,52 @@ export function ArticlesPage() {
         </div>
       )}
 
-      <div className="flex flex-col justify-between gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center">
-        <Tabs
-          value={status}
-          onValueChange={(v) => {
-            setStatus(v as StatusFilter)
-            setPage(1)
-          }}
-        >
-          <TabsList>
-            <TabsTrigger value="all">全部</TabsTrigger>
-            <TabsTrigger value="draft">草稿</TabsTrigger>
-            <TabsTrigger value="published">已发布</TabsTrigger>
-          </TabsList>
-        </Tabs>
+      <div className="flex flex-col justify-between gap-3 rounded-xl border bg-card p-4 xl:flex-row xl:items-center">
+        <div className="flex flex-wrap items-center gap-2">
+          <Tabs
+            value={status}
+            onValueChange={(v) => {
+              setStatus(v as StatusFilter)
+              setPage(1)
+            }}
+          >
+            <TabsList>
+              <TabsTrigger value="all">全部</TabsTrigger>
+              <TabsTrigger value="draft">草稿</TabsTrigger>
+              <TabsTrigger value="published">已发布</TabsTrigger>
+            </TabsList>
+          </Tabs>
+          <Select
+            value={activeGroup}
+            onValueChange={(value) => {
+              setActiveGroup(value)
+              setPage(1)
+            }}
+          >
+            <SelectTrigger className="h-9 w-[156px] rounded-md" aria-label="按分组筛选文章">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">全部分组</SelectItem>
+              <SelectItem value="__ungrouped__">未分组</SelectItem>
+              {groups.map((group) => (
+                <SelectItem key={group.id} value={group.id}>
+                  {group.name}（{group.count}）
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-9"
+            onClick={() => setManageGroupsOpen(true)}
+            title="管理文章分组"
+          >
+            <FolderKanban />
+            管理分组
+          </Button>
+        </div>
         <div className="flex items-center gap-2">
           <div className="relative w-full sm:w-72">
             <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -204,6 +349,7 @@ export function ArticlesPage() {
             <thead className="bg-muted/40">
               <tr className="border-b text-left text-xs text-muted-foreground">
                 <th className="px-4 py-3 font-medium">标题</th>
+                <th className="px-4 py-3 font-medium">分组</th>
                 <th className="px-4 py-3 font-medium">作者</th>
                 <th className="px-4 py-3 font-medium">状态</th>
                 <th className="px-4 py-3 font-medium">字数</th>
@@ -214,16 +360,16 @@ export function ArticlesPage() {
             <tbody>
               {loading && items.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-14 text-center text-muted-foreground">
+                  <td colSpan={7} className="py-14 text-center text-muted-foreground">
                     <Loader2 className="mx-auto size-5 animate-spin" />
                   </td>
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-14 text-center">
+                  <td colSpan={7} className="py-14 text-center">
                     <div className="flex flex-col items-center gap-3 text-muted-foreground">
                       <FileText className="size-8 opacity-40" />
-                      {keyword || status !== 'all'
+                      {keyword || status !== 'all' || activeGroup !== 'all'
                         ? '没有匹配的文章'
                         : '还没有文章，点「新建文章」开始'}
                     </div>
@@ -233,18 +379,41 @@ export function ArticlesPage() {
                 items.map((item) => (
                   <tr key={item.id} className="border-b last:border-0 hover:bg-muted/30">
                     <td className="max-w-[360px] px-4 py-3">
-                      <button
-                        className="block w-full truncate text-left font-medium hover:underline"
-                        onClick={() => navigate(`/design/${item.id}`)}
-                        title={item.title || '未命名文章'}
-                      >
-                        {item.title || '未命名文章'}
-                      </button>
+                      <div className="flex items-start gap-1">
+                        <button
+                          className="min-w-0 flex-1 truncate text-left font-medium hover:underline"
+                          onClick={() => navigate(`/design/${item.id}`)}
+                          title={item.title || '未命名文章'}
+                        >
+                          {item.title || '未命名文章'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyTitle(item)}
+                          title="复制标题"
+                          aria-label={`复制标题 ${item.title || '未命名文章'}`}
+                          className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                        >
+                          <Copy className="size-3.5" />
+                        </button>
+                      </div>
                       {item.summary ? (
                         <div className="mt-0.5 truncate text-xs text-muted-foreground">
                           {item.summary}
                         </div>
                       ) : null}
+                    </td>
+                    <td className="px-4 py-3">
+                      <button
+                        type="button"
+                        onClick={() => setGroupTarget(item)}
+                        title="设置文章分组"
+                        aria-label={`设置文章分组 ${item.title || '未命名文章'}`}
+                        className="inline-flex max-w-[140px] items-center gap-1 rounded-md border border-border/70 bg-background px-2 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                      >
+                        <Folder className="size-3 shrink-0" />
+                        <span className="truncate">{item.group || '未分组'}</span>
+                      </button>
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">{item.author || '-'}</td>
                     <td className="px-4 py-3">
@@ -342,10 +511,29 @@ export function ArticlesPage() {
             await apiDeleteArticle(deleteTarget.id)
             toast.success('已移到回收站')
             await load()
+            await loadGroups()
           } catch (e) {
             toast.error(`删除失败：${apiErrorText(e)}`)
           }
         }}
+      />
+
+      <ManageArticleGroupsDialog
+        open={manageGroupsOpen}
+        groups={groups}
+        onOpenChange={setManageGroupsOpen}
+        onCreate={handleCreateGroup}
+        onRename={handleRenameGroup}
+        onDelete={handleDeleteGroup}
+      />
+
+      <MoveArticleGroupDialog
+        article={groupTarget}
+        groups={groups}
+        onOpenChange={(open) => {
+          if (!open) setGroupTarget(null)
+        }}
+        onMove={handleMoveArticle}
       />
     </div>
   )

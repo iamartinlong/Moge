@@ -6,6 +6,12 @@
 
 ### 已完成
 
+- **文章库：标题复制与文章分组**
+  - 文章库标题右侧增加复制图标（`copyText`，成功/失败 toast）；新增「分组」列，点击分组徽标打开设置文章分组弹窗
+  - 文章分组后端：`doc.Article`/`store.Meta` 增加 `group`，`articles` 表增加 `group_name` 及迁移、`article_groups` 表；支持分组列表/新建/重命名/删除与单篇移动；重命名/删除同步改写文章（含回收站文章）front matter；`Reindex()` 从 front matter 自动注册分组；分组名 1-24 字且禁止保留名 `all`/`__ungrouped__`
+  - API：`GET/POST/PUT/DELETE /api/article-groups`、`PUT /api/articles/{id}/group`、`GET /api/articles?group=...`；备份通过文章 front matter 保留分组归属
+  - 前端文章库：状态标签 + 分组筛选 Select + 管理分组弹窗 + 移动分组弹窗；新增 `components/articles/ArticleGroupDialogs.tsx`
+  - 测试：Go store/httpapi 新增分组 CRUD/筛选/重命名/删除/Reindex 测试；Playwright 验证复制标题、新建/重命名/删除分组、按分组筛选、移动分组与编辑器保存保留分组；文档同步 `api.md`、`data-model.md`、`frontend.md`、`site-docs/guide/articles.md`
 - **排版组件面板与 Mermaid 预览专项审计**
   - 输出 `docs/audit-2026-12-31-editor-panel.md`：功能/安全/性能/可访问性审计与验证记录
   - 修复：收藏空状态文案方向、星标改用 `text-warning` token 且点击区域扩大到 24px、预览切换 key 重新挂载避免闪帧、窗口 resize 关闭浮层、加载态增加 `role="status"`、同步规划文档旧描述
@@ -161,8 +167,8 @@
 
 ### 功能待办
 
-- [ ] 文章库：标题增加复制图标
-- [ ] 文章增加分组能力
+- [x] 文章库：标题增加复制图标
+- [x] 文章增加分组能力
 
 ### 编辑器组件扩展机制改进（见 `editor-component-extension-plan.md` 第 5 节）
 

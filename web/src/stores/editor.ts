@@ -79,6 +79,7 @@ const blankDraft = (): ArticleDetail => ({
   summary: '',
   author: '',
   status: 'draft',
+  group: '',
   preset_id: '',
   style: {},
   word_count: 0,

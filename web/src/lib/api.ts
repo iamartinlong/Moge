@@ -10,6 +10,7 @@ export interface ArticleMeta {
   summary: string
   author: string
   status: string
+  group: string
   preset_id: string
   style: Record<string, any>
   word_count: number
@@ -24,6 +25,13 @@ export interface ArticleDetail extends ArticleMeta {
 export interface ArticleListResult {
   items: ArticleMeta[]
   total: number
+}
+
+export interface ArticleGroup {
+  id: string
+  name: string
+  created_at: string
+  count: number
 }
 
 export interface Preset {
@@ -233,10 +241,11 @@ export const apiUploadAccountAvatar = (id: string, file: File | Blob) => {
 export const apiDashboard = () => apiFetch<DashboardData>('/api/dashboard')
 
 // ---- 文章 ----
-export const apiListArticles = (q = '', limit = 20, offset = 0, status = '') =>
+export const apiListArticles = (q = '', limit = 20, offset = 0, status = '', group = '') =>
   apiFetch<ArticleListResult>(
     `/api/articles?q=${encodeURIComponent(q)}&limit=${limit}&offset=${offset}` +
-      (status ? `&status=${encodeURIComponent(status)}` : '')
+      (status ? `&status=${encodeURIComponent(status)}` : '') +
+      (group ? `&group=${encodeURIComponent(group)}` : '')
   )
 
 export const apiGetArticle = (id: string) => apiFetch<ArticleDetail>(`/api/articles/${id}`)
@@ -255,6 +264,30 @@ export const apiSaveArticle = (detail: ArticleDetail) =>
 
 export const apiDeleteArticle = (id: string) =>
   apiFetch<void>(`/api/articles/${id}`, { method: 'DELETE' })
+
+export const apiSetArticleGroup = (id: string, group: string) =>
+  apiFetch<ArticleDetail>(`/api/articles/${id}/group`, {
+    method: 'PUT',
+    body: JSON.stringify({ group }),
+  })
+
+export const apiListArticleGroups = () =>
+  apiFetch<{ items: ArticleGroup[] }>('/api/article-groups').then((r) => r.items ?? [])
+
+export const apiCreateArticleGroup = (name: string) =>
+  apiFetch<ArticleGroup>('/api/article-groups', {
+    method: 'POST',
+    body: JSON.stringify({ name }),
+  })
+
+export const apiRenameArticleGroup = (id: string, name: string) =>
+  apiFetch<ArticleGroup>(`/api/article-groups/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify({ name }),
+  })
+
+export const apiDeleteArticleGroup = (id: string) =>
+  apiFetch<void>(`/api/article-groups/${id}`, { method: 'DELETE' })
 
 // ---- 样式方案 ----
 export const apiListPresets = () =>

@@ -105,6 +105,7 @@ CREATE TABLE articles (
   summary     TEXT NOT NULL DEFAULT '',
   author      TEXT NOT NULL DEFAULT '',
   status      TEXT NOT NULL DEFAULT 'draft',   -- draft | published
+  group_name  TEXT NOT NULL DEFAULT '',        -- 文章分组名（空=未分组）
   preset_id   TEXT NOT NULL DEFAULT '',
   style_json  TEXT NOT NULL DEFAULT '{}',
   body        TEXT NOT NULL DEFAULT '',        -- 冗余正文，用于 1-2 字短词 LIKE 搜索
@@ -114,6 +115,13 @@ CREATE TABLE articles (
   updated_at  TEXT NOT NULL
 );
 CREATE INDEX idx_articles_updated ON articles(updated_at DESC);
+CREATE INDEX idx_articles_group ON articles(group_name);
+
+CREATE TABLE article_groups (
+  id          TEXT PRIMARY KEY,
+  name        TEXT NOT NULL UNIQUE,           -- 1-24 字，不能为 all / __ungrouped__
+  created_at  TEXT NOT NULL
+);
 
 CREATE VIRTUAL TABLE articles_fts USING fts5(
   id UNINDEXED, title, body, tokenize='trigram'
@@ -182,9 +190,10 @@ CREATE INDEX idx_drawing_versions_saved ON drawing_versions(drawing_id, saved_at
 1. `CREATE TABLE IF NOT EXISTS` 初始化 schema
 2. `ALTER TABLE articles ADD COLUMN author ...`（历史兼容）
 3. `ALTER TABLE articles ADD COLUMN body ...`
-4. `ALTER TABLE upload_meta ADD COLUMN keywords ...`
-5. 检测/创建 FTS5 trigram 虚拟表
-6. `Reindex()` 以 `articles/*.md` 重建索引（缺失补建、孤儿清理、字段回写）
+4. `ALTER TABLE articles ADD COLUMN group_name ...`
+5. `ALTER TABLE upload_meta ADD COLUMN keywords ...`
+6. 检测/创建 FTS5 trigram 虚拟表
+7. `Reindex()` 以 `articles/*.md` 重建索引（缺失补建、孤儿清理、字段回写；文章 front matter 中出现的分组名会自动注册到 `article_groups`）
 
 ### 4.2 文章文件格式
 
@@ -195,6 +204,7 @@ title: 文章标题
 summary: 摘要
 author: 作者
 status: draft
+group: 技术
 preset_id: preset-id
 style:
   color: "#0f766e"
@@ -206,6 +216,7 @@ style:
 - 文件名为 `<id>.md`，`id` 必须匹配 `^[0-9A-Za-z_-]{6,64}$`
 - `Store.Save()` 先写临时文件 + `Sync()` + `Rename()` 原子替换文件，再更新 SQLite 索引；索引可由 `Reindex()` 重建
 - 状态仅允许 `draft` / `published`
+- `group` 为文章分组名（可省略/空=未分组，最多 24 字）；分组归属保存在 front matter 中，随文章备份/导入一起迁移；重命名/删除分组会同步改写组内文章文件（含回收站中的文章）
 - 标题最多 64 字、摘要 120 字、作者 8 字（超出截断，空标题归一化为「未命名文章」）
 
 ## 5. 图片库模型

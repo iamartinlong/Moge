@@ -312,12 +312,12 @@ func TestShortQuerySearchesBody(t *testing.T) {
 		t.Fatal(err)
 	}
 	// 1 个汉字的短查询走 LIKE 回退，也必须能命中正文
-	items, total, err := s.ListFiltered("猫", "", 10, 0)
+	items, total, err := s.ListFiltered("猫", "", "", 10, 0)
 	if err != nil || total != 1 || len(items) != 1 || items[0].Title != "普通标题" {
 		t.Fatalf("短查询应命中正文: total=%d items=%+v err=%v", total, items, err)
 	}
 	// 3 个字符以上走 FTS 也命中正文
-	items, total, err = s.ListFiltered("猫咪在", "", 10, 0)
+	items, total, err = s.ListFiltered("猫咪在", "", "", 10, 0)
 	if err != nil || total != 1 || len(items) != 1 {
 		t.Fatalf("FTS 查询应命中正文: total=%d items=%+v err=%v", total, items, err)
 	}

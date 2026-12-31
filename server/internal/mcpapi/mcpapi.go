@@ -431,7 +431,7 @@ func New(accounts *account.Service, authSvc *auth.Service, version string) http.
 		if in.Offset < 0 {
 			in.Offset = 0
 		}
-		items, total, err := st.ListFiltered(strings.TrimSpace(in.Query), strings.TrimSpace(in.Status), limit, in.Offset)
+		items, total, err := st.ListFiltered(strings.TrimSpace(in.Query), strings.TrimSpace(in.Status), "", limit, in.Offset)
 		if err != nil {
 			return nil, out, fmt.Errorf("查询文章失败: %w", err)
 		}

@@ -32,6 +32,7 @@ type Meta struct {
 	Summary   string         `json:"summary"`
 	Author    string         `json:"author"`
 	Status    string         `json:"status"`
+	Group     string         `json:"group"`
 	PresetID  string         `json:"preset_id"`
 	Style     map[string]any `json:"style"`
 	WordCount int            `json:"word_count"`
@@ -71,20 +72,22 @@ func wordCount(md string) int {
 	return n
 }
 
-const metaColumns = `articles.id, articles.title, articles.summary, articles.author, articles.status, articles.preset_id, articles.style_json, articles.word_count, articles.created_at, articles.updated_at`
+const metaColumns = `articles.id, articles.title, articles.summary, articles.author, articles.status, articles.group_name, articles.preset_id, articles.style_json, articles.word_count, articles.created_at, articles.updated_at`
 
 func (s *Store) scanMeta(rows *sql.Rows) (Meta, error) {
 	var (
 		m       Meta
 		author  sql.NullString
+		group   sql.NullString
 		preset  sql.NullString
 		style   string
 		created sql.NullString
 	)
-	if err := rows.Scan(&m.ID, &m.Title, &m.Summary, &author, &m.Status, &preset, &style, &m.WordCount, &created, &m.UpdatedAt); err != nil {
+	if err := rows.Scan(&m.ID, &m.Title, &m.Summary, &author, &m.Status, &group, &preset, &style, &m.WordCount, &created, &m.UpdatedAt); err != nil {
 		return m, err
 	}
 	m.Author = author.String
+	m.Group = group.String
 	m.PresetID = preset.String
 	m.CreatedAt = created.String
 	m.Style = map[string]any{}
@@ -95,11 +98,11 @@ func (s *Store) scanMeta(rows *sql.Rows) (Meta, error) {
 }
 
 func (s *Store) List(query string, limit, offset int) ([]Meta, int, error) {
-	return s.ListFiltered(query, "", limit, offset)
+	return s.ListFiltered(query, "", "", limit, offset)
 }
 
-// ListFiltered 支持按状态过滤（all/draft/published），供文章库标签页分页使用。
-func (s *Store) ListFiltered(query, status string, limit, offset int) ([]Meta, int, error) {
+// ListFiltered 支持按状态（all/draft/published）与分组过滤（all/__ungrouped__/分组名），供文章库标签页分页使用。
+func (s *Store) ListFiltered(query, status, group string, limit, offset int) ([]Meta, int, error) {
 	if limit <= 0 || limit > 200 {
 		limit = 50
 	}
@@ -115,6 +118,14 @@ func (s *Store) ListFiltered(query, status string, limit, offset int) ([]Meta, i
 	if status == "draft" || status == "published" {
 		conds = append(conds, "articles.status = ?")
 		args = append(args, status)
+	}
+	switch group {
+	case "", "all":
+	case "__ungrouped__":
+		conds = append(conds, "articles.group_name = ''")
+	default:
+		conds = append(conds, "articles.group_name = ?")
+		args = append(args, group)
 	}
 	switch {
 	case query == "":
@@ -198,6 +209,7 @@ func (s *Store) Get(id string) (Detail, error) {
 		Summary:   a.Summary,
 		Author:    a.Author,
 		Status:    a.Status,
+		Group:     a.Group,
 		PresetID:  a.PresetID,
 		Style:     a.Style,
 		WordCount: wordCount(a.Body),
@@ -212,11 +224,12 @@ func (s *Store) metaOf(id string) (Meta, error) {
 	var (
 		m       Meta
 		author  sql.NullString
+		group   sql.NullString
 		preset  sql.NullString
 		style   string
 		created sql.NullString
 	)
-	err := row.Scan(&m.ID, &m.Title, &m.Summary, &author, &m.Status, &preset, &style, &m.WordCount, &created, &m.UpdatedAt)
+	err := row.Scan(&m.ID, &m.Title, &m.Summary, &author, &m.Status, &group, &preset, &style, &m.WordCount, &created, &m.UpdatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Meta{}, nil
 	}
@@ -224,6 +237,7 @@ func (s *Store) metaOf(id string) (Meta, error) {
 		return Meta{}, err
 	}
 	m.Author = author.String
+	m.Group = group.String
 	m.PresetID = preset.String
 	m.CreatedAt = created.String
 	m.Style = map[string]any{}
@@ -237,6 +251,7 @@ const (
 	maxTitle   = 64
 	maxSummary = 120
 	maxAuthor  = 8
+	maxGroup   = 24
 )
 
 func clampText(s string, max int) string {
@@ -254,13 +269,17 @@ func normalize(a doc.Article) doc.Article {
 	}
 	a.Summary = clampText(a.Summary, maxSummary)
 	a.Author = clampText(strings.TrimSpace(a.Author), maxAuthor)
+	a.Group = clampText(strings.TrimSpace(a.Group), maxGroup)
+	if a.Group == "all" || a.Group == "__ungrouped__" {
+		a.Group = ""
+	}
 	return a
 }
 
 // normalizeDetail 把 Meta 的元信息收敛到微信能接受的长度
 func normalizeDetail(m Meta) Meta {
-	a := normalize(doc.Article{Title: m.Title, Summary: m.Summary, Author: m.Author})
-	m.Title, m.Summary, m.Author = a.Title, a.Summary, a.Author
+	a := normalize(doc.Article{Title: m.Title, Summary: m.Summary, Author: m.Author, Group: m.Group})
+	m.Title, m.Summary, m.Author, m.Group = a.Title, a.Summary, a.Author, a.Group
 	return m
 }
 
@@ -277,14 +296,18 @@ func (s *Store) indexFromFile(id string, a doc.Article) (Meta, error) {
 	if a.Style == nil {
 		styleJSON = []byte("{}")
 	}
+	if err := s.ensureArticleGroup(a.Group); err != nil {
+		return Meta{}, err
+	}
 	_, err = s.db.Exec(`
-		INSERT INTO articles (id, title, summary, author, status, preset_id, style_json, body, file, word_count, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		INSERT INTO articles (id, title, summary, author, status, group_name, preset_id, style_json, body, file, word_count, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(id) DO UPDATE SET
 			title = excluded.title, summary = excluded.summary, author = excluded.author, status = excluded.status,
+			group_name = excluded.group_name,
 			preset_id = excluded.preset_id, style_json = excluded.style_json, body = excluded.body,
 			file = excluded.file, word_count = excluded.word_count`,
-		id, a.Title, a.Summary, a.Author, a.Status, a.PresetID, string(styleJSON), a.Body, filepath.Base(s.articleFile(id)), wordCount(a.Body), now, now)
+		id, a.Title, a.Summary, a.Author, a.Status, a.Group, a.PresetID, string(styleJSON), a.Body, filepath.Base(s.articleFile(id)), wordCount(a.Body), now, now)
 	if err != nil {
 		return Meta{}, err
 	}
@@ -324,7 +347,10 @@ func (s *Store) Save(d Detail) (Detail, error) {
 		return Detail{}, err
 	}
 
-	a := doc.Article{ID: d.ID, Title: d.Title, Summary: d.Summary, Author: d.Author, Status: d.Status, PresetID: d.PresetID, Style: d.Style, Body: d.Body}
+	if err := s.ensureArticleGroup(d.Group); err != nil {
+		return Detail{}, err
+	}
+	a := doc.Article{ID: d.ID, Title: d.Title, Summary: d.Summary, Author: d.Author, Status: d.Status, Group: d.Group, PresetID: d.PresetID, Style: d.Style, Body: d.Body}
 	if err := writeFileAtomic(s.articleFile(d.ID), a.Encode()); err != nil {
 		return Detail{}, err
 	}
@@ -338,20 +364,21 @@ func (s *Store) Save(d Detail) (Detail, error) {
 	}
 	fileName := filepath.Base(s.articleFile(d.ID))
 	if _, err := s.db.Exec(`
-		INSERT INTO articles (id, title, summary, author, status, preset_id, style_json, body, file, word_count, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		INSERT INTO articles (id, title, summary, author, status, group_name, preset_id, style_json, body, file, word_count, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(id) DO UPDATE SET
 			title = excluded.title,
 			summary = excluded.summary,
 			author = excluded.author,
 			status = excluded.status,
+			group_name = excluded.group_name,
 			preset_id = excluded.preset_id,
 			style_json = excluded.style_json,
 			body = excluded.body,
 			file = excluded.file,
 			word_count = excluded.word_count,
 			updated_at = excluded.updated_at`,
-		d.ID, d.Title, d.Summary, d.Author, d.Status, d.PresetID, string(styleJSON), d.Body, fileName, d.WordCount, d.CreatedAt, d.UpdatedAt); err != nil {
+		d.ID, d.Title, d.Summary, d.Author, d.Status, d.Group, d.PresetID, string(styleJSON), d.Body, fileName, d.WordCount, d.CreatedAt, d.UpdatedAt); err != nil {
 		return Detail{}, err
 	}
 	if err := s.indexText(d.ID, d.Title, d.Body); err != nil {
@@ -457,11 +484,14 @@ func (s *Store) Reindex() error {
 		if status != "draft" && status != "published" {
 			status = "draft"
 		}
-		// author/body 必须一起回写：这里漏过一列，导入还原后列表里的作者或短词搜索就会停留在旧值上
+		if err := s.ensureArticleGroup(a.Group); err != nil {
+			return err
+		}
+		// author/body/group_name 必须一起回写：这里漏过一列，导入还原后列表里的作者、分组或短词搜索就会停留在旧值上
 		if _, err := s.db.Exec(`
-			UPDATE articles SET title = ?, summary = ?, author = ?, status = ?, preset_id = ?, style_json = ?, body = ?, word_count = ?, file = ?
+			UPDATE articles SET title = ?, summary = ?, author = ?, status = ?, group_name = ?, preset_id = ?, style_json = ?, body = ?, word_count = ?, file = ?
 			WHERE id = ?`,
-			a.Title, a.Summary, a.Author, status, a.PresetID, string(styleJSON), a.Body, wordCount(a.Body), e.Name(), id); err != nil {
+			a.Title, a.Summary, a.Author, status, a.Group, a.PresetID, string(styleJSON), a.Body, wordCount(a.Body), e.Name(), id); err != nil {
 			return err
 		}
 		if err := s.indexText(id, a.Title, a.Body); err != nil {
