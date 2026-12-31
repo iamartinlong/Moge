@@ -6,6 +6,8 @@
 
 ### 已完成
 
+- **编辑器布局组件研究与规划**
+  - 输出 `docs/editor-layout-components-research.md`：盘点现有组件缺口，提出独立「布局」面板大类与 P0（Spacer01、Divider01、Columns01、ImageText01）/ P1（LayoutBox01、Callout01、Steps01、Compare01）/ P2（StatGrid01、Align01）组件规格、语法、公众号兼容约束与真机验证清单（未实施）
 - **竞品借鉴 P0–P2 落地**
   - P0：发布前检查（`lib/preflight.ts` + `PreflightDialog`：图片地址审计/宽表格/外链/背景图，支持复制外链地址清单与继续复制/导出）；文末作者介绍（`utils/markdown/authorIntro.ts`，StylePanel 页面页开关与文本，随 style 保存并进入预览/复制/导出）；精选风格预设（`stylePresets.ts`，StylePanel 一键应用 6 套原创风格组合）
   - P1：图片画廊围栏组件 `Gallery01`（左右滑动/竖排，插入弹窗从图片库多选）与 `llms.txt`/测试计数更新为 50；富文本粘贴转 Markdown（`lib/pasteMarkdown.ts`，MarkdownEditor paste 事件，保留纯 Markdown 粘贴）；复制失败手动复制弹窗（`ManualCopyDialog`）；快捷命令面板（`CommandPalette`，`Ctrl/⌘+Shift+P`）
