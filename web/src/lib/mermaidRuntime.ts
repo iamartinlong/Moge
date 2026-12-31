@@ -7,6 +7,18 @@ let mermaidPromise: Promise<MermaidApi> | null = null
 let initialized = false
 let renderSeq = 0
 const inFlightNodes = new WeakSet<HTMLElement>()
+// Mermaid 内部会复用临时 DOM 与全局状态；文章预览、复制导出与组件 hover 预览可能同时触发渲染，
+// 这里统一串行排队，避免并发渲染互相干扰。
+let renderQueue: Promise<unknown> = Promise.resolve()
+
+function enqueueRender<T>(task: () => Promise<T>): Promise<T> {
+  const next = renderQueue.then(task, task)
+  renderQueue = next.then(
+    () => undefined,
+    () => undefined
+  )
+  return next
+}
 
 async function loadMermaid(): Promise<MermaidApi> {
   if (!mermaidPromise) {
@@ -158,7 +170,11 @@ export async function renderMermaidInElement(
     node.setAttribute('data-mermaid-rendering', 'true')
     const id = nextId()
     try {
-      const result = await mermaid.render(id, source, { config, placeholders: true })
+      const result = await enqueueRender(async () => {
+        if (options.signal?.aborted) return null
+        return mermaid.render(id, source, { config, placeholders: true })
+      })
+      if (!result) continue
       if (options.signal?.aborted) continue
       if (node.parentNode === null) continue
       node.replaceWith(svgFromResult(result))

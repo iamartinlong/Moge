@@ -74,6 +74,7 @@ try {
   const llmsExport = await server.ssrLoadModule('/src/packages/llmsExport.ts')
   const engine = await server.ssrLoadModule('/src/lib/markdownEngine.ts')
   const panelState = await server.ssrLoadModule('/src/components/editor/componentPanelState.ts')
+  const mermaidCache = await server.ssrLoadModule('/src/lib/mermaidPreviewCache.ts')
 
   await test('registry keys are unique and cover current 49 components', () => {
     const list = registry.packagesComponentList
@@ -254,6 +255,33 @@ try {
       panelState.setAllCollapsed({ Headings: true }, ['Headings', 'Decorates'], true),
       { Headings: true, Decorates: true }
     )
+  })
+
+  await test('mermaid preview cache keys include theme options and evict LRU', () => {
+    const base = {
+      theme: 'default',
+      primaryColor: '#0f766e',
+      fontFamily: 'sans-serif',
+      fontSize: '15px',
+    }
+    const source = 'graph LR\nA-->B'
+    const key1 = mermaidCache.buildMermaidPreviewCacheKey(source, base)
+    const key2 = mermaidCache.buildMermaidPreviewCacheKey(source, { ...base, theme: 'grace' })
+    const key3 = mermaidCache.buildMermaidPreviewCacheKey(source, { ...base, fontSize: '17px' })
+    assert.notEqual(key1, key2)
+    assert.notEqual(key1, key3)
+    assert.notEqual(key2, key3)
+
+    mermaidCache.clearMermaidPreviewCache()
+    for (let index = 0; index < 31; index++) {
+      mermaidCache.setMermaidPreviewCache(`k${index}`, `v${index}`)
+    }
+    assert.equal(mermaidCache.getMermaidPreviewCache('k0'), undefined)
+    assert.equal(mermaidCache.getMermaidPreviewCache('k1'), 'v1')
+    mermaidCache.setMermaidPreviewCache('k31', 'v31')
+    assert.equal(mermaidCache.getMermaidPreviewCache('k1'), 'v1')
+    assert.equal(mermaidCache.getMermaidPreviewCache('k2'), undefined)
+    mermaidCache.clearMermaidPreviewCache()
   })
 
   await test('llms.txt is generated from the registry', () => {

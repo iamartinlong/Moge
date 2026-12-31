@@ -6,6 +6,10 @@
 
 ### 已完成
 
+- **Mermaid 组件 hover 预览实时渲染**
+  - `ComponentPreview.tsx` 对 Mermaid 占位节点调用 `hydrateComponents` 实时渲染 SVG，增加加载骨架与失败回退源码，Mermaid 浮层宽度 400px
+  - 新增 `lib/mermaidPreviewCache.ts`：按源码 + 主题/主色/字体/字号做 30 条 LRU 缓存；`lib/mermaidRuntime.ts` 增加全局串行渲染队列，避免文章预览/复制导出/hover 预览并发渲染冲突
+  - `test-editor-components.mjs` 增加缓存 key 与 LRU 淘汰测试；Playwright 验证首次渲染约 860ms、缓存命中约 322ms、切换模板与主题重渲染正常
 - **排版组件面板 P0–P2 功能扩展**
   - `ComponentPanel`：标题栏移除副标题；视图 Tab 改为「全部 / 收藏 / 最近」并显示计数；全部视图保留分类折叠并增加收起/展开全部；搜索跨全部组件、自动展开命中分组、关键词高亮与清除按钮；收藏星标、最近使用（上限 12、清空）与空状态
   - 新增 `componentPanelState.ts`（localStorage 偏好校验/去重/截断/未知 key 过滤与收藏/最近/折叠纯函数）和 `ComponentPreview.tsx`（hover/focus 延迟按需示例预览，复用当前主题样式，Mermaid 显示占位提示）

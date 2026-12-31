@@ -77,7 +77,7 @@ Markdown (CodeMirror)
 ## 7. 模板与组件
 
 - `ARTICLE_TEMPLATES`（`web/src/lib/articleTemplates.ts`）：6 套场景模板（编辑手记、实战教程、活动预告、人物专访、周报盘点、节日散文），`/templates` 页面可预览与用模板新建
-- `packages/`：按分类组织（Charts/Mermaid 17 种图表配置、Decorates/Cards/Borders/Timelines/Scrolls、Heading/Common/Recommand/Mores）；`packages/registry.ts` 是唯一注册表，`findFenceComponent` 按围栏首个 token 精确匹配已注册的 `FenceComponent`，未知/小写/仅插入片段（`h1`–`h6`、Mermaid 配置）回退为普通代码块不丢内容；`h1`–`h6` 与 Mermaid 配置为 `SnippetComponent`（仅提供 `insert` 片段）；组件 `render(ctx)` 使用显式 `text/style/parseMarkdown/key` 上下文，不依赖 `this` / 全局 `marked` 状态；组件面板支持按中文名/英文图表类型/关键字搜索（搜索跨全部分类、高亮关键词、自动展开命中分组），提供「全部 / 收藏 / 最近」视图、收藏星标、最近使用（上限 12）、分类折叠持久化（`componentPanelState.ts` / localStorage `moge-editor-component-panel-v1`）、全部展开/收起与 hover/focus 示例预览浮层（`ComponentPreview.tsx`，复用当前主题样式并经 `renderMarkdown` 净化）
+- `packages/`：按分类组织（Charts/Mermaid 17 种图表配置、Decorates/Cards/Borders/Timelines/Scrolls、Heading/Common/Recommand/Mores）；`packages/registry.ts` 是唯一注册表，`findFenceComponent` 按围栏首个 token 精确匹配已注册的 `FenceComponent`，未知/小写/仅插入片段（`h1`–`h6`、Mermaid 配置）回退为普通代码块不丢内容；`h1`–`h6` 与 Mermaid 配置为 `SnippetComponent`（仅提供 `insert` 片段）；组件 `render(ctx)` 使用显式 `text/style/parseMarkdown/key` 上下文，不依赖 `this` / 全局 `marked` 状态；组件面板支持按中文名/英文图表类型/关键字搜索（搜索跨全部分类、高亮关键词、自动展开命中分组），提供「全部 / 收藏 / 最近」视图、收藏星标、最近使用（上限 12）、分类折叠持久化（`componentPanelState.ts` / localStorage `moge-editor-component-panel-v1`）、全部展开/收起与 hover/focus 示例预览浮层（`ComponentPreview.tsx`，复用当前主题样式并经 `renderMarkdown` 净化；Mermaid 实时水合为 SVG 并带 LRU 缓存与串行渲染队列）
 - `web/public/llms.txt` 由 `web/scripts/generate-llms-txt.mjs` 根据注册表生成（`pnpm -C web llms:generate` / `llms:check`）；组件注册、渲染与净化回归测试：`pnpm -C web test:editor`
 - `TemplateModal` 模板快速插入；`ComponentPanel` 组件面板；`TableModal`、`ReadmoreModal`、`CssEditorModal` 等弹窗
 - 模板预览同样通过 `renderMarkdown`（已净化）

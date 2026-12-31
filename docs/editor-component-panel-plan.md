@@ -222,7 +222,8 @@ type ComponentPanelPrefs = {
 - 2026-12-31：完成 P0–P2。
   - `ComponentPanel.tsx`：标题栏收敛；视图 Tab 改为 `全部 / 收藏 / 最近`（含计数）；全部视图保留分类折叠并新增「收起全部/展开全部」；搜索跨全部组件、自动展开命中分组并高亮关键词、带清除按钮；收藏星标（位于卡片右下角，不挤压标题，阻止冒泡不触发插入）；最近使用（上限 12、清空）；收藏/最近/搜索空状态。
   - `componentPanelState.ts`：localStorage 偏好 `moge-editor-component-panel-v1`，纯函数校验/去重/截断/未知 key 过滤与收藏/最近/折叠更新；面板同时监听 `storage` 事件同步多标签页偏好。
-  - `ComponentPreview.tsx`：卡片 hover/focus 延迟 180ms 按需渲染示例浮层，复用当前主题/主色/字体/样式方案，`renderMarkdown` 净化后展示；Mermaid 显示源码占位与主题提示；滚动/离开/插入时自动关闭。
+  - `ComponentPreview.tsx`：卡片 hover/focus 延迟 180ms 按需渲染示例浮层，复用当前主题/主色/字体/样式方案，`renderMarkdown` 净化后展示；滚动/离开/插入时自动关闭。Mermaid 组件通过 `hydrateComponents` 实时水合为 SVG（加载中骨架、失败回退源码），宽浮层 400px；`mermaidPreviewCache.ts` 按源码 + 主题/主色/字体/字号做 30 条 LRU 缓存，`mermaidRuntime.ts` 增加全局串行渲染队列避免预览/导出并发冲突。
+  - 2026-12-31 补充：Mermaid hover 预览由源码降级改为实时 SVG 渲染；Playwright 验证首次渲染约 860ms、缓存命中约 322ms、切换模板与主题后重渲染正常。
   - 测试：`web/scripts/test-editor-components.mjs` 增加偏好校验与收藏/最近/折叠纯函数测试；Playwright 验证标题栏、视图切换、收藏/最近持久化、跨分类搜索与预览浮层。
   - 说明：星标按钮放在卡片右下角以让出标题空间；面板宽度保持 246px。
 
