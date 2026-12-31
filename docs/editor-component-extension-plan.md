@@ -3,6 +3,7 @@
 > 评审日期：2026-12-30
 > 范围：`web/src/packages/`（组件定义与面板数据）、`web/src/utils/markdown/renderer.ts`（围栏分发与 marked 渲染器）、`web/src/lib/markdownEngine.ts`（渲染入口与净化）、`web/src/components/editor/ComponentPanel.tsx`、`web/public/llms.txt`
 > 目标：保留“Markdown 围栏代码块 = 排版组件”的语法，收敛注册、分发、类型契约与渲染状态，让后续新增组件成为低心智负担的常规操作。
+> 面向开发者的操作步骤见 [editor-component-guide.md](./editor-component-guide.md)。
 
 ## 1. 结论
 
