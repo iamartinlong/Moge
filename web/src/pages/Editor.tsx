@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   ClipboardCopy,
   Code2,
+  Columns2,
   Command,
   Download,
   Eye,
@@ -67,6 +68,7 @@ import { CssEditorModal } from '@/components/editor/CssEditorModal'
 import { ImageLibraryModal } from '@/components/editor/ImageLibraryModal'
 import { DrawingPickerModal } from '@/components/editor/DrawingPickerModal'
 import { GalleryInsertDialog } from '@/components/editor/GalleryInsertDialog'
+import { ImageTextInsertDialog } from '@/components/editor/ImageTextInsertDialog'
 import { PreflightDialog } from '@/components/editor/PreflightDialog'
 import { ManualCopyDialog } from '@/components/editor/ManualCopyDialog'
 import { CommandPalette, type CommandAction } from '@/components/editor/CommandPalette'
@@ -355,6 +357,7 @@ export function EditorPage() {
   const [readmoreOpen, setReadmoreOpen] = useState(false)
   const [imageOpen, setImageOpen] = useState(false)
   const [galleryOpen, setGalleryOpen] = useState(false)
+  const [imageTextOpen, setImageTextOpen] = useState(false)
   const [drawingPickerOpen, setDrawingPickerOpen] = useState(false)
   const [cssOpen, setCssOpen] = useState(false)
   const [metaOpen, setMetaOpen] = useState(false)
@@ -743,6 +746,12 @@ ${content}
       run: () => setGalleryOpen(true),
     },
     {
+      id: 'image-text',
+      label: '插入图文混排',
+      icon: <Columns2 />,
+      run: () => setImageTextOpen(true),
+    },
+    {
       id: 'drawing',
       label: '插入绘图',
       icon: <Shapes />,
@@ -894,6 +903,9 @@ ${content}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setGalleryOpen(true)}>
                 <GalleryHorizontal /> 图片画廊
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setImageTextOpen(true)}>
+                <Columns2 /> 图文混排
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setDrawingPickerOpen(true)}>
                 <Shapes /> 插入绘图
@@ -1221,6 +1233,7 @@ ${content}
       <TemplateModal open={templateOpen} onOpenChange={setTemplateOpen} />
       <ImageLibraryModal open={imageOpen} onOpenChange={setImageOpen} />
       <GalleryInsertDialog open={galleryOpen} onOpenChange={setGalleryOpen} />
+      <ImageTextInsertDialog open={imageTextOpen} onOpenChange={setImageTextOpen} />
       <PreflightDialog
         open={preflightOpen}
         result={preflightResult}

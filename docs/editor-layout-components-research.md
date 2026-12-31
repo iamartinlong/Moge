@@ -1,7 +1,7 @@
 # 编辑器布局组件研究与规划
 
 > 日期：2026-12-31
-> 状态：研究规划（未实施）
+> 状态：P0–P2 核心组件已实施（见第 9 节实施记录）
 > 范围：排版工作台组件体系（`web/src/packages/`）、组件面板分类、公众号复制兼容性；不涉及后端接口与数据模型。
 
 ## 1. 现状盘点
@@ -221,7 +221,15 @@
 - `StatGrid01`、`Align01`、更多布局预设（如三列指标、图文卡片变体）
 - 评估是否在组件面板增加「最近使用/收藏」已有能力之外的「布局模板」组合（例如“左右图文 + 提示框 + 步骤条”一键插入）
 
-## 8. 待确认决策
+## 8. 实施记录
+
+- 2026-12-31：完成独立「布局」面板大类与 9 个布局组件：
+  - `Spacer01` 空白间隔（height 8–120px）、`Divider01` 分割线（solid/dashed/dotted/gradient + text + margin）、`Columns01` 左右布局（ratio/left/right/gap）、`ImageText01` 图文混排（image/alt/position/ratio + 正文）
+  - `LayoutBox01` 通用容器（plain/card/tint/dashed）、`Callout01` 提示框（info/tip/warning/success）、`Steps01` 步骤条、`Compare01` 对比卡片、`StatGrid01` 数据指标组
+  - 新增「插入 → 图文混排」弹窗 `ImageTextInsertDialog`；组件面板新增「布局」Tab；`llms.txt` 自动增加 Layout 分节；组件总数 50 → 59；`test:editor` 覆盖全部组件示例渲染与注册校验
+  - 待真机验证：Spacer 高度是否保留、Columns/Compare/ImageText 在手机微信的换行与宽度表现、Steps/Callout 颜色；仍未实现 `Align01` 与折叠容器
+
+## 9. 待确认决策（已按推荐默认值实施）
 
 1. 是否新增独立「布局」面板大类（推荐），还是先放在「小组件」下？
 2. P0 是否包含 `ImageText01` 插入弹窗，还是先提供组件示例手动填 URL？

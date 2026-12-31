@@ -6,6 +6,11 @@
 
 ### 已完成
 
+- **编辑器布局组件 P0–P2 实施**
+  - 新增独立「布局」面板大类（`PackagesCategoryEnum.LAYOUT`）与 9 个布局组件：Spacer01、Divider01、Columns01、ImageText01、LayoutBox01、Callout01、Steps01、Compare01、StatGrid01
+  - 新增「插入 → 图文混排」弹窗（`ImageTextInsertDialog`），从当前公众号图片库选图并填写标题/正文/位置/宽度
+  - `llms.txt` 自动生成增加 Layout 分节；组件总数 50 → 59；`test:editor` 校验通过；文档/组件计数同步
+  - 待真机验证：Spacer 高度、Columns/Compare/ImageText 手机端宽度与换行、Callout/Steps 样式
 - **编辑器布局组件研究与规划**
   - 输出 `docs/editor-layout-components-research.md`：盘点现有组件缺口，提出独立「布局」面板大类与 P0（Spacer01、Divider01、Columns01、ImageText01）/ P1（LayoutBox01、Callout01、Steps01、Compare01）/ P2（StatGrid01、Align01）组件规格、语法、公众号兼容约束与真机验证清单（未实施）
 - **竞品借鉴 P0–P2 落地**

@@ -3,6 +3,7 @@ import type { ExtendedProperties } from '@/types/markdown'
 export enum PackagesCategoryEnum {
   DECORATES = 'Decorates',
   HEADINGS = 'Headings',
+  LAYOUT = 'Layout',
   CHARTS = 'Charts',
   COLLECTION = 'Collection',
 }
@@ -45,6 +46,7 @@ export type ComponentConfig = FenceComponent | SnippetComponent
 export type PackagesType = {
   [PackagesCategoryEnum.DECORATES]: ComponentConfig[]
   [PackagesCategoryEnum.HEADINGS]: ComponentConfig[]
+  [PackagesCategoryEnum.LAYOUT]: ComponentConfig[]
   [PackagesCategoryEnum.CHARTS]: ComponentConfig[]
   [PackagesCategoryEnum.COLLECTION]: ComponentConfig[]
 }

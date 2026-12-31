@@ -26,7 +26,7 @@
 - 卡片、边框、时间轴、自定义标题等组件的文本字段支持常规 Markdown（如加粗、链接、行内代码），但不要写 `<script>`、`<iframe>`、表单等不安全 HTML。
 - 创建文章后默认保存为草稿，请在回复中给出文章 ID、标题和排版链接 `/design/<文章ID>`。
 
-## 组件目录（共 50 个组件）
+## 组件目录（共 59 个组件）
 
 ### 排版组件 / 标题（Headings）
 
@@ -235,6 +235,147 @@ thusday
 ```Heading10
 标题-H03
 子标题
+```
+````
+
+### 布局组件（Layout）
+
+#### 空白间隔（Key: `Spacer01`）
+
+- 分类：间距
+
+示例：
+
+````markdown
+```Spacer01
+height: 24
+```
+````
+
+#### 分割线（Key: `Divider01`）
+
+- 分类：间距
+
+示例：
+
+````markdown
+```Divider01
+style: solid
+text: 下一章
+```
+````
+
+#### 左右布局（Key: `Columns01`）
+
+- 分类：分栏
+
+示例：
+
+````markdown
+```Columns01
+ratio: 1:1
+left:
+左侧要点一
+
+左侧要点二
+right:
+右侧要点一
+
+右侧要点二
+```
+````
+
+#### 图文混排（Key: `ImageText01`）
+
+- 分类：分栏
+
+示例：
+
+````markdown
+```ImageText01
+image: /uploads/example/image-text.jpg
+alt: 产品截图
+position: left
+ratio: 35
+title: 标题或要点
+这里写说明文字，支持 Markdown。
+```
+````
+
+#### 通用容器（Key: `LayoutBox01`）
+
+- 分类：容器
+
+示例：
+
+````markdown
+```LayoutBox01
+variant: card
+padding: 16
+radius: 8
+这里是容器内容，支持 Markdown。
+```
+````
+
+#### 提示框（Key: `Callout01`）
+
+- 分类：内容
+
+示例：
+
+````markdown
+```Callout01
+type: tip
+title: 小提示
+这里是提示内容，支持 Markdown。
+```
+````
+
+#### 步骤条（Key: `Steps01`）
+
+- 分类：内容
+
+示例：
+
+````markdown
+```Steps01
+1. 准备素材
+先把需要的图片和文字准备好。
+2. 开始排版
+按步骤完成排版并预览。
+```
+````
+
+#### 对比卡片（Key: `Compare01`）
+
+- 分类：分栏
+
+示例：
+
+````markdown
+```Compare01
+left_title: 优点
+right_title: 缺点
+left:
+- 优点一
+- 优点二
+right:
+- 缺点一
+- 缺点二
+```
+````
+
+#### 数据指标组（Key: `StatGrid01`）
+
+- 分类：内容
+
+示例：
+
+````markdown
+```StatGrid01
+columns: 2
+42 | 篇文章
+98% | 满意度
 ```
 ````
 
