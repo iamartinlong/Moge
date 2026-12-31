@@ -109,7 +109,7 @@ Permissions-Policy: camera=(), microphone=(), geolocation=()
 | 数据文件权限 | 数据目录 0755、文件 0644，多用户主机其他本地用户可读 | 共享主机上收紧为 0700/0600 |
 | CSP `style-src` 允许 https 与 inline | 兼容主题/外部代码高亮 CSS | 如需更严格可本地化代码高亮主题并收窄来源 |
 | 无前端 ESLint/自动化测试 CI | 依赖 typecheck 与人工/临时 E2E | 增加 ESLint/Prettier、Playwright 用例进 CI |
-| 备份不含图片/回收站 | 跨环境恢复后图片引用失效 | 提供“完整备份含上传图片”选项 |
+| 备份不含图片/回收站 | 跨环境恢复后图片引用失效 | 已确认不提供完整备份（2026-12-31）；图片素材按需单独备份 `data/accounts/<id>/uploads/` |
 | MCP 令牌无额外频控 | 持有有效令牌可高频调用 | 公网场景在网关层加限流 |
 | 单 SQLite 连接/账号 | 写请求串行；已对 last_used_at 做节流 | 大量并发时可分库/连接池优化 |
 | 登录页暴露管理员用户名 | `/api/auth/status` 返回 username 用于预填 | 公网部署可通过配置关闭返回 |

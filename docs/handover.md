@@ -160,7 +160,7 @@ bash scripts/build.sh 20261228
 1. 图片库组件 `ImageLibraryModal.tsx` 体量大，建议拆分为 hooks 与独立弹窗组件
 2. 清理历史遗留的 per-account `store` 中 `presets/settings` 表与旧方法（当前全局配置以 `app.db` 为准）
 3. 引入 ESLint / Prettier 检查与 Playwright 自动化回归测试进 CI
-4. 备份目前不含图片库/回收站/头像，建议提供“完整公众号备份”
+4. 备份范围已确认（2026-12-31）：不提供包含图片库/回收站/头像的“完整公众号备份”；备份仍仅含活动文章、活动绘图与全局配置快照，图片素材按需备份 `data/accounts/<id>/uploads/` 与 `data/avatars/`
 5. 图片库全量列表、无虚拟滚动，图片量大时建议分页/虚拟列表
 6. 编辑器每次输入同步渲染预览，长文性能可通过 debounce/CSS 缓存/Web Worker 进一步优化
 7. 低风险安全项：静态 `/uploads`、`/avatars` 为公开访问（随机文件名）、数据文件权限 0644/0755、登录页返回管理员用户名等，详见 `docs/security.md` 第 9 节
