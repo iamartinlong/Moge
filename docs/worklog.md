@@ -6,6 +6,11 @@
 
 ### 已完成
 
+- **重构：拆分图片库大组件 `ImageLibraryModal.tsx`**
+  - `ImageLibraryModal.tsx` 由 1232 行收敛为薄封装（仅保留编辑器插入弹窗外壳与导出兼容）
+  - 新增 `components/editor/image-library/`：`useImageLibrary` hook 管理加载/分组/搜索/选择/上传/重命名/移动/删除与分组 CRUD；独立组件 `ImageLibraryManager`、`ImageCard`、`ImageUploadCard`、`ImageSearchControl`、`ImageSelectionBar`、`ImagePreviewDialog`、`ImageEditDialog`、`MoveGroupDialog`、`NewGroupDialog`、`ManageGroupsDialog`、`ImageDeleteConfirmDialog`、`GroupSelect` 与常量
+  - 保持原有 DOM 文案/aria-label/交互语义不变；同步更新 `docs/frontend.md`
+  - 验证：`pnpm -C web typecheck`、`lint`、`format:check`、`test:editor`、`build` 通过，`python scripts/e2e/core_mvp.py` → `CORE E2E PASS`（覆盖图片库上传/分组/搜索/重命名/预览/批量移动删除）
 - **工程化：非绘图核心 E2E 入仓并接入 CI**
   - 新增 `scripts/e2e/core_mvp.py`：覆盖首次初始化/改密/登录、公众号新建/切换/编辑/删除归档与隔离、文章自动保存/XSS 净化/Mermaid/回收站、图片库上传/分组/搜索/重命名/预览/批量移动删除、备份导入默认保留/勾选恢复全局配置、MCP 令牌创建与 `list_accounts`/`create_article` 调用、账号隔离与无 CSP/外部请求检查
   - CI 新增 `e2e` job（依赖 `package`）：下载打包 Linux 二进制，安装 Python Playwright/Chromium，依次运行 `core_mvp.py` 与 `drawings_mvp.py`（两个脚本均支持 `MOGE_BIN` 环境变量）
@@ -137,7 +142,7 @@
 - [x] 将绘图之外的临时 Playwright 回归脚本整理为仓库内自动化 E2E 用例并接入 CI（`scripts/e2e/core_mvp.py`，CI `e2e` job 同时运行 core 与 drawings）
 - [x] 引入 ESLint / Prettier 检查并接入 CI
 - [ ] 进一步适配 Mermaid SVG 粘贴到微信公众号后台的兼容性（当前优先保证预览与导出正确）
-- [ ] 拆分图片库大组件 `ImageLibraryModal.tsx` 为 hooks 与独立弹窗组件
+- [x] 拆分图片库大组件 `ImageLibraryModal.tsx` 为 hooks 与独立弹窗组件
 - [ ] 提供包含图片库、回收站、头像的「完整公众号备份」
 
 ### 其他改进
