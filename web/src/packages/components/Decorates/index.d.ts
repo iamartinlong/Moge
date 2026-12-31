@@ -4,7 +4,7 @@ export enum ChatCategoryEnum {
   CARD = 'CARD',
   MORE = 'Mores',
   TIMELINE = 'Timeline',
-  SCROLL = 'Scrolls'
+  SCROLL = 'Scrolls',
 }
 
 export enum ChatCategoryEnumName {
@@ -13,5 +13,5 @@ export enum ChatCategoryEnumName {
   CARD = '卡片',
   MORE = '更多',
   SCROLL = '滚动',
-  TIMELINE = '时间轴'
+  TIMELINE = '时间轴',
 }

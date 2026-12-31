@@ -133,7 +133,10 @@ export function EditorToolbar() {
       <ToolButton label="引用" onClick={() => insertAtLineStart('> ')}>
         <Quote className="!size-3.5" />
       </ToolButton>
-      <ToolButton label="描边居中 (Ctrl/⌘ + M)" onClick={() => wrapSelection('<center>', '</center>')}>
+      <ToolButton
+        label="描边居中 (Ctrl/⌘ + M)"
+        onClick={() => wrapSelection('<center>', '</center>')}
+      >
         <AlignCenter className="!size-3.5" />
       </ToolButton>
       <ToolButton label="分割线" onClick={() => insertLineBlock('---')}>

@@ -77,7 +77,7 @@ Permissions-Policy: camera=(), microphone=(), geolocation=()
 | 备份导入 | 请求体 `MaxBytesReader`（zip 512MB + 16MB 边界），先限制再解析 multipart；zip 条目 ≤5000、解压总大小 ≤512MB、单条目 ≤64MB |
 | 图片上传 | 10MB，服务端按内容 MIME 检测仅允许 PNG/JPG/GIF/WEBP |
 | 头像上传 | 5MB，同样内容类型检测 |
-| MCP | 请求体限制 16MB |
+| MCP | 请求体限制 20MB（`POST /mcp` 使用 `MaxBytesReader`） |
 | 登录/初始化 | 每 IP 10 次/5 分钟的内存限流 |
 | 批量图片操作 | 名称去重，单次数量 ≤10000 |
 
@@ -108,8 +108,8 @@ Permissions-Policy: camera=(), microphone=(), geolocation=()
 | 静态图片/头像公开访问 | `/uploads/*`、`/avatars/*` 无需登录，仅依赖随机文件名（不可猜测） | 公网部署依赖反向代理访问控制或后续增加签名 URL |
 | 数据文件权限 | 数据目录 0755、文件 0644，多用户主机其他本地用户可读 | 共享主机上收紧为 0700/0600 |
 | CSP `style-src` 允许 https 与 inline | 兼容主题/外部代码高亮 CSS | 如需更严格可本地化代码高亮主题并收窄来源 |
-| 无前端 ESLint/自动化测试 CI | 依赖 typecheck 与人工/临时 E2E | 增加 ESLint/Prettier、Playwright 用例进 CI |
-| 备份不含图片/回收站 | 跨环境恢复后图片引用失效 | 提供“完整备份含上传图片”选项 |
+| 前端工程化 | 已接入 ESLint/Prettier、`core_mvp.py` 与 `drawings_mvp.py` 并纳入 CI | 保持 CI 绿灯，新增功能同步补充 E2E |
+| 备份不含图片/回收站 | 跨环境恢复后图片引用失效 | 已确认不提供完整备份（2026-12-31）；图片素材按需单独备份 `data/accounts/<id>/uploads/` |
 | MCP 令牌无额外频控 | 持有有效令牌可高频调用 | 公网场景在网关层加限流 |
 | 单 SQLite 连接/账号 | 写请求串行；已对 last_used_at 做节流 | 大量并发时可分库/连接池优化 |
 | 登录页暴露管理员用户名 | `/api/auth/status` 返回 username 用于预填 | 公网部署可通过配置关闭返回 |

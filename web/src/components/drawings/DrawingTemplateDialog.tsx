@@ -26,13 +26,7 @@ interface PreviewElement {
   points?: number[][]
 }
 
-function TemplatePreview({
-  scene,
-  markerId,
-}: {
-  scene: DrawingScene
-  markerId: string
-}) {
+function TemplatePreview({ scene, markerId }: { scene: DrawingScene; markerId: string }) {
   const elements = (Array.isArray(scene.elements) ? scene.elements : []) as PreviewElement[]
   if (elements.length === 0) {
     return (
@@ -94,9 +88,7 @@ function TemplatePreview({
         const h = Number(el.height ?? 0)
         const stroke = el.strokeColor || '#1e293b'
         const fill =
-          el.backgroundColor && el.backgroundColor !== 'transparent'
-            ? el.backgroundColor
-            : 'none'
+          el.backgroundColor && el.backgroundColor !== 'transparent' ? el.backgroundColor : 'none'
         if (el.type === 'rectangle') {
           return (
             <rect

@@ -58,7 +58,7 @@ export function TemplatesPage() {
     return renderTemplatePreview(preview, useAccent ? preview.accent : '#0f766e')
   }, [preview, useAccent])
 
-  const useTemplate = (tpl: ArticleTemplate) => {
+  const handleUseTemplate = (tpl: ArticleTemplate) => {
     setPreview(null)
     navigate(`/design?template=${encodeURIComponent(tpl.id)}`)
   }
@@ -139,7 +139,7 @@ export function TemplatesPage() {
                   <Button variant="outline" size="sm" onClick={() => setPreview(tpl)}>
                     <Eye /> 预览
                   </Button>
-                  <Button size="sm" onClick={() => useTemplate(tpl)}>
+                  <Button size="sm" onClick={() => handleUseTemplate(tpl)}>
                     <Sparkles /> 使用
                   </Button>
                 </div>
@@ -162,7 +162,13 @@ export function TemplatesPage() {
             <div className="max-h-[65vh] overflow-y-auto rounded-xl bg-muted/50 p-4">
               <div
                 className="preview-paper mx-auto w-full max-w-[420px] rounded-xl p-5 shadow-sm"
-                style={{ ['--md-primary-color' as string]: preview ? (useAccent ? preview.accent : '#0f766e') : undefined }}
+                style={{
+                  ['--md-primary-color' as string]: preview
+                    ? useAccent
+                      ? preview.accent
+                      : '#0f766e'
+                    : undefined,
+                }}
                 dangerouslySetInnerHTML={{ __html: previewHtml }}
               />
             </div>
@@ -178,10 +184,7 @@ export function TemplatesPage() {
                 </div>
               </div>
               <label className="flex cursor-pointer items-center gap-2 text-sm">
-                <Checkbox
-                  checked={useAccent}
-                  onCheckedChange={(v) => setUseAccent(v === true)}
-                />
+                <Checkbox checked={useAccent} onCheckedChange={(v) => setUseAccent(v === true)} />
                 使用推荐主色
               </label>
               <p className="text-xs leading-5 text-muted-foreground">
@@ -191,7 +194,7 @@ export function TemplatesPage() {
                 <Button variant="outline" className="flex-1" onClick={() => setPreview(null)}>
                   关闭
                 </Button>
-                <Button className="flex-1" onClick={() => preview && useTemplate(preview)}>
+                <Button className="flex-1" onClick={() => preview && handleUseTemplate(preview)}>
                   <Sparkles /> 用此模板新建
                 </Button>
               </div>

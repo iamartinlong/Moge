@@ -13,20 +13,34 @@ import { useAccountStore } from '@/stores/account'
 import { AppShell } from '@/components/layout/AppShell'
 import { LoginPage } from '@/pages/Login'
 
-const DashboardPage = lazy(() => import('@/pages/Dashboard').then((m) => ({ default: m.DashboardPage })))
-const ArticlesPage = lazy(() => import('@/pages/Articles').then((m) => ({ default: m.ArticlesPage })))
-const TemplatesPage = lazy(() => import('@/pages/Templates').then((m) => ({ default: m.TemplatesPage })))
+const DashboardPage = lazy(() =>
+  import('@/pages/Dashboard').then((m) => ({ default: m.DashboardPage }))
+)
+const ArticlesPage = lazy(() =>
+  import('@/pages/Articles').then((m) => ({ default: m.ArticlesPage }))
+)
+const TemplatesPage = lazy(() =>
+  import('@/pages/Templates').then((m) => ({ default: m.TemplatesPage }))
+)
 const ImagesPage = lazy(() => import('@/pages/Images').then((m) => ({ default: m.ImagesPage })))
-const DrawingsPage = lazy(() => import('@/pages/Drawings').then((m) => ({ default: m.DrawingsPage })))
+const DrawingsPage = lazy(() =>
+  import('@/pages/Drawings').then((m) => ({ default: m.DrawingsPage }))
+)
 const DrawingEditorPage = lazy(() =>
   import('@/pages/DrawingEditor').then((m) => ({ default: m.DrawingEditorPage }))
 )
 const PresetsPage = lazy(() => import('@/pages/Presets').then((m) => ({ default: m.PresetsPage })))
 const TrashPage = lazy(() => import('@/pages/Trash').then((m) => ({ default: m.TrashPage })))
 const BackupPage = lazy(() => import('@/pages/Backup').then((m) => ({ default: m.BackupPage })))
-const McpAccessPage = lazy(() => import('@/pages/McpAccess').then((m) => ({ default: m.McpAccessPage })))
-const SettingsPage = lazy(() => import('@/pages/Settings').then((m) => ({ default: m.SettingsPage })))
-const AccountsPage = lazy(() => import('@/pages/Accounts').then((m) => ({ default: m.AccountsPage })))
+const McpAccessPage = lazy(() =>
+  import('@/pages/McpAccess').then((m) => ({ default: m.McpAccessPage }))
+)
+const SettingsPage = lazy(() =>
+  import('@/pages/Settings').then((m) => ({ default: m.SettingsPage }))
+)
+const AccountsPage = lazy(() =>
+  import('@/pages/Accounts').then((m) => ({ default: m.AccountsPage }))
+)
 const EditorPage = lazy(() => import('@/pages/Editor').then((m) => ({ default: m.EditorPage })))
 
 function LoadingScreen() {

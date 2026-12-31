@@ -2,6 +2,40 @@
 
 > 记录近期已完成事项、验证结果和后续待办；更完整的交接信息见 [handover.md](./handover.md)，历史审计遗留项见 [audit-report.md](./audit-report.md)。
 
+## 2026-12-31
+
+### 已完成
+
+- **v1.2.1 发版**
+  - 同步 `VERSION`、`web/package.json`、`site-docs/package.json` 为 `1.2.1`
+  - 版本内容：上线前最终审计修复（MCP 令牌列表补齐 image scopes、上传元数据删除错误处理）、ESLint/Prettier 与核心/绘图 E2E 接入 CI、图片库组件拆分、编辑器组件渲染缓存与预览防抖、文档口径统一
+  - 发布流程：`develop` 合并到 `main` 并推送 Tag `v1.2.1`，由 GitHub Release 工作流构建 Windows/Linux 单二进制与校验和
+- **最终上线审计（2026-12-31）**
+  - 输出 `docs/final-audit-2026-12-31.md`：完成功能、安全、性能三维审计与部署检查清单
+  - 修复 `GET /api/mcp-tokens` 返回 `scopes` 缺少 `image:read`/`image:write`（补 Go 测试）；`DELETE /api/uploads/{name}` 不再忽略元数据删除错误
+  - 统一 MCP 请求体上限文档为 20MB、补齐 scope 文档、更新安全残余风险表
+  - 验证通过：Go 测试/vet、前端 typecheck/lint/format:check/test:editor/llms:check/build、文档站构建、`core_mvp.py`（CORE E2E PASS）与 `drawings_mvp.py`（DRAWINGS E2E PASS）
+- **编辑器组件 M3：渲染缓存与预览防抖**
+  - `renderer.ts` 增加组件渲染结果 LRU 缓存（200 条）：key 为组件 key + 围栏文本 + 样式签名（含影响组件内 `parseMarkdown` 的 `legend`）；引用/脚注模式跳过缓存，避免脚注副作用丢失
+  - `stores/editor.ts` 输入触发的预览刷新改为 120ms 防抖；复制/导出/样式切换等显式 `refreshPreview()` 立即刷新并取消 pending 定时器
+  - `test-editor-components.mjs` 新增缓存命中、样式/文本变更失效、引用模式绕过缓存测试
+  - 验证：`pnpm -C web typecheck`、`lint`、`format:check`、`test:editor`、`build` 通过，`python scripts/e2e/core_mvp.py` → `CORE E2E PASS`
+- **重构：拆分图片库大组件 `ImageLibraryModal.tsx`**
+  - `ImageLibraryModal.tsx` 由 1232 行收敛为薄封装（仅保留编辑器插入弹窗外壳与导出兼容）
+  - 新增 `components/editor/image-library/`：`useImageLibrary` hook 管理加载/分组/搜索/选择/上传/重命名/移动/删除与分组 CRUD；独立组件 `ImageLibraryManager`、`ImageCard`、`ImageUploadCard`、`ImageSearchControl`、`ImageSelectionBar`、`ImagePreviewDialog`、`ImageEditDialog`、`MoveGroupDialog`、`NewGroupDialog`、`ManageGroupsDialog`、`ImageDeleteConfirmDialog`、`GroupSelect` 与常量
+  - 保持原有 DOM 文案/aria-label/交互语义不变；同步更新 `docs/frontend.md`
+  - 验证：`pnpm -C web typecheck`、`lint`、`format:check`、`test:editor`、`build` 通过，`python scripts/e2e/core_mvp.py` → `CORE E2E PASS`（覆盖图片库上传/分组/搜索/重命名/预览/批量移动删除）
+- **工程化：非绘图核心 E2E 入仓并接入 CI**
+  - 新增 `scripts/e2e/core_mvp.py`：覆盖首次初始化/改密/登录、公众号新建/切换/编辑/删除归档与隔离、文章自动保存/XSS 净化/Mermaid/回收站、图片库上传/分组/搜索/重命名/预览/批量移动删除、备份导入默认保留/勾选恢复全局配置、MCP 令牌创建与 `list_accounts`/`create_article` 调用、账号隔离与无 CSP/外部请求检查
+  - CI 新增 `e2e` job（依赖 `package`）：下载打包 Linux 二进制，安装 Python Playwright/Chromium，依次运行 `core_mvp.py` 与 `drawings_mvp.py`（两个脚本均支持 `MOGE_BIN` 环境变量）
+  - 同步更新 `AGENTS.md`、`docs/development.md`；本地两套 E2E 全部通过
+- **工程化：ESLint + Prettier 接入 CI**
+  - 新增 `web/eslint.config.js`（ESLint 9+ 扁平配置，typescript-eslint + react-hooks 基础规则）、`web/.prettierrc.json`、`web/.prettierignore`
+  - 为兼容 TypeScript 7 项目：`typescript` 别名指向 `@typescript/typescript6`（提供 typescript-eslint 所需 TS 6 API），`@typescript/native` 别名保留 TypeScript 7 的 `tsc` 供 typecheck/build 使用
+  - 新增脚本：`pnpm -C web lint`、`lint:fix`、`format`、`format:check`；`make lint` 与 CI 前端任务接入 typecheck + lint + format:check
+  - 修复 `useTemplate` 命名触发的 hooks 规则、`mermaidTheme`/`editor` 无效赋值；全量按 Prettier 格式化；ESLint 0 error（剩余 31 条既有 no-unused-vars 告警）
+  - 同步更新 `AGENTS.md`、`docs/development.md`
+
 ## 2026-12-30
 
 ### 已完成
@@ -105,7 +139,7 @@
 
 - [x] M1（P0）：统一围栏注册表精确分发（去除 `startsWith` 静默吞内容）、修正 `packagesComponentList` 漏 Charts、修复 `marked.use(markedAlert)` 累积与脚注重置、补组件注册/渲染/净化测试
 - [x] M2（P1）：拆分 `SnippetComponent`/`FenceComponent` 去 `any` 与隐式 `this`、统一字段解析 helper、`llms.txt` 脚本生成与一致性校验、面板读注册表、清理旧字段
-- [ ] M3（P2）：占位水合协议已完成（`componentRuntime.ts`，Mermaid 迁入，预览/复制/导出共用）；组件渲染缓存或预览防抖待做（注意引用模式脚注副作用）
+- [x] M3（P2）：占位水合协议（`componentRuntime.ts`，Mermaid 迁入，预览/复制/导出共用）+ 组件渲染 LRU 缓存（引用/脚注模式绕过）+ 120ms 预览防抖已完成
 
 ### 绘图二期（见 `excalidraw-drawings-plan.md` 第 11 节）
 
@@ -114,16 +148,16 @@
 - [x] M3（P1）绘图回收站（移入回收站/恢复/彻底删除/清空，不进入备份）
 - [x] M4（P1）绘图历史版本（保留最近 20 版，支持查看/下载/恢复，不进入备份）
 - [x] M5（P2）绘图模板（6 套内置模板）
-- [ ] M6（P2）MCP 绘图工具与 `drawing:read` / `drawing:write` 独立权限
+- [ ] M6（P2）MCP 绘图工具与 `drawing:read` / `drawing:write` 独立权限（按方案 B 暂缓，优先工程与体验项）
 - [ ] 持续观察 Excalidraw 内置 Radix 依赖的 React 19 peer 警告与前端构建耗时
 
 ### 高优先级
 
-- [ ] 将绘图之外的临时 Playwright 回归脚本整理为仓库内自动化 E2E 用例并接入 CI（绘图已有 `scripts/e2e/drawings_mvp.py`）
-- [ ] 引入 ESLint / Prettier 检查并接入 CI
+- [x] 将绘图之外的临时 Playwright 回归脚本整理为仓库内自动化 E2E 用例并接入 CI（`scripts/e2e/core_mvp.py`，CI `e2e` job 同时运行 core 与 drawings）
+- [x] 引入 ESLint / Prettier 检查并接入 CI
 - [ ] 进一步适配 Mermaid SVG 粘贴到微信公众号后台的兼容性（当前优先保证预览与导出正确）
-- [ ] 拆分图片库大组件 `ImageLibraryModal.tsx` 为 hooks 与独立弹窗组件
-- [ ] 提供包含图片库、回收站、头像的「完整公众号备份」
+- [x] 拆分图片库大组件 `ImageLibraryModal.tsx` 为 hooks 与独立弹窗组件
+- [x] ~~提供包含图片库、回收站、头像的「完整公众号备份」~~ — 2026-12-31 已确认不需要：回收站/图片库/头像不纳入备份
 
 ### 其他改进
 

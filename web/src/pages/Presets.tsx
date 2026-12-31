@@ -55,7 +55,15 @@ export function PresetsPage() {
     setIsNew(true)
     setName('')
     setCss(DEFAULT_CSS_CONTENT)
-    setEditing({ id: '', name: '', css: '', style: {}, built_in: false, created_at: '', updated_at: '' })
+    setEditing({
+      id: '',
+      name: '',
+      css: '',
+      style: {},
+      built_in: false,
+      created_at: '',
+      updated_at: '',
+    })
   }
 
   const openEdit = (preset: Preset) => {
@@ -95,7 +103,8 @@ export function PresetsPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">样式方案</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            管理公众号排版使用的自定义 CSS 方案（全局共享，所有公众号可用），进入排版工作台后可直接切换预览。
+            管理公众号排版使用的自定义 CSS
+            方案（全局共享，所有公众号可用），进入排版工作台后可直接切换预览。
           </p>
         </div>
         <Button onClick={openCreate}>
@@ -139,7 +148,12 @@ export function PresetsPage() {
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-1">
-                  <Button variant="ghost" size="icon-sm" onClick={() => openEdit(preset)} title="编辑">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => openEdit(preset)}
+                    title="编辑"
+                  >
                     <Pencil />
                   </Button>
                   <Button

@@ -268,8 +268,12 @@ export function AppShell() {
                   {(user?.username || 'A').slice(0, 1)}
                 </span>
                 <span className="min-w-0 flex-1 leading-tight">
-                  <span className="block truncate text-sm font-medium">{user?.username || '管理员'}</span>
-                  <span className="block truncate text-[11px] text-muted-foreground">管理员账号</span>
+                  <span className="block truncate text-sm font-medium">
+                    {user?.username || '管理员'}
+                  </span>
+                  <span className="block truncate text-[11px] text-muted-foreground">
+                    管理员账号
+                  </span>
                 </span>
                 <ChevronDown className="size-4 text-muted-foreground" />
               </button>
@@ -280,7 +284,10 @@ export function AppShell() {
                 <UserRound /> 账号与设置
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:text-destructive">
+              <DropdownMenuItem
+                onClick={handleLogout}
+                className="text-destructive focus:text-destructive"
+              >
                 <LogOut /> 退出登录
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -368,7 +375,9 @@ export function AppShell() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-44">
                   <DropdownMenuLabel>{user?.username || '管理员'}</DropdownMenuLabel>
-                  <DropdownMenuItem onClick={() => navigate('/settings')}>账号与设置</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/settings')}>
+                    账号与设置
+                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout} className="text-destructive">
                     退出登录
@@ -386,11 +395,7 @@ export function AppShell() {
         </main>
       </div>
 
-      <AccountDialog
-        open={accountDialogOpen}
-        onOpenChange={setAccountDialogOpen}
-        account={null}
-      />
+      <AccountDialog open={accountDialogOpen} onOpenChange={setAccountDialogOpen} account={null} />
     </div>
   )
 }

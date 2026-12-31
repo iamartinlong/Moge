@@ -49,10 +49,22 @@ export function DrawingThumbnail({
   }, [id, hasThumbnail, accountId])
 
   if (url && !failed) {
-    return <img src={url} alt={alt} className={cn('h-full w-full object-contain', className)} draggable={false} />
+    return (
+      <img
+        src={url}
+        alt={alt}
+        className={cn('h-full w-full object-contain', className)}
+        draggable={false}
+      />
+    )
   }
   return (
-    <div className={cn('flex h-full w-full items-center justify-center text-muted-foreground', className)}>
+    <div
+      className={cn(
+        'flex h-full w-full items-center justify-center text-muted-foreground',
+        className
+      )}
+    >
       {loading && hasThumbnail ? (
         <Loader2 className="size-6 animate-spin opacity-50" />
       ) : (

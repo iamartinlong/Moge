@@ -32,7 +32,7 @@
 - GitHub：`https://github.com/iamartinlong/Moge.git`（`main` 已推送）
 - 项目结构：单仓 `web/`（React 前端）+ `server/`（Go 后端）+ `docs/` + `AGENTS.md`
 - 历史说明：新仓库使用全新初始提交（`69b426b`），已移除旧项目历史以及旧 `.workflow/`、`.husky/`、迁移计划等遗留文件；原 `Super.Weditor.Web` 仓库仅作为历史对照保留，不再作为本版本主开发目录
-- 当前发布：`v1.2.0`（Excalidraw 绘图模块及二期：导出到图片库、文章内插入绘图、绘图回收站、历史版本、6 套内置模板；编辑器自定义组件注册表/渲染契约收敛、`llms.txt` 自动生成与组件测试）；`v1.1.0` 为 MCP 图片库查询/上传/图片分组与 Skills 接入、Mermaid 主题跟随与 17 种图表组件等；`v1.0.1` 起产品命名统一为 **MOGE / moge**（可执行文件 `moge.exe`、`moge-*-amd64`，环境变量 `MOGE_*`，Cookie `moge_token`）；`v1.0.0` 为历史 `weditor` 命名版本
+- 当前发布：`v1.2.1`（上线前最终审计修复、ESLint/Prettier 与核心/绘图 E2E 接入 CI、图片库组件拆分、编辑器组件渲染缓存与预览防抖；MCP 令牌列表补齐 image scopes、上传元数据删除错误处理）；`v1.2.0` 为 Excalidraw 绘图模块及二期（导出到图片库、文章内插入绘图、绘图回收站、历史版本、6 套内置模板）与编辑器组件注册表收敛；`v1.1.0` 为 MCP 图片库查询/上传/图片分组与 Skills 接入、Mermaid 主题跟随与 17 种图表组件等；`v1.0.1` 起产品命名统一为 **MOGE / moge**（可执行文件 `moge.exe`、`moge-*-amd64`，环境变量 `MOGE_*`，Cookie `moge_token`）；`v1.0.0` 为历史 `weditor` 命名版本
 - 当前功能可用，`go test ./...`、`go vet ./...`、`pnpm typecheck`、`pnpm build` 均通过
 - 生产构建、CSP、编辑器 XSS 净化、公众号切换保存、备份导入配置隔离等关键路径已用 Playwright 实测验证
 
@@ -59,7 +59,7 @@
 - 编辑器预览使用 DOMPurify 净化（防 MCP/导入 Markdown 存储型 XSS）
 - 全局安全响应头：CSP（`script-src 'self'`，MathJax 配置外置 `/assets/mathjax-config.js`）、`nosniff`、`X-Frame-Options`、`Referrer-Policy`、`Permissions-Policy`
 - `originGuard`：默认回环限制；`-allow-public` 模式严格同源，`same-site` 兄弟子域不再放行
-- HTTP Server 超时、JSON 32MB、图片 10MB、头像 5MB、导入 zip 512MB/条目限制、MCP 16MB、gzip 压缩
+- HTTP Server 超时、JSON 32MB、图片 10MB、头像 5MB、导入 zip 512MB/条目限制、MCP 20MB、gzip 压缩
 - 5xx 隐藏内部错误；未知 API 返回 JSON 404
 - 旧版迁移事务化、账号删除归档与回滚、全局 presets/settings 替换事务化
 - 备份导入 `restore_config=1` 显式恢复全局配置；`beforeunload` 保存携带 `X-Account-Id`
@@ -160,7 +160,7 @@ bash scripts/build.sh 20261228
 1. 图片库组件 `ImageLibraryModal.tsx` 体量大，建议拆分为 hooks 与独立弹窗组件
 2. 清理历史遗留的 per-account `store` 中 `presets/settings` 表与旧方法（当前全局配置以 `app.db` 为准）
 3. 引入 ESLint / Prettier 检查与 Playwright 自动化回归测试进 CI
-4. 备份目前不含图片库/回收站/头像，建议提供“完整公众号备份”
+4. 备份范围已确认（2026-12-31）：不提供包含图片库/回收站/头像的“完整公众号备份”；备份仍仅含活动文章、活动绘图与全局配置快照，图片素材按需备份 `data/accounts/<id>/uploads/` 与 `data/avatars/`
 5. 图片库全量列表、无虚拟滚动，图片量大时建议分页/虚拟列表
 6. 编辑器每次输入同步渲染预览，长文性能可通过 debounce/CSS 缓存/Web Worker 进一步优化
 7. 低风险安全项：静态 `/uploads`、`/avatars` 为公开访问（随机文件名）、数据文件权限 0644/0755、登录页返回管理员用户名等，详见 `docs/security.md` 第 9 节

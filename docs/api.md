@@ -125,7 +125,7 @@
 | DELETE | `/api/mcp-tokens/{id}` | 吊销，204 |
 
 `Token`：`id,name,prefix,scopes,account_ids,created_at,last_used_at?,expires_at?`。
-`scopes`：`article:write`、`article:read`；`expires_in_days`：0（永不过期）或 1-3650。
+`scopes`：`article:write`、`article:read`、`image:read`、`image:write`；`expires_in_days`：0（永不过期）或 1-3650。
 
 ## 11. 请求体大小参考
 

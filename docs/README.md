@@ -17,6 +17,7 @@
 | [development.md](./development.md) | 本地开发、测试、构建、单二进制发布与排障 |
 | [release.md](./release.md) | 版本号规则、唯一版本源、发布流程与版本校验 |
 | [audit-report.md](./audit-report.md) | 2026-12-28 全量审计发现、整改记录与遗留项 |
+| [final-audit-2026-12-31.md](./final-audit-2026-12-31.md) | 2026-12-31 上线前最终功能/安全/性能审计报告、修复项与部署检查清单 |
 | [decisions.md](./decisions.md) | 关键设计决策记录（ADR 摘要） |
 | [handover.md](./handover.md) | 项目交接文档：当前状态、入口、运维、验证与遗留项 |
 | [worklog.md](./worklog.md) | 近期工作日志、发布记录与待办清单 |

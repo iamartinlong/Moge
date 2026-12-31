@@ -104,7 +104,10 @@ try {
       } else if (item.key.startsWith('h')) {
         assert.match(html, /<h[1-6][\s>]/, `${item.key} did not render heading`)
       } else {
-        assert.ok(html.includes('data-mermaid-pending="true"'), `${item.key} missing mermaid placeholder`)
+        assert.ok(
+          html.includes('data-mermaid-pending="true"'),
+          `${item.key} missing mermaid placeholder`
+        )
       }
     }
   })
@@ -130,7 +133,8 @@ try {
   })
 
   await test('footnotes stay stable across repeated renders and nested component links', () => {
-    const md = '段落 [链接](https://example.com)\n\n```Card01\n标题\n正文 [内链](https://example.org)\n```'
+    const md =
+      '段落 [链接](https://example.com)\n\n```Card01\n标题\n正文 [内链](https://example.org)\n```'
     const withCite = { ...opts, citeStatus: true }
     const first = engine.renderMarkdown(md, withCite)
     const second = engine.renderMarkdown(md, withCite)
@@ -153,6 +157,34 @@ try {
     assert.ok(!/javascript:/i.test(html))
     // 标题字段被转义为纯文本，不产生可执行标签
     assert.ok(html.includes('&lt;img src=x'))
+  })
+
+  await test('component render cache keys include style and skips cite mode', () => {
+    const component = registry.findFenceComponent('Card01')
+    assert.ok(component)
+    const originalRender = component.render
+    let calls = 0
+    component.render = (ctx) => {
+      calls += 1
+      return originalRender(ctx)
+    }
+    try {
+      const md = '```Card01\n缓存标题\n正文\n```'
+      const first = engine.renderMarkdown(md, opts)
+      const second = engine.renderMarkdown(md, opts)
+      assert.equal(first, second)
+      assert.equal(calls, 1, 'same key+text+style should hit cache once')
+      engine.renderMarkdown(md, { ...opts, fontSize: '17px' })
+      assert.equal(calls, 2, 'style change should miss cache')
+      engine.renderMarkdown('```Card01\n新缓存标题\n正文\n```', opts)
+      assert.equal(calls, 3, 'text change should miss cache')
+      engine.renderMarkdown(md, { ...opts, citeStatus: true })
+      assert.equal(calls, 4, 'cite mode must bypass cache for footnote side effects')
+      engine.renderMarkdown(md, { ...opts, citeStatus: true })
+      assert.equal(calls, 5, 'cite mode must keep rendering every time')
+    } finally {
+      component.render = originalRender
+    }
   })
 
   await test('llms.txt is generated from the registry', () => {

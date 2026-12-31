@@ -21,7 +21,7 @@ web/src/
 │   ├── layout/AppShell.tsx # 侧边栏、账号切换器、顶栏、Outlet key 重挂载
 │   ├── common/ConfirmDialog.tsx
 │   ├── drawings/           # DrawingThumbnail（Blob URL 缩略图）
-│   └── editor/             # EditorToolbar、MarkdownEditor、StylePanel、ImageLibraryModal、DrawingPickerModal、各类弹窗
+│   └── editor/             # EditorToolbar、MarkdownEditor、StylePanel、ImageLibraryModal（薄封装）、DrawingPickerModal、各类弹窗；image-library/（useImageLibrary + 管理/卡片/预览/编辑/分组弹窗）
 ├── pages/                  # Login、Dashboard、Articles、Templates、Images、Drawings、Presets、Trash、Backup、McpAccess、Settings、Accounts、Editor、DrawingEditor
 ├── stores/                 # auth.ts、account.ts、editor.ts、theme.ts
 ├── lib/                    # api.ts、markdownEngine.ts、articleTemplates.ts、cm.ts、utils.ts、excalidrawAssets.ts、excalidrawScene.ts、excalidrawSnapshot.ts

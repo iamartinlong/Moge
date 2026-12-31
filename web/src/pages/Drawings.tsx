@@ -281,7 +281,10 @@ export function DrawingsPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">绘图</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            当前公众号：<span className="font-medium text-foreground">{activeAccount?.name || '我的公众号'}</span>
+            当前公众号：
+            <span className="font-medium text-foreground">
+              {activeAccount?.name || '我的公众号'}
+            </span>
             。
             {view === 'trash'
               ? `回收站暂存已移入的绘图，共 ${total} 个。`
@@ -302,7 +305,11 @@ export function DrawingsPage() {
                   e.target.value = ''
                 }}
               />
-              <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={busy === 'import'}>
+              <Button
+                variant="outline"
+                onClick={() => fileRef.current?.click()}
+                disabled={busy === 'import'}
+              >
                 {busy === 'import' ? <Loader2 className="animate-spin" /> : <Upload />}
                 导入 .excalidraw
               </Button>
@@ -401,7 +408,9 @@ export function DrawingsPage() {
             </span>
             <div className="font-medium">{keyword ? '没有匹配的回收站绘图' : '回收站是空的'}</div>
             <p className="text-sm text-muted-foreground">
-              {keyword ? '换个关键词试试，或清空搜索条件' : '在绘图列表移入回收站的绘图会出现在这里'}
+              {keyword
+                ? '换个关键词试试，或清空搜索条件'
+                : '在绘图列表移入回收站的绘图会出现在这里'}
             </p>
           </div>
         ) : (
@@ -432,7 +441,8 @@ export function DrawingsPage() {
       ) : view === 'trash' ? (
         <div
           className={
-            'grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4' + (loading ? ' opacity-60' : '')
+            'grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4' +
+            (loading ? ' opacity-60' : '')
           }
         >
           {trashItems.map((item) => {
@@ -488,7 +498,8 @@ export function DrawingsPage() {
       ) : (
         <div
           className={
-            'grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4' + (loading ? ' opacity-60' : '')
+            'grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4' +
+            (loading ? ' opacity-60' : '')
           }
         >
           {items.map((item) => (
@@ -631,7 +642,8 @@ export function DrawingsPage() {
         title="移入回收站"
         description={
           <>
-            确定将「{deleteTarget?.title || '未命名绘图'}」移入回收站吗？可在回收站中恢复或彻底删除。
+            确定将「{deleteTarget?.title || '未命名绘图'}
+            」移入回收站吗？可在回收站中恢复或彻底删除。
           </>
         }
         confirmText="移入回收站"
@@ -645,7 +657,8 @@ export function DrawingsPage() {
         title="彻底删除绘图"
         description={
           <>
-            「{purgeTarget?.title || '未命名绘图'}」将被永久删除，场景文件与缩略图一并清理，无法恢复。确定继续？
+            「{purgeTarget?.title || '未命名绘图'}
+            」将被永久删除，场景文件与缩略图一并清理，无法恢复。确定继续？
           </>
         }
         confirmText="彻底删除"
@@ -657,9 +670,7 @@ export function DrawingsPage() {
         open={clearOpen}
         onOpenChange={setClearOpen}
         title="清空回收站"
-        description={
-          <>将永久删除回收站中的全部 {total} 个绘图，无法恢复。确定继续？</>
-        }
+        description={<>将永久删除回收站中的全部 {total} 个绘图，无法恢复。确定继续？</>}
         confirmText="清空回收站"
         destructive
         onConfirm={handleClearTrash}

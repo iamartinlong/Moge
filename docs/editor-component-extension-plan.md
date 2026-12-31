@@ -148,7 +148,7 @@ type FenceComponent = ComponentBase & {
 ### M3（P2）异步组件水合与性能
 
 - [x] 定义占位 + runtime 注册表协议，Mermaid 迁入，预览与复制/导出共用（`lib/componentRuntime.ts` 的 `hydrateComponents` / `registerComponentHydrator`，占位节点带 `data-component="mermaid"`）
-- [ ] 组件渲染结果按 `key + text + 样式版本` 缓存或防抖，避免每次击键重复解析组件内 Markdown（注意引用/脚注模式下缓存需避免跳过后处理副作用）
+- [x] 组件渲染结果按 `key + text + 样式版本` 缓存或防抖，避免每次击键重复解析组件内 Markdown（注意引用/脚注模式下缓存需避免跳过后处理副作用）
 - 验收：Mermaid 预览/切换主题/复制导出现有行为不回归；新增需要 DOM 后处理的组件无需修改 `Editor.tsx` 特例
 
 ## 6. 兼容性与约束
@@ -168,3 +168,7 @@ type FenceComponent = ComponentBase & {
   - 新增 `web/scripts/generate-llms-txt.mjs`（`llms:generate` / `llms:check`）生成 `public/llms.txt`；新增 `web/scripts/test-editor-components.mjs`（`test:editor`，依赖 `jsdom`）覆盖注册表、全部组件示例渲染、围栏回退、脚注稳定性、XSS 净化与 llms.txt 一致性；CI 前端任务增加 `pnpm test:editor`。
   - M3 占位水合：新增 `web/src/lib/componentRuntime.ts`，Mermaid 作为首个 hydrator 注册，`Editor.tsx` 预览与复制/导出统一走 `hydrateComponents`。
   - 未完成部分：组件渲染结果缓存/预览防抖（M3 第二项）留待后续性能专项。
+- 2026-12-31：完成 M3 第二项。
+  - `web/src/utils/markdown/renderer.ts` 增加组件渲染缓存（最多 200 条 LRU），key 包含组件 key、围栏文本与样式签名（含 `legend` 等影响 `parseMarkdown` 的选项）；引用/脚注模式下跳过缓存，避免组件内 `parseMarkdown` 的脚注副作用被跳过。
+  - `web/src/stores/editor.ts` 的输入预览刷新改为 120ms 防抖（`schedulePreviewRefresh`），复制/导出/样式切换等显式 `refreshPreview()` 会立即刷新并取消防抖定时器。
+  - `web/scripts/test-editor-components.mjs` 新增缓存命中、样式变更失效、文本变更失效与引用模式绕过缓存测试。

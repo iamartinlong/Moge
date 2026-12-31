@@ -64,7 +64,11 @@ export function CssEditorModal({
             </button>
           ))}
           <span className="ml-auto text-[11px] text-muted-foreground">
-            {presetOffline ? '后端未连接，改动仅存本地' : presetSavedAt ? `已保存 ${presetSavedAt}` : ''}
+            {presetOffline
+              ? '后端未连接，改动仅存本地'
+              : presetSavedAt
+                ? `已保存 ${presetSavedAt}`
+                : ''}
           </span>
         </div>
         <textarea

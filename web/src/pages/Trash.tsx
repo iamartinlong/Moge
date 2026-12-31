@@ -112,11 +112,15 @@ export function TrashPage() {
                     <td className="max-w-[360px] px-4 py-3">
                       <div className="truncate font-medium">{item.title || '未命名文章'}</div>
                       {item.summary ? (
-                        <div className="mt-0.5 truncate text-xs text-muted-foreground">{item.summary}</div>
+                        <div className="mt-0.5 truncate text-xs text-muted-foreground">
+                          {item.summary}
+                        </div>
                       ) : null}
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">{item.author || '-'}</td>
-                    <td className="px-4 py-3 tabular-nums text-muted-foreground">{item.word_count}</td>
+                    <td className="px-4 py-3 tabular-nums text-muted-foreground">
+                      {item.word_count}
+                    </td>
                     <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
                       {formatDateTime(item.deleted_at)}
                     </td>
@@ -128,7 +132,11 @@ export function TrashPage() {
                           disabled={busyId === item.id}
                           onClick={() => void restore(item)}
                         >
-                          {busyId === item.id ? <Loader2 className="animate-spin" /> : <RotateCcw />}
+                          {busyId === item.id ? (
+                            <Loader2 className="animate-spin" />
+                          ) : (
+                            <RotateCcw />
+                          )}
                           恢复
                         </Button>
                         <Button

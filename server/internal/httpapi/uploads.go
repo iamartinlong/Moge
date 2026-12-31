@@ -168,7 +168,10 @@ func (a *API) deleteUpload(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, err)
 		return
 	}
-	_ = st.DeleteUploadMeta(name)
+	if err := st.DeleteUploadMeta(name); err != nil {
+		writeErr(w, http.StatusInternalServerError, err)
+		return
+	}
 	w.WriteHeader(http.StatusNoContent)
 }
 

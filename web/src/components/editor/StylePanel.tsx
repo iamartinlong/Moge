@@ -1,17 +1,15 @@
 import { useMemo, useState } from 'react'
-import {
-  Code2,
-  Minus,
-  Palette,
-  Plus,
-  RotateCcw,
-  SlidersHorizontal,
-  Trash2,
-} from 'lucide-react'
+import { Code2, Minus, Palette, Plus, RotateCcw, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Switch } from '@/components/ui/primitives'
 import {
   codeBlockThemeOptions,
@@ -36,7 +34,13 @@ function toHex(color: string) {
   if (m) {
     return (
       '#' +
-      [m[1], m[2], m[3]].map((v) => Math.max(0, Math.min(255, Number(v))).toString(16).padStart(2, '0')).join('')
+      [m[1], m[2], m[3]]
+        .map((v) =>
+          Math.max(0, Math.min(255, Number(v)))
+            .toString(16)
+            .padStart(2, '0')
+        )
+        .join('')
     )
   }
   return '#0f766e'
@@ -129,7 +133,12 @@ export function StylePanel({
   }
 
   return (
-    <aside className={cn('flex w-[316px] shrink-0 flex-col overflow-hidden rounded-xl border bg-card shadow-sm', className)}>
+    <aside
+      className={cn(
+        'flex w-[316px] shrink-0 flex-col overflow-hidden rounded-xl border bg-card shadow-sm',
+        className
+      )}
+    >
       <div className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
         <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
           <SlidersHorizontal className="size-3.5" />
@@ -248,7 +257,9 @@ export function StylePanel({
                 </label>
                 <div className="min-w-0 flex-1">
                   <div className="text-[11px] text-muted-foreground">自定义主色</div>
-                  <div className="font-mono text-[11px] font-medium uppercase">{toHex(s.primaryColor)}</div>
+                  <div className="font-mono text-[11px] font-medium uppercase">
+                    {toHex(s.primaryColor)}
+                  </div>
                 </div>
               </div>
             </Section>
@@ -387,7 +398,9 @@ export function StylePanel({
                     size="sm"
                     disabled={!currentPreset || currentPreset.built_in || s.presets.length <= 1}
                     onClick={() =>
-                      void s.removePreset(s.activePresetId).then((ok) => ok && toast.success('已删除'))
+                      void s
+                        .removePreset(s.activePresetId)
+                        .then((ok) => ok && toast.success('已删除'))
                     }
                     title="删除当前方案"
                     className="h-8 w-8 p-0 text-destructive hover:text-destructive"
@@ -402,7 +415,12 @@ export function StylePanel({
                       ? `已保存 ${s.presetSavedAt}`
                       : 'CSS 修改会自动保存到服务端'}
                 </div>
-                <Button variant="outline" size="sm" className="h-8 w-full text-xs" onClick={onOpenCss}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8 w-full text-xs"
+                  onClick={onOpenCss}
+                >
                   <Code2 /> 编辑自定义 CSS
                 </Button>
               </div>

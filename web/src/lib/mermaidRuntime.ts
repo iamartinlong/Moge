@@ -1,7 +1,7 @@
 import type { InitializeConfig, RenderResult } from 'mermaid'
 import { buildMermaidConfig, type MermaidThemeOptions } from './mermaidTheme'
 
-type MermaidApi = typeof import('mermaid')['default']
+type MermaidApi = (typeof import('mermaid'))['default']
 
 let mermaidPromise: Promise<MermaidApi> | null = null
 let initialized = false
@@ -111,15 +111,13 @@ export interface RenderMermaidInElementOptions {
 export async function renderMermaidInElement(
   root: HTMLElement,
   theme: MermaidThemeOptions,
-  options: RenderMermaidInElementOptions = {},
+  options: RenderMermaidInElementOptions = {}
 ): Promise<number> {
   const nodes = Array.from(
-    root.querySelectorAll<HTMLElement>('pre[data-mermaid-pending], pre.mermaid'),
+    root.querySelectorAll<HTMLElement>('pre[data-mermaid-pending], pre.mermaid')
   ).filter(
     (node, index, list) =>
-      list.indexOf(node) === index &&
-      !inFlightNodes.has(node) &&
-      node.parentNode !== null,
+      list.indexOf(node) === index && !inFlightNodes.has(node) && node.parentNode !== null
   )
   if (!nodes.length) return 0
 

@@ -17,7 +17,13 @@ import { toast } from 'sonner'
 import { Badge } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/primitives'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import {
@@ -60,7 +66,12 @@ export function ArticlesPage() {
     setLoading(true)
     setError('')
     try {
-      const res = await apiListArticles(keyword, pageSize, (page - 1) * pageSize, status === 'all' ? '' : status)
+      const res = await apiListArticles(
+        keyword,
+        pageSize,
+        (page - 1) * pageSize,
+        status === 'all' ? '' : status
+      )
       setItems(res.items ?? [])
       setTotal(res.total ?? 0)
     } catch (e) {
@@ -108,7 +119,9 @@ export function ArticlesPage() {
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">文章库</h1>
-          <p className="mt-1 text-sm text-muted-foreground">共 {total} 篇文章，支持搜索标题、摘要与正文</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            共 {total} 篇文章，支持搜索标题、摘要与正文
+          </p>
         </div>
         <div className="flex gap-2">
           <input
@@ -141,7 +154,13 @@ export function ArticlesPage() {
       )}
 
       <div className="flex flex-col justify-between gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center">
-        <Tabs value={status} onValueChange={(v) => { setStatus(v as StatusFilter); setPage(1) }}>
+        <Tabs
+          value={status}
+          onValueChange={(v) => {
+            setStatus(v as StatusFilter)
+            setPage(1)
+          }}
+        >
           <TabsList>
             <TabsTrigger value="all">全部</TabsTrigger>
             <TabsTrigger value="draft">草稿</TabsTrigger>
@@ -204,7 +223,9 @@ export function ArticlesPage() {
                   <td colSpan={6} className="py-14 text-center">
                     <div className="flex flex-col items-center gap-3 text-muted-foreground">
                       <FileText className="size-8 opacity-40" />
-                      {keyword || status !== 'all' ? '没有匹配的文章' : '还没有文章，点「新建文章」开始'}
+                      {keyword || status !== 'all'
+                        ? '没有匹配的文章'
+                        : '还没有文章，点「新建文章」开始'}
                     </div>
                   </td>
                 </tr>
@@ -220,7 +241,9 @@ export function ArticlesPage() {
                         {item.title || '未命名文章'}
                       </button>
                       {item.summary ? (
-                        <div className="mt-0.5 truncate text-xs text-muted-foreground">{item.summary}</div>
+                        <div className="mt-0.5 truncate text-xs text-muted-foreground">
+                          {item.summary}
+                        </div>
                       ) : null}
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">{item.author || '-'}</td>
@@ -229,8 +252,12 @@ export function ArticlesPage() {
                         {item.status === 'published' ? '已发布' : '草稿'}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3 tabular-nums text-muted-foreground">{item.word_count}</td>
-                    <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{formatTime(item.updated_at)}</td>
+                    <td className="px-4 py-3 tabular-nums text-muted-foreground">
+                      {item.word_count}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
+                      {formatTime(item.updated_at)}
+                    </td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-1">
                         <Button

@@ -138,8 +138,10 @@ export function BackupPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">导入与备份</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          当前公众号：<span className="font-medium text-foreground">{activeAccount?.name || '我的公众号'}</span>
-          。文章以 Markdown 文件为唯一真相源，绘图以 .excalidraw 场景文件保存；备份与导入作用于当前公众号的文章与绘图；样式方案与全局设置随包保存，但导入时默认不覆盖，需显式勾选恢复。备份不包含图片库素材、公众号列表与访问令牌。
+          当前公众号：
+          <span className="font-medium text-foreground">{activeAccount?.name || '我的公众号'}</span>
+          。文章以 Markdown 文件为唯一真相源，绘图以 .excalidraw
+          场景文件保存；备份与导入作用于当前公众号的文章与绘图；样式方案与全局设置随包保存，但导入时默认不覆盖，需显式勾选恢复。备份不包含图片库素材、公众号列表与访问令牌。
         </p>
       </div>
 
@@ -152,7 +154,9 @@ export function BackupPage() {
               </span>
               <div>
                 <CardTitle className="text-base">下载当前公众号备份</CardTitle>
-                <CardDescription>打包当前公众号文章 md、绘图场景、全局样式方案与设置</CardDescription>
+                <CardDescription>
+                  打包当前公众号文章 md、绘图场景、全局样式方案与设置
+                </CardDescription>
               </div>
             </div>
           </CardHeader>
@@ -172,7 +176,9 @@ export function BackupPage() {
               </span>
               <div>
                 <CardTitle className="text-base">导入到当前公众号</CardTitle>
-                <CardDescription>同名文章与绘图覆盖到当前公众号；默认保留现有全局样式方案与设置，导入前自动保留安全快照</CardDescription>
+                <CardDescription>
+                  同名文章与绘图覆盖到当前公众号；默认保留现有全局样式方案与设置，导入前自动保留安全快照
+                </CardDescription>
               </div>
             </div>
           </CardHeader>
@@ -272,7 +278,8 @@ export function BackupPage() {
 
       <div className="flex items-start gap-2 rounded-lg border bg-muted/30 px-4 py-3 text-xs leading-5 text-muted-foreground">
         <ShieldCheck className="mt-0.5 size-4 shrink-0" />
-        建议定期下载备份包并保存到其他磁盘。导入备份后，文章会立刻出现在文章库中；账号密码与 MCP 访问令牌不会被备份覆盖。
+        建议定期下载备份包并保存到其他磁盘。导入备份后，文章会立刻出现在文章库中；账号密码与 MCP
+        访问令牌不会被备份覆盖。
       </div>
 
       <ConfirmDialog

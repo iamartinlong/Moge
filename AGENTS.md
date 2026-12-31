@@ -31,7 +31,7 @@
 - **保持 CSP**：`script-src 'self'`；不要向 `index.html` 添加内联 `<script>`，配置脚本放 `web/public/assets/` 并外链（如 `mathjax-config.js`）。
 - **写请求跨源校验**：`-allow-public` 模式必须严格校验 Origin 与 Host 同源；不要放宽 `originGuard` 的 `same-site` 处理。
 - **5xx 不暴露内部错误**：业务错误用 4xx 明确信息；内部错误走 `writeErr` 5xx 会统一替换为通用提示并写日志。
-- **请求体上限**：JSON 32MB；图片 10MB；头像 5MB；导入 zip 512MB；MCP 16MB；不要绕过 `MaxBytesReader`/`LimitReader`/zip 条目限制。
+- **请求体上限**：JSON 32MB；图片 10MB；头像 5MB；导入 zip 512MB；MCP 20MB；不要绕过 `MaxBytesReader`/`LimitReader`/zip 条目限制。
 - **认证**：密码 8-128 字符 bcrypt；JWT HS256 7 天 + `token_version`；改密后旧 JWT 必须失效；登录/初始化有限流；不要打印密码、令牌明文或密钥。
 - **令牌**：`mg_pat_` 格式；数据库只存 SHA-256 哈希与前缀；不要回显其它令牌明文。
 - **上传校验**：按内容 MIME 检测仅允许 PNG/JPG/GIF/WEBP；文件名使用服务端生成名并匹配白名单正则，防止路径穿越。
@@ -80,9 +80,12 @@ cd server && go test ./... && go vet ./...
 
 # 前端检查
 pnpm -C web typecheck
+pnpm -C web lint
+pnpm -C web format:check
 pnpm -C web build
 
-# 绘图端到端回归（先构建 server/bin/moge(.exe)；需 Python Playwright）
+# 端到端回归（先构建 server/bin/moge(.exe)；需 Python Playwright）
+python scripts/e2e/core_mvp.py
 python scripts/e2e/drawings_mvp.py
 
 # 构建单二进制
@@ -109,6 +112,7 @@ python scripts/e2e/drawings_mvp.py
 ### TypeScript / React
 
 - 保持 `strict` 类型；新增接口类型放 `lib/api.ts`；避免新增 `any`
+- 提交前运行 `pnpm -C web lint` 与 `pnpm -C web format:check`（格式化用 `pnpm -C web format`）；ESLint 告警不阻断构建但不要新增错误
 - 所有请求走 `apiFetch`（自动处理 401、错误与 `X-Account-Id`）；只有 `beforeunload` 等必须 keepalive 的场景可直接 `fetch`，但必须手动带 `X-Account-Id`
 - 下拉框使用 `@/components/ui/select`（Radix）；不要使用原生 `<select>`
 - 使用主题 token（`bg-primary`、`text-muted-foreground` 等），不要硬编码与主题冲突的颜色；图标按钮提供 `title` 与 `aria-label`
@@ -142,6 +146,7 @@ pnpm -C web typecheck && pnpm -C web build
 - 备份导入（默认不覆盖全局配置 / 勾选恢复配置）
 - MCP 令牌创建（指定公众号 / 全部公众号）与工具调用
 - 编辑器预览含 `<img onerror>` 等恶意 HTML 时不执行，Mermaid 正常渲染
+- 核心回归：`scripts/e2e/core_mvp.py` 覆盖首次初始化/改密/登录、公众号新建/切换/编辑/删除归档与隔离、文章自动保存/XSS 净化/Mermaid/回收站、图片库上传/分组/搜索/重命名/预览/批量移动删除、备份默认保留/勾选恢复全局配置、MCP 令牌与工具调用、无外部请求与 CSP 错误
 - 绘图回归：`scripts/e2e/drawings_mvp.py` 覆盖绘图 CRUD、自动保存、手动保存/Ctrl+S、缩略图、SVG/JSON 导出、损坏导入拒绝、备份恢复、账号切换、浏览器后退/关闭提示、图片重开、保存到图片库、文章内插入绘图、回收站、历史版本、绘图模板、双标签切号隔离与生产 CSP
 
 ## 9. Git 分支与提交规范

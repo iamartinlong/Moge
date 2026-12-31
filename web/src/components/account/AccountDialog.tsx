@@ -88,9 +88,10 @@ export function AccountDialog({
         color,
         avatar: file ? avatar : previewUrl,
       }
-      const saved = isEdit && account
-        ? await updateAccount(account.id, input, file)
-        : await createAccount(input, file)
+      const saved =
+        isEdit && account
+          ? await updateAccount(account.id, input, file)
+          : await createAccount(input, file)
       toast.success(isEdit ? '公众号信息已保存' : `已创建并切换到「${saved.name}」`)
       onOpenChange(false)
       onSaved?.(saved)
@@ -204,12 +205,17 @@ export function AccountDialog({
                   onClick={() => setColor(item)}
                   className={cn(
                     'size-7 rounded-lg border-2 transition-transform hover:scale-105',
-                    color.toLowerCase() === item ? 'border-foreground ring-2 ring-ring/40' : 'border-transparent'
+                    color.toLowerCase() === item
+                      ? 'border-foreground ring-2 ring-ring/40'
+                      : 'border-transparent'
                   )}
                   style={{ backgroundColor: item }}
                 />
               ))}
-              <label className="relative flex size-7 cursor-pointer items-center justify-center overflow-hidden rounded-lg border bg-muted text-muted-foreground" title="自定义底色">
+              <label
+                className="relative flex size-7 cursor-pointer items-center justify-center overflow-hidden rounded-lg border bg-muted text-muted-foreground"
+                title="自定义底色"
+              >
                 <ImagePlus className="size-3.5" />
                 <input
                   type="color"
