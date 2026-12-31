@@ -75,11 +75,13 @@ try {
   const engine = await server.ssrLoadModule('/src/lib/markdownEngine.ts')
   const panelState = await server.ssrLoadModule('/src/components/editor/componentPanelState.ts')
   const mermaidCache = await server.ssrLoadModule('/src/lib/mermaidPreviewCache.ts')
+  const preflight = await server.ssrLoadModule('/src/lib/preflight.ts')
+  const pasteMarkdown = await server.ssrLoadModule('/src/lib/pasteMarkdown.ts')
 
-  await test('registry keys are unique and cover current 49 components', () => {
+  await test('registry keys are unique and cover current 50 components', () => {
     const list = registry.packagesComponentList
-    assert.equal(list.length, 49)
-    assert.equal(registry.componentCount, 49)
+    assert.equal(list.length, 50)
+    assert.equal(registry.componentCount, 50)
     assert.equal(new Set(list.map((item) => item.key)).size, list.length)
   })
 
@@ -282,6 +284,57 @@ try {
     assert.equal(mermaidCache.getMermaidPreviewCache('k1'), 'v1')
     assert.equal(mermaidCache.getMermaidPreviewCache('k2'), undefined)
     mermaidCache.clearMermaidPreviewCache()
+  })
+
+  await test('preflight detects image/table/link risks', () => {
+    const result = preflight.analyzeArticle(
+      [
+        '# 标题',
+        '',
+        '![本地](/uploads/default/a.png)',
+        '![飞书](https://feishu.cn/a.png)',
+        '![内联](data:image/png;base64,AAAA)',
+        '',
+        '| A | B | C | D |',
+        '| --- | --- | --- | --- |',
+        '| 1 | 2 | 3 | 4 |',
+        '',
+        '[外链](https://example.com)',
+      ].join('\n'),
+      { backgroundImage: 'https://example.com/bg.png' }
+    )
+    const keys = new Set(result.issues.map((item) => item.key))
+    assert.ok(keys.has('local-images'))
+    assert.ok(keys.has('hotlink-images'))
+    assert.ok(keys.has('wide-table'))
+    assert.ok(keys.has('external-links'))
+    assert.ok(keys.has('background-image'))
+    assert.ok(result.externalImageUrls.includes('https://feishu.cn/a.png'))
+
+    const clean = preflight.analyzeArticle('![本地](/uploads/default/a.png)\n\n正文')
+    assert.equal(clean.issues.length, 0)
+  })
+
+  await test('rich text paste converts HTML to Markdown and keeps Markdown plain text', () => {
+    const html = [
+      '<h2>章节标题</h2>',
+      '<p><strong>加粗</strong> 与 <a href="https://example.com">链接</a></p>',
+      '<ul><li>第一项</li><li>第二项</li></ul>',
+      '<table><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table>',
+      '<p><img src="https://example.com/a.png" alt="示例"></p>',
+    ].join('')
+    const md = pasteMarkdown.htmlToMarkdown(html)
+    assert.ok(md.includes('## 章节标题'))
+    assert.ok(md.includes('**加粗**'))
+    assert.ok(md.includes('[链接](https://example.com)'))
+    assert.ok(md.includes('- 第一项'))
+    assert.ok(md.includes('| A | B |'))
+    assert.ok(md.includes('![示例](https://example.com/a.png)'))
+
+    const plain = '## 已经是 Markdown\n\n正文'
+    const chosen = pasteMarkdown.choosePaste(plain, html)
+    assert.equal(chosen.converted, false)
+    assert.equal(chosen.text, plain)
   })
 
   await test('llms.txt is generated from the registry', () => {

@@ -7,7 +7,12 @@
 - 主体可拖拽分栏（默认 48%，范围 28%-72%，持久化 `moge-editor-split`）：
   - 左侧：CodeMirror 5 Markdown 编辑器（工具栏、组件面板、Markdown 编辑器）
   - 右侧：实时预览区（手机预览宽度可选 320/360/375/390/414/430/480，默认 375，持久化 `moge-mobile-width`；PC 预览铺满）
-- 右侧样式面板（`StylePanel`）：主题、主色、字体/字号、图注、引用、代码块主题、背景、推荐阅读、自定义 CSS 方案等
+- 右侧样式面板（`StylePanel`）：精选风格预设、主题、主色、字体/字号、图注、引用、代码块主题、背景色/背景纹理/背景图、文末作者介绍、推荐阅读、自定义 CSS 方案等
+- 顶栏「发布前检查」：`lib/preflight.ts` 检查图片地址（本地/base64/防盗链图床/不稳定域名）、宽表格、外链与背景图风险，`PreflightDialog` 提供继续复制/导出 HTML/复制外链图片地址清单
+- 顶栏快捷命令面板：`Ctrl/⌘ + Shift + P` 打开 `CommandPalette`，聚合发布前检查、保存、复制、导出、插入模板/图片库/图片画廊/绘图/表格/推荐阅读、切换面板/预览、格式化与样式重置等动作
+- 复制失败兜底：Clipboard 失败时打开 `ManualCopyDialog` 自动选中渲染结果供手动复制
+- 富文本粘贴：`lib/pasteMarkdown.ts` 将飞书/Notion 等 HTML 转为 Markdown（标题、加粗、列表、链接、图片、表格、代码块等），已在 Markdown 纯文本时保持原样
+- 插入图片画廊：`Gallery01` 围栏组件支持左右滑动（`mode: swipe`）与竖排（`mode: vertical`），插入弹窗从当前公众号图片库选择至少两张图片
 
 ## 2. 渲染管线
 
@@ -17,7 +22,7 @@ Markdown (CodeMirror)
        ├─ 主题/CSS：css2json → customCssWithTemplate → buildTheme
        ├─ 代码块：highlight.js（代码主题通过 <link id="hljs"> 切换）
        ├─ Mermaid：只输出 `<pre class="mermaid" data-mermaid-pending>` 占位源码，不在此处调用 Mermaid
-       ├─ 排版组件：packages 中 49 个纯函数 render（Card/Heading/Border/Timeline/Mermaid 等）
+       ├─ 排版组件：packages 中 50 个纯函数 render（Card/Heading/Border/Timeline/Mermaid 等）
        └─ 脚注/附加 <style>
   └─ DOMPurify 净化（允许 style 标签与安全 SVG/MathML，清理脚本/事件/危险样式）
   └─ 包装为 <section data-tools="stylelish-editor">... 写入 store.output
@@ -89,3 +94,4 @@ Markdown (CodeMirror)
 - 编辑器状态模块级单例，后续可拆分为多实例会话、补充单元测试
 - `packages` 与 `utils/markdown` 为迁移自旧版 Vue 编辑器的复用代码，存在 `any` 与旧拼写（如 `babckgroundTexture`），改动时保持兼容并逐步类型化
 - 自定义组件扩展机制（围栏分发、注册表、类型契约、marked 全局状态与异步组件协议）的评估与改进方案见 [editor-component-extension-plan.md](./editor-component-extension-plan.md)
+- 竞品借鉴 P0–P2 已落地：发布前检查、文末作者介绍、精选风格预设、图片画廊组件、富文本粘贴、剪贴板手动兜底、快捷命令面板、背景纹理预设；仍未实现：标题样式独立预设、自动轮播 SVG、预览点击定位原稿、行高/段间距细粒度控件、AI 风格 spec

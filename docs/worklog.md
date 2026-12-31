@@ -6,6 +6,11 @@
 
 ### 已完成
 
+- **竞品借鉴 P0–P2 落地**
+  - P0：发布前检查（`lib/preflight.ts` + `PreflightDialog`：图片地址审计/宽表格/外链/背景图，支持复制外链地址清单与继续复制/导出）；文末作者介绍（`utils/markdown/authorIntro.ts`，StylePanel 页面页开关与文本，随 style 保存并进入预览/复制/导出）；精选风格预设（`stylePresets.ts`，StylePanel 一键应用 6 套原创风格组合）
+  - P1：图片画廊围栏组件 `Gallery01`（左右滑动/竖排，插入弹窗从图片库多选）与 `llms.txt`/测试计数更新为 50；富文本粘贴转 Markdown（`lib/pasteMarkdown.ts`，MarkdownEditor paste 事件，保留纯 Markdown 粘贴）；复制失败手动复制弹窗（`ManualCopyDialog`）；快捷命令面板（`CommandPalette`，`Ctrl/⌘+Shift+P`）
+  - P2：背景纹理预设（`lib/backgroundPatterns.ts`，网格/点阵/横线/纸纹/暖色/雾蓝渐变，StylePanel 页面页）；文档同步 README/architecture/frontend/editor-design/handover/site-docs 组件计数 49→50 与新功能说明
+  - 测试：`test:editor` 新增 preflight 与富文本粘贴测试；`pnpm -C web typecheck/lint/format:check/test:editor/build` 通过；Playwright 验证发布前检查、快捷命令、精选风格、作者介绍、图片画廊插入
 - **竞品研究：泽安文译（zean-wenyi）**
   - 输出 `docs/zean-wenyi-research.md`：梳理 16 套主题/18 种标题样式、多图排布、发布前检查、富文本粘贴、复制兜底、命令面板、源码映射与 AI 排版 Skill；对比墨格现状并给出 P0–P2 借鉴建议（发布前检查、作者签名、精选主题/标题预设、多图画廊、富文本粘贴、剪贴板兜底等）
   - 明确许可证边界：泽安为 AGPL-3.0，墨格为 MIT，不复制其源码/样式/文案，仅按产品思路独立实现

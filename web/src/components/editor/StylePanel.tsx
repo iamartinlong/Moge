@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Code2, Minus, Palette, Plus, RotateCcw, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Input, Textarea } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -19,6 +19,8 @@ import {
   legendOptions,
 } from '@/settings/markdown/style'
 import { themeOptions } from '@/settings/markdown/theme'
+import { CURATED_STYLE_PRESETS } from '@/settings/markdown/stylePresets'
+import { BACKGROUND_PATTERNS } from '@/lib/backgroundPatterns'
 import { useEditorStore, type ThemeKey } from '@/stores/editor'
 import { cn } from '@/lib/utils'
 
@@ -197,6 +199,55 @@ export function StylePanel({
       <div className="editor-scroll flex-1 space-y-5 overflow-y-auto p-3.5">
         {tab === 'basic' && (
           <>
+            <Section title="精选风格">
+              <div className="grid grid-cols-2 gap-1.5">
+                {CURATED_STYLE_PRESETS.map((preset) => {
+                  const active =
+                    s.theme === preset.theme &&
+                    toHex(s.primaryColor) === toHex(preset.color) &&
+                    s.fontSize === preset.fontSize &&
+                    s.fontFamily === preset.fontFamily &&
+                    s.isUseIndent === preset.isUseIndent &&
+                    s.legend === preset.legend
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => {
+                        s.applyCuratedStyle(preset)
+                        toast.success(`已应用「${preset.name}」风格`)
+                      }}
+                      title={preset.desc}
+                      className={cn(
+                        'rounded-lg border px-2 py-1.5 text-left transition-colors',
+                        active
+                          ? 'border-primary bg-primary/10'
+                          : 'border-border bg-background hover:border-primary/40 hover:bg-muted/40'
+                      )}
+                    >
+                      <span className="flex items-center gap-1.5">
+                        <span
+                          className="size-2 shrink-0 rounded-full"
+                          style={{ backgroundColor: preset.color }}
+                        />
+                        <span
+                          className={cn(
+                            'truncate text-[11px] font-medium',
+                            active ? 'text-primary' : 'text-foreground'
+                          )}
+                        >
+                          {preset.name}
+                        </span>
+                      </span>
+                      <span className="mt-0.5 block truncate text-[10px] text-muted-foreground">
+                        {preset.desc}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </Section>
+
             <Section title="主题风格">
               <div className="grid grid-cols-5 gap-1">
                 {themeOptions.map((opt) => (
@@ -484,6 +535,44 @@ export function StylePanel({
               </div>
             </Section>
 
+            <Section title="背景纹理">
+              <div className="grid grid-cols-4 gap-1.5">
+                {BACKGROUND_PATTERNS.map((pattern) => {
+                  const active = (s.background.pattern || 'none') === pattern.id
+                  return (
+                    <button
+                      key={pattern.id}
+                      type="button"
+                      title={pattern.label}
+                      onClick={() => s.updateBackground({ pattern: pattern.id })}
+                      className={cn(
+                        'flex flex-col items-center gap-1 rounded-lg border px-1 py-1.5 text-[10px] transition-colors',
+                        active
+                          ? 'border-primary bg-primary/10 font-medium text-primary'
+                          : 'border-border bg-background text-muted-foreground hover:border-primary/40'
+                      )}
+                    >
+                      <span
+                        className="size-8 rounded-md border ring-1 ring-black/5"
+                        style={{
+                          backgroundColor: pattern.swatch,
+                          backgroundImage:
+                            pattern.id === 'none'
+                              ? undefined
+                              : pattern.style?.match(/background-image:(.*?);/)?.[1],
+                          backgroundSize: pattern.style?.match(/background-size:(.*?);/)?.[1],
+                        }}
+                      />
+                      {pattern.label}
+                    </button>
+                  )
+                })}
+              </div>
+              <p className="text-[10px] leading-4 text-muted-foreground">
+                纹理通过 CSS 背景实现，公众号可能过滤；需要完全保真请使用导出 HTML。
+              </p>
+            </Section>
+
             <Section title="边距与背景图">
               <div className="space-y-2.5 rounded-lg border bg-muted/20 p-2.5">
                 <Row label="内边距 (px)">
@@ -505,6 +594,26 @@ export function StylePanel({
                     className="h-8 text-xs"
                   />
                 </div>
+              </div>
+            </Section>
+
+            <Section title="文末作者介绍">
+              <div className="space-y-2.5 rounded-lg border bg-muted/20 p-2.5">
+                <SwitchRow
+                  label="显示文末作者介绍"
+                  hint="随预览、复制和导出 HTML 一起输出，不写入 Markdown 正文"
+                  checked={s.authorIntroEnabled}
+                  onChange={s.setAuthorIntroEnabled}
+                />
+                <Textarea
+                  value={s.authorIntro}
+                  onChange={(e) => s.setAuthorIntro(e.target.value)}
+                  placeholder="例如：我是墨格作者，分享公众号排版与内容创作方法。"
+                  rows={3}
+                  maxLength={500}
+                  className="min-h-16 text-xs"
+                  aria-label="文末作者介绍"
+                />
               </div>
             </Section>
 

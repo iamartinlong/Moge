@@ -26,7 +26,7 @@
 - 卡片、边框、时间轴、自定义标题等组件的文本字段支持常规 Markdown（如加粗、链接、行内代码），但不要写 `<script>`、`<iframe>`、表单等不安全 HTML。
 - 创建文章后默认保存为草稿，请在回复中给出文章 ID、标题和排版链接 `/design/<文章ID>`。
 
-## 组件目录（共 49 个组件）
+## 组件目录（共 50 个组件）
 
 ### 排版组件 / 标题（Headings）
 
@@ -419,6 +419,20 @@ thusday
 ````markdown
 ```Timeline01
 墨格是一款专为微信公众号文章打造的高效排版工具。无论您者。
+```
+````
+
+#### 图片画廊（Key: `Gallery01`）
+
+- 分类：画廊
+
+示例：
+
+````markdown
+```Gallery01
+mode: swipe
+![示例图片 1](/uploads/example/gallery-1.jpg)
+![示例图片 2](/uploads/example/gallery-2.jpg)
 ```
 ````
 

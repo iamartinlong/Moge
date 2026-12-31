@@ -5,6 +5,7 @@ export enum ChatCategoryEnum {
   MORE = 'Mores',
   TIMELINE = 'Timeline',
   SCROLL = 'Scrolls',
+  GALLERY = 'Gallery',
 }
 
 export enum ChatCategoryEnumName {
@@ -14,4 +15,5 @@ export enum ChatCategoryEnumName {
   MORE = '更多',
   SCROLL = '滚动',
   TIMELINE = '时间轴',
+  GALLERY = '画廊',
 }

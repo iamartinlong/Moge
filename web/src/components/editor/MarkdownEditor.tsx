@@ -4,6 +4,7 @@ import { cm } from '@/lib/cm'
 import { useEditorStore } from '@/stores/editor'
 import { useThemeStore } from '@/stores/theme'
 import { formatDoc } from '@/utils/markdown'
+import { choosePaste } from '@/lib/pasteMarkdown'
 import { altKey, ctrlKey, shiftKey } from '@/settings/markdown'
 
 export function MarkdownEditor({ onScroll }: { onScroll?: (ratio: number) => void } = {}) {
@@ -62,6 +63,23 @@ export function MarkdownEditor({ onScroll }: { onScroll?: (ratio: number) => voi
 
     instance.on('change', () => {
       useEditorStore.getState().setEditorContent(instance.getValue())
+    })
+
+    // 从飞书 / Notion / 网页复制富文本时，尽量保留标题、加粗、列表、表格与图片
+    instance.on('paste', (editorInstance: CodeMirror.Editor, event: ClipboardEvent) => {
+      const clipboard = event.clipboardData
+      if (!clipboard) return
+      const plain = clipboard.getData('text/plain') || ''
+      const html = clipboard.getData('text/html') || ''
+      if (!html.trim()) return
+      try {
+        const result = choosePaste(plain, html)
+        if (!result.converted) return
+        event.preventDefault()
+        editorInstance.replaceSelection(result.text, 'end')
+      } catch {
+        /* 转换失败时走 CodeMirror 默认粘贴 */
+      }
     })
 
     // 源码区滚动时把滚动进度同步给预览区，让右侧预览跟随滚动
