@@ -12,6 +12,7 @@
 | [editor-design.md](./editor-design.md) | 排版工作台设计：Markdown 渲染、样式方案、自动保存、复制/导出 |
 | [editor-component-extension-plan.md](./editor-component-extension-plan.md) | 编辑器自定义组件扩展机制评估、问题清单与 M1–M3 改进方案 |
 | [editor-component-guide.md](./editor-component-guide.md) | 编辑器新组件开发步骤：围栏组件/Snippet、分类登记、测试与 `llms.txt` 同步、异步水合、安全与样式约定 |
+| [editor-component-panel-plan.md](./editor-component-panel-plan.md) | 排版组件面板功能扩展研究规划：导航收敛、收藏/最近使用、状态持久化、分阶段实施与验证 |
 | [excalidraw-drawings-plan.md](./excalidraw-drawings-plan.md) | 绘图模块（Excalidraw）方案、接口、存储、实施清单与验收标准 |
 | [excalidraw-drawings-audit.md](./excalidraw-drawings-audit.md) | 绘图一期 MVP 审计报告、复审结论与自动化回归证据 |
 | [security.md](./security.md) | 安全威胁模型、现有防护、审计修复与残余风险 |

@@ -6,6 +6,8 @@
 
 ### 已完成
 
+- **排版组件面板扩展研究规划**
+  - 新增 `docs/editor-component-panel-plan.md`：分析 Tab 与分类折叠重叠、状态不持久、卡片辨识度等问题，提出「全部/收藏/最近」智能视图 + 分类折叠、收藏/最近使用、localStorage 偏好与 P0–P3 分阶段方案（未实施）
 - **新增编辑器组件开发指南**
   - 新增 `docs/editor-component-guide.md`：梳理围栏组件/Snippet 定义、同分类与新分类登记、测试组件总数、`llms.txt` 生成与校验、异步组件水合、样式/安全约定、文档同步与排查
   - 在 `docs/README.md`、`docs/development.md` 与 `docs/editor-component-extension-plan.md` 中添加入口
