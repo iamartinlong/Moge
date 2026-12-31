@@ -44,6 +44,6 @@ features:
     link: /guide/publish
   - icon: 🔌
     title: MCP 接入
-    details: 为 AI 客户端创建独立访问令牌，按公众号授权，通过 MCP 直接创建、查询文章。
+    details: 为 AI 客户端创建独立访问令牌，按公众号授权，通过 MCP 创建、查询文章并管理图片库配图。
     link: /guide/mcp
 ---

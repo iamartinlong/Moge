@@ -114,13 +114,25 @@ sudo systemctl status moge
 
 默认只允许本机访问。需要让局域网或公网访问时：
 
-1. 显式监听非回环地址并加 `-allow-public`：
+### 推荐：反向代理 + 仅监听回环
 
-   ```bash
-   ./moge-linux-amd64 -addr 0.0.0.0:8199 -allow-public -data /var/lib/moge
-   ```
+公网访问应放在 HTTPS 反向代理之后，MOGE 只监听 `127.0.0.1:8199`。即使只监听回环地址，只要反向代理保留了外部域名 `Host`，也需要加 `-allow-public` 让同源校验按外部域名工作：
 
-2. **公网访问必须放在 HTTPS 反向代理之后**，不要直接暴露明文端口。
+```bash
+./moge-linux-amd64 -addr 127.0.0.1:8199 -allow-public -data /var/lib/moge
+```
+
+Windows 下可配合 IIS，Linux 下可配合 Nginx。不要直接把 `0.0.0.0:8199` 暴露到公网。
+
+### 局域网直接访问
+
+局域网临时给同事使用时，也可以直接监听非回环地址：
+
+```bash
+./moge-linux-amd64 -addr 0.0.0.0:8199 -allow-public -data /var/lib/moge
+```
+
+访问 `http://<本机IP>:8199`。该方式没有 TLS，仅建议在可信局域网内使用。
 
 Nginx 反向代理示例：
 
@@ -147,11 +159,52 @@ server {
 
 注意事项：
 
+- Nginx 转发时 MOGE 需要以 `-addr 127.0.0.1:8199 -allow-public` 启动（反向代理保留外部 Host）
 - `Host` 必须与浏览器访问的域名一致（`proxy_set_header Host $host`），否则写操作会被同源校验拒绝
 - `X-Forwarded-Proto https` 让登录 Cookie 带上 `Secure` 标记
-- 局域网临时给同事使用可执行 `./moge -addr 0.0.0.0:8199 -allow-public`，访问 `http://<本机IP>:8199`
 - 不要通过 Nginx 将 `data/` 目录作为静态文件目录暴露出去
 - 个人使用仍建议优先只监听 `127.0.0.1`，需要远程访问时再走反向代理
+
+### IIS 反向代理示例
+
+如果服务器已安装 IIS，可安装 **URL Rewrite** 与 **Application Request Routing (ARR)** 并在 ARR 中启用代理，然后把站点绑定到 HTTPS 域名并转发到本机 MOGE：
+
+```powershell
+moge.exe -addr 127.0.0.1:8199 -data D:\moge-data -allow-public
+```
+
+站点 `web.config` 示例：
+
+```xml
+<configuration>
+  <system.webServer>
+    <rewrite>
+      <rules>
+        <rule name="ReverseProxyToMoge" stopProcessing="true">
+          <match url="(.*)" />
+          <action type="Rewrite" url="http://127.0.0.1:8199/{R:1}" />
+          <serverVariables>
+            <set name="HTTP_X_FORWARDED_PROTO" value="https" />
+          </serverVariables>
+        </rule>
+      </rules>
+    </rewrite>
+    <!-- 必须保留原始 Host，否则 POST/PUT/DELETE 会被同源校验拒绝 -->
+    <proxy preserveHostHeader="true" />
+    <security>
+      <requestFiltering>
+        <!-- 备份导入约 528MB，IIS 默认 30MB 需要放大 -->
+        <requestLimits maxAllowedContentLength="600000000" />
+      </requestFiltering>
+    </security>
+  </system.webServer>
+</configuration>
+```
+
+- 如果站点级不允许设置 `HTTP_X_FORWARDED_PROTO` 或 `preserveHostHeader`，需在 `applicationHost.config` 的 `system.webServer` 下配置 `allowedServerVariables` 与 `proxy preserveHostHeader="true"`
+- 如安装了 WebDAV 模块，建议在站点移除/禁用，避免拦截 `PUT`/`DELETE`
+- 大备份导出较慢时，可适当调大 ARR Proxy timeout（例如 300–600 秒）
+- 验证：浏览器登录成功且 `Set-Cookie` 带 `Secure`；API `/api/health` 正常；直接刷新 `/design/...` 等前端路由可回落正常
 
 ## 6. 升级到新版本
 
@@ -168,7 +221,7 @@ server {
 cp -a /var/lib/moge /var/lib/moge-backup-$(date +%Y%m%d)
 ```
 
-同时保留 `uploads/` 图片目录；如果使用界面中的「导入与备份」，它的备份包只包含文章与全局配置，不包含图片库（见 [导入与备份](./backup)）。
+如果需要迁移图片与头像素材，请同时保留 `uploads/`、`avatars/` 目录；界面中的「导入与备份」只包含当前公众号文章、活动绘图场景与全局配置快照，不包含图片库、回收站与头像（见 [导入与备份](./backup)）。
 
 ### 第 3 步：替换程序
 
