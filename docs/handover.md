@@ -59,7 +59,7 @@
 - 编辑器预览使用 DOMPurify 净化（防 MCP/导入 Markdown 存储型 XSS）
 - 全局安全响应头：CSP（`script-src 'self'`，MathJax 配置外置 `/assets/mathjax-config.js`）、`nosniff`、`X-Frame-Options`、`Referrer-Policy`、`Permissions-Policy`
 - `originGuard`：默认回环限制；`-allow-public` 模式严格同源，`same-site` 兄弟子域不再放行
-- HTTP Server 超时、JSON 32MB、图片 10MB、头像 5MB、导入 zip 512MB/条目限制、MCP 16MB、gzip 压缩
+- HTTP Server 超时、JSON 32MB、图片 10MB、头像 5MB、导入 zip 512MB/条目限制、MCP 20MB、gzip 压缩
 - 5xx 隐藏内部错误；未知 API 返回 JSON 404
 - 旧版迁移事务化、账号删除归档与回滚、全局 presets/settings 替换事务化
 - 备份导入 `restore_config=1` 显式恢复全局配置；`beforeunload` 保存携带 `X-Account-Id`

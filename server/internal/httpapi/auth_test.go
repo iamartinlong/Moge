@@ -189,12 +189,27 @@ func TestMCPTokenCRUDAndDashboard(t *testing.T) {
 	req.Header.Set("Authorization", "Bearer "+token)
 	resp, _ = http.DefaultClient.Do(req)
 	var listed struct {
-		Items []auth.Token `json:"items"`
+		Items  []auth.Token `json:"items"`
+		Scopes []string     `json:"scopes"`
 	}
 	_ = json.NewDecoder(resp.Body).Decode(&listed)
 	resp.Body.Close()
 	if len(listed.Items) != 1 || listed.Items[0].ID != created.Item.ID {
 		t.Errorf("令牌列表不对: %+v", listed)
+	}
+	wantScopes := map[string]bool{
+		auth.ScopeArticleWrite: true,
+		auth.ScopeArticleRead:  true,
+		auth.ScopeImageRead:    true,
+		auth.ScopeImageWrite:   true,
+	}
+	if len(listed.Scopes) != len(wantScopes) {
+		t.Errorf("令牌列表 scopes 应包含 4 个权限范围，实际 %v", listed.Scopes)
+	}
+	for _, s := range listed.Scopes {
+		if !wantScopes[s] {
+			t.Errorf("令牌列表返回了未知 scope: %q", s)
+		}
 	}
 	// 删除
 	req, _ = http.NewRequest(http.MethodDelete, srv.URL+"/api/mcp-tokens/"+created.Item.ID, nil)

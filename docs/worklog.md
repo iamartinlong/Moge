@@ -6,6 +6,11 @@
 
 ### 已完成
 
+- **最终上线审计（2026-12-31）**
+  - 输出 `docs/final-audit-2026-12-31.md`：完成功能、安全、性能三维审计与部署检查清单
+  - 修复 `GET /api/mcp-tokens` 返回 `scopes` 缺少 `image:read`/`image:write`（补 Go 测试）；`DELETE /api/uploads/{name}` 不再忽略元数据删除错误
+  - 统一 MCP 请求体上限文档为 20MB、补齐 scope 文档、更新安全残余风险表
+  - 验证通过：Go 测试/vet、前端 typecheck/lint/format:check/test:editor/llms:check/build、文档站构建、`core_mvp.py`（CORE E2E PASS）与 `drawings_mvp.py`（DRAWINGS E2E PASS）
 - **编辑器组件 M3：渲染缓存与预览防抖**
   - `renderer.ts` 增加组件渲染结果 LRU 缓存（200 条）：key 为组件 key + 围栏文本 + 样式签名（含影响组件内 `parseMarkdown` 的 `legend`）；引用/脚注模式跳过缓存，避免脚注副作用丢失
   - `stores/editor.ts` 输入触发的预览刷新改为 120ms 防抖；复制/导出/样式切换等显式 `refreshPreview()` 立即刷新并取消 pending 定时器

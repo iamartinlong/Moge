@@ -139,7 +139,7 @@ Go HTTP Server
 ```text
 MCP Client (Authorization: Bearer mg_pat_...)
   └─ POST /mcp
-       ├─ limitRequestBody(16MB)
+       ├─ limitRequestBody(20MB)
        ├─ mcpapi.requireToken → auth.VerifyAccessToken → token in ctx
        ├─ tool requireScope(article:read | article:write)
        └─ resolveStore(account_id, token.AccountIDs) → account.StoreFor(id)

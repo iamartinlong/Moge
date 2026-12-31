@@ -31,7 +31,7 @@
 - **保持 CSP**：`script-src 'self'`；不要向 `index.html` 添加内联 `<script>`，配置脚本放 `web/public/assets/` 并外链（如 `mathjax-config.js`）。
 - **写请求跨源校验**：`-allow-public` 模式必须严格校验 Origin 与 Host 同源；不要放宽 `originGuard` 的 `same-site` 处理。
 - **5xx 不暴露内部错误**：业务错误用 4xx 明确信息；内部错误走 `writeErr` 5xx 会统一替换为通用提示并写日志。
-- **请求体上限**：JSON 32MB；图片 10MB；头像 5MB；导入 zip 512MB；MCP 16MB；不要绕过 `MaxBytesReader`/`LimitReader`/zip 条目限制。
+- **请求体上限**：JSON 32MB；图片 10MB；头像 5MB；导入 zip 512MB；MCP 20MB；不要绕过 `MaxBytesReader`/`LimitReader`/zip 条目限制。
 - **认证**：密码 8-128 字符 bcrypt；JWT HS256 7 天 + `token_version`；改密后旧 JWT 必须失效；登录/初始化有限流；不要打印密码、令牌明文或密钥。
 - **令牌**：`mg_pat_` 格式；数据库只存 SHA-256 哈希与前缀；不要回显其它令牌明文。
 - **上传校验**：按内容 MIME 检测仅允许 PNG/JPG/GIF/WEBP；文件名使用服务端生成名并匹配白名单正则，防止路径穿越。

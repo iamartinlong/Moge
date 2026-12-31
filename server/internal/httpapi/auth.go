@@ -311,8 +311,13 @@ func (a *API) listTokens(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"items":  items,
-		"scopes": []string{auth.ScopeArticleWrite, auth.ScopeArticleRead},
+		"items": items,
+		"scopes": []string{
+			auth.ScopeArticleWrite,
+			auth.ScopeArticleRead,
+			auth.ScopeImageRead,
+			auth.ScopeImageWrite,
+		},
 	})
 }
 

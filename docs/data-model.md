@@ -52,7 +52,7 @@ CREATE TABLE access_tokens (
   name             TEXT NOT NULL,
   token_hash       TEXT NOT NULL UNIQUE,       -- SHA-256(raw token)
   token_prefix     TEXT NOT NULL,              -- 仅展示前缀
-  scopes_json      TEXT NOT NULL DEFAULT '[]', -- ["article:write","article:read"]
+  scopes_json      TEXT NOT NULL DEFAULT '[]', -- ["article:write","article:read","image:read","image:write"]
   account_ids_json TEXT NOT NULL DEFAULT '["default"]', -- ["*"] 或账号 ID 列表
   created_at       TEXT NOT NULL,
   last_used_at     TEXT NOT NULL DEFAULT '',
