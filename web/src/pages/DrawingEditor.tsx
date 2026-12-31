@@ -110,7 +110,9 @@ function buildInitialData(detail: DrawingDetail): ExcalidrawInitialDataState {
     const restored = restore(
       {
         elements: Array.isArray(scene.elements) ? scene.elements : [],
-        appState: (scene.appState && typeof scene.appState === 'object' ? scene.appState : {}) as any,
+        appState: (scene.appState && typeof scene.appState === 'object'
+          ? scene.appState
+          : {}) as any,
         files: (scene.files && typeof scene.files === 'object' ? scene.files : {}) as any,
       },
       null,
@@ -135,7 +137,9 @@ function serializeLiveScene(live: LiveScene): DrawingScene {
     gridStep: app.gridStep,
     gridModeEnabled: app.gridModeEnabled,
   }
-  return JSON.parse(serializeAsJSON(live.elements, minimalAppState, live.files, 'local')) as DrawingScene
+  return JSON.parse(
+    serializeAsJSON(live.elements, minimalAppState, live.files, 'local')
+  ) as DrawingScene
 }
 
 function nonDeletedElements(live: LiveScene) {
@@ -629,9 +633,7 @@ export function DrawingEditorPage() {
     }
   }
 
-  const savedImageMarkdown = savedImage
-    ? `![${savedImage.display_name}](${savedImage.url})`
-    : ''
+  const savedImageMarkdown = savedImage ? `![${savedImage.display_name}](${savedImage.url})` : ''
 
   const handleCopySavedImageMarkdown = async () => {
     if (!savedImageMarkdown) return
@@ -704,7 +706,12 @@ export function DrawingEditorPage() {
     return (
       <div className="flex h-screen w-full flex-col bg-background">
         <header className="flex h-14 shrink-0 items-center gap-2 border-b px-3">
-          <Button variant="ghost" size="icon-sm" onClick={() => navigate('/drawings')} title="返回绘图列表">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => navigate('/drawings')}
+            title="返回绘图列表"
+          >
             <ArrowLeft />
           </Button>
           <span className="text-sm font-medium">绘图</span>
@@ -786,7 +793,9 @@ export function DrawingEditorPage() {
           >
             {saveState === 'saved' && <Check className="size-3.5" />}
             {saveState === 'saving' && <Loader2 className="size-3.5 animate-spin" />}
-            {(saveState === 'error' || saveState === 'conflict') && <CloudOff className="size-3.5" />}
+            {(saveState === 'error' || saveState === 'conflict') && (
+              <CloudOff className="size-3.5" />
+            )}
             {statusText}
           </span>
           <Button
@@ -957,7 +966,8 @@ export function DrawingEditorPage() {
               <DialogHeader>
                 <DialogTitle>保存到图片库</DialogTitle>
                 <DialogDescription>
-                  将当前画布导出为 PNG 快照并保存到当前公众号的图片库（不超过 10MB）。后续修改绘图不会自动更新已保存的图片。
+                  将当前画布导出为 PNG 快照并保存到当前公众号的图片库（不超过
+                  10MB）。后续修改绘图不会自动更新已保存的图片。
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-3">

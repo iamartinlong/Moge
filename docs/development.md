@@ -44,6 +44,10 @@ go vet ./...
 
 # 前端
 pnpm -C web typecheck
+pnpm -C web lint
+pnpm -C web format:check
+pnpm -C web test:editor
+pnpm -C web llms:check
 pnpm -C web build
 pnpm -C web test:editor   # 编辑器组件注册表/渲染/净化/llms.txt 一致性检查
 
@@ -52,7 +56,8 @@ cd server && go test ./... && go build -o bin/moge.exe ./cmd/moge && bash script
 ```
 
 - `pnpm -C web build` 会先执行 `tsc --noEmit` 再 `vite build`
-- 前端目前没有独立的 ESLint/Prettier 检查脚本；`make lint` 等价于 `pnpm -C web typecheck`
+- 前端使用 ESLint 9+ 扁平配置（`web/eslint.config.js`）与 Prettier（`web/.prettierrc.json`）：`pnpm -C web lint`、`pnpm -C web format:check`，修复用 `pnpm -C web lint:fix` / `pnpm -C web format`；`make lint` 依次运行 typecheck、lint 与 format:check
+- `pnpm -C web typecheck` 使用 `@typescript/native` 提供的 TypeScript 7 `tsc`；`typescript` 包名通过别名指向 `@typescript/typescript6`，供 typescript-eslint 使用兼容的 TS 6 API
 - 涉及编辑器/账号切换/上传/备份等交互变更时，建议额外用 Playwright 或浏览器手工验证并覆盖关键回归路径
 - 绘图模块回归：先构建 `server/bin/moge(.exe)`，再执行 `python scripts/e2e/drawings_mvp.py`（依赖 Python Playwright；脚本自动启动全新临时实例并校验生产 CSP、保存、手动保存/Ctrl+S、beforeunload、图片重开、保存到图片库、缩略图、导入导出、备份恢复与账号切换/双标签切号隔离）
 

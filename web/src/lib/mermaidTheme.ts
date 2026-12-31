@@ -177,7 +177,7 @@ function rgbToHsl({ r, g, b }: RGB) {
   if (max === min) return { h: 0, s: 0, l }
   const d = max - min
   const s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
-  let h = 0
+  let h: number
   if (max === rn) h = (gn - bn) / d + (gn < bn ? 6 : 0)
   else if (max === gn) h = (bn - rn) / d + 2
   else h = (rn - gn) / d + 4
@@ -189,9 +189,9 @@ function hslToRgb(h: number, s: number, l: number): RGB {
   const c = (1 - Math.abs(2 * l - 1)) * s
   const x = c * (1 - Math.abs(((hue / 60) % 2) - 1))
   const m = l - c / 2
-  let rp = 0
-  let gp = 0
-  let bp = 0
+  let rp: number
+  let gp: number
+  let bp: number
   if (hue < 60) [rp, gp, bp] = [c, x, 0]
   else if (hue < 120) [rp, gp, bp] = [x, c, 0]
   else if (hue < 180) [rp, gp, bp] = [0, c, x]
@@ -275,7 +275,11 @@ export function buildMermaidConfig(options: MermaidThemeOptions = {}): Initializ
       ? mix(primary, '#ffffff', variant.borderWhiteMix)
       : mix(primary, '#000000', variant.borderBlackMix)
   const clusterBorder = mix(border, '#ffffff', variant.borderWhiteMix > 0 ? 0.2 : 0.45)
-  const secondary = mix(rotateHue(primary, variant.secondaryHue), '#ffffff', variant.secondaryWhiteMix)
+  const secondary = mix(
+    rotateHue(primary, variant.secondaryHue),
+    '#ffffff',
+    variant.secondaryWhiteMix
+  )
   const line = ensureContrast(mix(primary, '#0f172a', variant.lineMix), '#ffffff', 3.2)
   const title = ensureContrast(mix(primary, '#111827', variant.titleBlackMix), '#ffffff', 4.5)
   const nodeInk = chooseInk(fill)

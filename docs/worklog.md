@@ -2,6 +2,17 @@
 
 > 记录近期已完成事项、验证结果和后续待办；更完整的交接信息见 [handover.md](./handover.md)，历史审计遗留项见 [audit-report.md](./audit-report.md)。
 
+## 2026-12-31
+
+### 已完成
+
+- **工程化：ESLint + Prettier 接入 CI**
+  - 新增 `web/eslint.config.js`（ESLint 9+ 扁平配置，typescript-eslint + react-hooks 基础规则）、`web/.prettierrc.json`、`web/.prettierignore`
+  - 为兼容 TypeScript 7 项目：`typescript` 别名指向 `@typescript/typescript6`（提供 typescript-eslint 所需 TS 6 API），`@typescript/native` 别名保留 TypeScript 7 的 `tsc` 供 typecheck/build 使用
+  - 新增脚本：`pnpm -C web lint`、`lint:fix`、`format`、`format:check`；`make lint` 与 CI 前端任务接入 typecheck + lint + format:check
+  - 修复 `useTemplate` 命名触发的 hooks 规则、`mermaidTheme`/`editor` 无效赋值；全量按 Prettier 格式化；ESLint 0 error（剩余 31 条既有 no-unused-vars 告警）
+  - 同步更新 `AGENTS.md`、`docs/development.md`
+
 ## 2026-12-30
 
 ### 已完成
@@ -114,13 +125,13 @@
 - [x] M3（P1）绘图回收站（移入回收站/恢复/彻底删除/清空，不进入备份）
 - [x] M4（P1）绘图历史版本（保留最近 20 版，支持查看/下载/恢复，不进入备份）
 - [x] M5（P2）绘图模板（6 套内置模板）
-- [ ] M6（P2）MCP 绘图工具与 `drawing:read` / `drawing:write` 独立权限
+- [ ] M6（P2）MCP 绘图工具与 `drawing:read` / `drawing:write` 独立权限（按方案 B 暂缓，优先工程与体验项）
 - [ ] 持续观察 Excalidraw 内置 Radix 依赖的 React 19 peer 警告与前端构建耗时
 
 ### 高优先级
 
 - [ ] 将绘图之外的临时 Playwright 回归脚本整理为仓库内自动化 E2E 用例并接入 CI（绘图已有 `scripts/e2e/drawings_mvp.py`）
-- [ ] 引入 ESLint / Prettier 检查并接入 CI
+- [x] 引入 ESLint / Prettier 检查并接入 CI
 - [ ] 进一步适配 Mermaid SVG 粘贴到微信公众号后台的兼容性（当前优先保证预览与导出正确）
 - [ ] 拆分图片库大组件 `ImageLibraryModal.tsx` 为 hooks 与独立弹窗组件
 - [ ] 提供包含图片库、回收站、头像的「完整公众号备份」

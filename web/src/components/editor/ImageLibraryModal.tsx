@@ -17,7 +17,13 @@ import {
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Checkbox } from '@/components/ui/primitives'
 import {
   Dialog,
@@ -284,7 +290,8 @@ export function ImageLibraryManager({
   const matchedItems = useMemo(() => {
     if (!searchTokens.length) return visibleItems
     return visibleItems.filter((item) => {
-      const haystack = `${item.display_name || ''} ${item.name} ${item.keywords || ''}`.toLowerCase()
+      const haystack =
+        `${item.display_name || ''} ${item.name} ${item.keywords || ''}`.toLowerCase()
       return searchTokens.every((token) => haystack.includes(token))
     })
   }, [visibleItems, searchTokens])
@@ -301,7 +308,9 @@ export function ImageLibraryManager({
       const visibleNames = new Set(matchedItems.map((item) => item.name))
       setSelected((prev) => prev.filter((name) => !visibleNames.has(name)))
     } else {
-      setSelected((prev) => Array.from(new Set([...prev, ...matchedItems.map((item) => item.name)])))
+      setSelected((prev) =>
+        Array.from(new Set([...prev, ...matchedItems.map((item) => item.name)]))
+      )
     }
   }
 
@@ -572,11 +581,13 @@ export function ImageLibraryManager({
                 title="上传图片"
               >
                 <span className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-                  {uploading ? <Loader2 className="size-5 animate-spin" /> : <Upload className="size-5" />}
+                  {uploading ? (
+                    <Loader2 className="size-5 animate-spin" />
+                  ) : (
+                    <Upload className="size-5" />
+                  )}
                 </span>
-                <span className="text-sm font-medium">
-                  {uploading ? '正在上传…' : '上传图片'}
-                </span>
+                <span className="text-sm font-medium">{uploading ? '正在上传…' : '上传图片'}</span>
                 <span className="text-[11px] leading-4 text-muted-foreground">
                   点击选择，或拖拽图片到此
                   <br />
@@ -645,7 +656,9 @@ export function ImageLibraryManager({
                       {inlineName?.name === item.name ? (
                         <Input
                           value={inlineName.value}
-                          onChange={(e) => setInlineName({ name: item.name, value: e.target.value })}
+                          onChange={(e) =>
+                            setInlineName({ name: item.name, value: e.target.value })
+                          }
                           maxLength={100}
                           disabled={savingInline}
                           autoFocus
@@ -672,7 +685,10 @@ export function ImageLibraryManager({
                               : '点击重命名'
                           }
                           onClick={() =>
-                            setInlineName({ name: item.name, value: item.display_name || item.name })
+                            setInlineName({
+                              name: item.name,
+                              value: item.display_name || item.name,
+                            })
                           }
                         >
                           <span className="truncate">{item.display_name || item.name}</span>
@@ -757,10 +773,14 @@ export function ImageLibraryManager({
             })}
           </div>
           {visibleItems.length === 0 && items.length > 0 && (
-            <div className="text-center text-xs text-muted-foreground">当前分组暂无图片，可上传或从其他分组移入</div>
+            <div className="text-center text-xs text-muted-foreground">
+              当前分组暂无图片，可上传或从其他分组移入
+            </div>
           )}
           {visibleItems.length > 0 && matchedItems.length === 0 && (
-            <div className="text-center text-xs text-muted-foreground">没有找到匹配「{search.trim()}」的图片</div>
+            <div className="text-center text-xs text-muted-foreground">
+              没有找到匹配「{search.trim()}」的图片
+            </div>
           )}
         </>
       )}
@@ -902,11 +922,16 @@ export function ImageLibraryManager({
       </Dialog>
 
       {/* 重命名 / 修改分组 */}
-      <Dialog open={!!editTarget} onOpenChange={(open) => !open && !savingEdit && setEditTarget(null)}>
+      <Dialog
+        open={!!editTarget}
+        onOpenChange={(open) => !open && !savingEdit && setEditTarget(null)}
+      >
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>编辑图片</DialogTitle>
-            <DialogDescription>修改图片显示名称、关键字与所属分组，物理文件与引用地址保持不变。</DialogDescription>
+            <DialogDescription>
+              修改图片显示名称、关键字与所属分组，物理文件与引用地址保持不变。
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-1.5">
@@ -922,7 +947,9 @@ export function ImageLibraryManager({
             <div className="space-y-1.5">
               <label className="text-sm font-medium">
                 关键字{' '}
-                <span className="font-normal text-muted-foreground">（用于搜索，多个用逗号或空格分隔）</span>
+                <span className="font-normal text-muted-foreground">
+                  （用于搜索，多个用逗号或空格分隔）
+                </span>
               </label>
               <Input
                 value={editKeywords}
@@ -969,7 +996,10 @@ export function ImageLibraryManager({
       </Dialog>
 
       {/* 新建分组 */}
-      <Dialog open={newGroupOpen} onOpenChange={(open) => !open && !creatingGroup && setNewGroupOpen(false)}>
+      <Dialog
+        open={newGroupOpen}
+        onOpenChange={(open) => !open && !creatingGroup && setNewGroupOpen(false)}
+      >
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>新建分组</DialogTitle>
@@ -986,7 +1016,11 @@ export function ImageLibraryManager({
             }}
           />
           <DialogFooter>
-            <Button variant="outline" onClick={() => setNewGroupOpen(false)} disabled={creatingGroup}>
+            <Button
+              variant="outline"
+              onClick={() => setNewGroupOpen(false)}
+              disabled={creatingGroup}
+            >
               取消
             </Button>
             <Button onClick={() => void createGroup()} disabled={creatingGroup}>
@@ -1002,7 +1036,9 @@ export function ImageLibraryManager({
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>管理分组</DialogTitle>
-            <DialogDescription>可重命名或删除分组；删除分组不会删除图片，组内图片会移到「未分组」。</DialogDescription>
+            <DialogDescription>
+              可重命名或删除分组；删除分组不会删除图片，组内图片会移到「未分组」。
+            </DialogDescription>
           </DialogHeader>
           {groups.length === 0 ? (
             <div className="rounded-lg border bg-muted/20 py-8 text-center text-sm text-muted-foreground">
@@ -1031,7 +1067,11 @@ export function ImageLibraryManager({
                             if (e.key === 'Escape') setEditingGroupId('')
                           }}
                         />
-                        <Button size="sm" className="h-7 px-2 text-xs" onClick={() => void saveGroupRename(group.id)}>
+                        <Button
+                          size="sm"
+                          className="h-7 px-2 text-xs"
+                          onClick={() => void saveGroupRename(group.id)}
+                        >
                           保存
                         </Button>
                         <Button
@@ -1047,7 +1087,9 @@ export function ImageLibraryManager({
                       <>
                         <div className="min-w-0 flex-1">
                           <div className="truncate text-sm font-medium">{group.name}</div>
-                          <div className="text-[11px] text-muted-foreground">{countInGroup(group.id)} 张图片</div>
+                          <div className="text-[11px] text-muted-foreground">
+                            {countInGroup(group.id)} 张图片
+                          </div>
                         </div>
                         {confirming ? (
                           <>
@@ -1132,8 +1174,12 @@ export function ImageLibraryManager({
             } else {
               await apiBatchDeleteUploads(deleteTargets.map((item) => item.name))
             }
-            toast.success(deleteTargets.length > 1 ? `已删除 ${deleteTargets.length} 张图片` : '已删除图片')
-            setSelected((prev) => prev.filter((name) => !deleteTargets.some((item) => item.name === name)))
+            toast.success(
+              deleteTargets.length > 1 ? `已删除 ${deleteTargets.length} 张图片` : '已删除图片'
+            )
+            setSelected((prev) =>
+              prev.filter((name) => !deleteTargets.some((item) => item.name === name))
+            )
             setDeleteTargets([])
             await load(true)
           } catch (e) {

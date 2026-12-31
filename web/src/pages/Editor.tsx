@@ -30,7 +30,13 @@ import {
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input, Textarea } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -79,7 +85,12 @@ const MOBILE_SIZES = [
   { width: 480, label: '480px · 大屏' },
 ]
 
-function saveStateText(saveState: SaveState, lastError: string, lastSavedAt: string, offline: boolean) {
+function saveStateText(
+  saveState: SaveState,
+  lastError: string,
+  lastSavedAt: string,
+  offline: boolean
+) {
   switch (saveState) {
     case 'saving':
       return '保存中…'
@@ -146,10 +157,40 @@ function isWebKitBrowser() {
  */
 function buildPlainText(root: HTMLElement): string {
   const blockTags = new Set([
-    'ADDRESS', 'ARTICLE', 'ASIDE', 'BLOCKQUOTE', 'DD', 'DIV', 'DL', 'DT',
-    'FIGCAPTION', 'FIGURE', 'FOOTER', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
-    'HEADER', 'HR', 'LI', 'MAIN', 'NAV', 'OL', 'P', 'PRE', 'SECTION',
-    'TABLE', 'TBODY', 'TD', 'TFOOT', 'TH', 'THEAD', 'TR', 'UL',
+    'ADDRESS',
+    'ARTICLE',
+    'ASIDE',
+    'BLOCKQUOTE',
+    'DD',
+    'DIV',
+    'DL',
+    'DT',
+    'FIGCAPTION',
+    'FIGURE',
+    'FOOTER',
+    'H1',
+    'H2',
+    'H3',
+    'H4',
+    'H5',
+    'H6',
+    'HEADER',
+    'HR',
+    'LI',
+    'MAIN',
+    'NAV',
+    'OL',
+    'P',
+    'PRE',
+    'SECTION',
+    'TABLE',
+    'TBODY',
+    'TD',
+    'TFOOT',
+    'TH',
+    'THEAD',
+    'TR',
+    'UL',
   ])
   let out = ''
   const walk = (node: Node) => {
@@ -160,7 +201,8 @@ function buildPlainText(root: HTMLElement): string {
     if (node.nodeType !== Node.ELEMENT_NODE) return
     const el = node as HTMLElement
     const tag = el.tagName
-    if (tag === 'STYLE' || tag === 'SCRIPT' || tag === 'NOSCRIPT' || tag === 'SVG' || tag === 'IMG') return
+    if (tag === 'STYLE' || tag === 'SCRIPT' || tag === 'NOSCRIPT' || tag === 'SVG' || tag === 'IMG')
+      return
     if (tag === 'BR') {
       out += '\n'
       return
@@ -171,19 +213,21 @@ function buildPlainText(root: HTMLElement): string {
     if (isBlock) out += '\n'
   }
   walk(root)
-  return out
-    .replace(/[ \t]+\n/g, '\n')
-    .replace(/\n[ \t]+/g, '\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
-    // 列表渲染器会生成字面量 "1. " / "• " 前缀，纯文本中转换成非 Markdown 写法
-    .replace(/^(\s*)(\d+)[.．)]\s*/gm, '$1$2、')
-    .replace(/^(\s*)[-*+•·]\s+/gm, '$1')
-    .replace(/^(\s*)#{1,6}\s+/gm, '$1')
-    .replace(/^(\s*)>\s?/gm, '$1')
-    .replace(/\*\*([^*\n]+)\*\*/g, '$1')
-    .replace(/`{3,}/g, '')
-    .replace(/\[([^\]\n]+)\]\([^)]*\)/g, '$1')
+  return (
+    out
+      .replace(/[ \t]+\n/g, '\n')
+      .replace(/\n[ \t]+/g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim()
+      // 列表渲染器会生成字面量 "1. " / "• " 前缀，纯文本中转换成非 Markdown 写法
+      .replace(/^(\s*)(\d+)[.．)]\s*/gm, '$1$2、')
+      .replace(/^(\s*)[-*+•·]\s+/gm, '$1')
+      .replace(/^(\s*)#{1,6}\s+/gm, '$1')
+      .replace(/^(\s*)>\s?/gm, '$1')
+      .replace(/\*\*([^*\n]+)\*\*/g, '$1')
+      .replace(/`{3,}/g, '')
+      .replace(/\[([^\]\n]+)\]\([^)]*\)/g, '$1')
+  )
 }
 
 /**
@@ -193,7 +237,11 @@ function buildPlainText(root: HTMLElement): string {
  * - Safari / WebKit：用隔离的隐藏 iframe 选中最终结果后复制，避免页面样式污染。
  * - 仍然失败时再尝试 Clipboard API；全部失败返回 false 由调用方提示错误。
  */
-async function writeRichClipboard(holder: HTMLElement, html: string, plain: string): Promise<boolean> {
+async function writeRichClipboard(
+  holder: HTMLElement,
+  html: string,
+  plain: string
+): Promise<boolean> {
   if (!isWebKitBrowser()) {
     let handled = false
     const onCopy = (e: ClipboardEvent) => {
@@ -209,7 +257,7 @@ async function writeRichClipboard(holder: HTMLElement, html: string, plain: stri
     selection?.removeAllRanges()
     selection?.addRange(range)
     document.addEventListener('copy', onCopy, true)
-    let copied = false
+    let copied: boolean
     try {
       copied = document.execCommand('copy')
     } catch {
@@ -235,7 +283,9 @@ async function writeRichClipboard(holder: HTMLElement, html: string, plain: stri
       '<!doctype html><html><head><meta charset="utf-8"><style>' +
         'html,body{margin:0;padding:0;background:transparent;}' +
         'body{font-family:ui-sans-serif,system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#13221f;}' +
-        '</style></head><body>' + html + '</body></html>'
+        '</style></head><body>' +
+        html +
+        '</body></html>'
     )
     doc.close()
     const docRange = doc.createRange()
@@ -342,7 +392,6 @@ export function EditorPage() {
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
@@ -421,7 +470,15 @@ export function EditorPage() {
       console.error('渲染组件失败', error)
     })
     return () => controller.abort()
-  }, [ready, store.output, store.theme, store.primaryColor, store.fontFamily, store.fontSize, viewType])
+  }, [
+    ready,
+    store.output,
+    store.theme,
+    store.primaryColor,
+    store.fontFamily,
+    store.fontSize,
+    viewType,
+  ])
 
   const loadFromRoute = useCallback(async (routeId: string, routeTemplateId: string) => {
     const state = useEditorStore.getState()
@@ -472,7 +529,12 @@ export function EditorPage() {
   }, [])
 
   const current = store.current
-  const statusText = saveStateText(store.saveState, store.lastError, store.lastSavedAt, store.offline)
+  const statusText = saveStateText(
+    store.saveState,
+    store.lastError,
+    store.lastSavedAt,
+    store.offline
+  )
   const wordCount = useMemo(
     () => (store.editorContent || '').replace(/\s/g, '').length,
     [store.editorContent]
@@ -700,8 +762,17 @@ ${content}
 
           <div className="mx-0.5 hidden h-5 w-px bg-border sm:block" />
 
-          <Button size="sm" className="h-8 gap-1.5 px-3 shadow-sm" onClick={() => void copyHandle()} disabled={copying}>
-            {copying ? <Loader2 className="animate-spin" /> : <ClipboardCopy className="!size-3.5" />}
+          <Button
+            size="sm"
+            className="h-8 gap-1.5 px-3 shadow-sm"
+            onClick={() => void copyHandle()}
+            disabled={copying}
+          >
+            {copying ? (
+              <Loader2 className="animate-spin" />
+            ) : (
+              <ClipboardCopy className="!size-3.5" />
+            )}
             <span className="hidden md:inline">复制到公众号</span>
             <span className="md:hidden">复制</span>
           </Button>
@@ -927,7 +998,9 @@ ${content}
           </div>
         </div>
 
-        {showConfigs && <StylePanel onOpenCss={() => setCssOpen(true)} className="hidden xl:flex" />}
+        {showConfigs && (
+          <StylePanel onOpenCss={() => setCssOpen(true)} className="hidden xl:flex" />
+        )}
       </div>
 
       {/* 元信息弹窗 */}
@@ -954,7 +1027,9 @@ ${content}
                 maxLength={120}
                 rows={4}
                 placeholder="留空则由公众号截取正文开头（最多 120 字）"
-                onChange={(e) => store.updateMeta({ summary: clampCodePoints(e.target.value, 120) })}
+                onChange={(e) =>
+                  store.updateMeta({ summary: clampCodePoints(e.target.value, 120) })
+                }
               />
             </div>
           </div>

@@ -62,13 +62,7 @@ function createBuilder(seedBase: number) {
     return element
   }
 
-  const rect = (
-    x: number,
-    y: number,
-    width: number,
-    height: number,
-    opts: BoxOptions = {}
-  ) => {
+  const rect = (x: number, y: number, width: number, height: number, opts: BoxOptions = {}) => {
     base('rectangle', x, y, width, height, {
       strokeColor: opts.stroke ?? '#0369a1',
       backgroundColor: opts.fill ?? '#e0f2fe',
@@ -76,25 +70,14 @@ function createBuilder(seedBase: number) {
     })
   }
 
-  const ellipse = (
-    x: number,
-    y: number,
-    width: number,
-    height: number,
-    opts: BoxOptions = {}
-  ) => {
+  const ellipse = (x: number, y: number, width: number, height: number, opts: BoxOptions = {}) => {
     base('ellipse', x, y, width, height, {
       strokeColor: opts.stroke ?? '#15803d',
       backgroundColor: opts.fill ?? '#dcfce7',
     })
   }
 
-  const text = (
-    centerX: number,
-    centerY: number,
-    label: string,
-    opts: BoxOptions = {}
-  ) => {
+  const text = (centerX: number, centerY: number, label: string, opts: BoxOptions = {}) => {
     const fontSize = opts.fontSize ?? 16
     const width = Math.max(fontSize, Math.ceil([...label].length * fontSize * 0.95) + 12)
     const height = Math.ceil(fontSize * 1.25)

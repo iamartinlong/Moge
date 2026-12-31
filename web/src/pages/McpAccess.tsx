@@ -13,10 +13,23 @@ import {
   TriangleAlert,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Badge,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Checkbox, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/primitives'
 import {
   Dialog,
@@ -127,7 +140,7 @@ export function McpAccessPage() {
       JSON.stringify(
         {
           mcpServers: {
-            'moge': {
+            moge: {
               url: endpoint,
               headers: {
                 Authorization: `Bearer ${createdToken?.token || 'mg_pat_你的访问令牌'}`,
@@ -202,7 +215,8 @@ export function McpAccessPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">MCP 接入</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          管理 MCP 访问令牌、客户端接入配置与 Agent Skills，让 AI 客户端安全地创建带配图的公众号文章。
+          管理 MCP 访问令牌、客户端接入配置与 Agent Skills，让 AI
+          客户端安全地创建带配图的公众号文章。
         </p>
       </div>
 
@@ -272,12 +286,15 @@ export function McpAccessPage() {
                   </thead>
                   <tbody>
                     {tokens.map((tok) => {
-                      const expired = !!tok.expires_at && new Date(tok.expires_at).getTime() < Date.now()
+                      const expired =
+                        !!tok.expires_at && new Date(tok.expires_at).getTime() < Date.now()
                       return (
                         <tr key={tok.id} className="border-b last:border-0">
                           <td className="px-4 py-3 font-medium">{tok.name}</td>
                           <td className="px-4 py-3 text-muted-foreground">{accountLabel(tok)}</td>
-                          <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{tok.prefix}…</td>
+                          <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                            {tok.prefix}…
+                          </td>
                           <td className="px-4 py-3">
                             <div className="flex flex-wrap gap-1">
                               {tok.scopes.map((scope) => (
@@ -324,19 +341,30 @@ export function McpAccessPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">MCP 服务地址</CardTitle>
-                <CardDescription>使用 Streamable HTTP，兼容 MCP 2026-07-28 及旧版客户端的无状态接口</CardDescription>
+                <CardDescription>
+                  使用 Streamable HTTP，兼容 MCP 2026-07-28 及旧版客户端的无状态接口
+                </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 font-mono text-xs">
                   <span className="min-w-0 flex-1 truncate">{endpoint}</span>
-                  <Button variant="ghost" size="icon-sm" onClick={() => void copy(endpoint)} title="复制地址">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => void copy(endpoint)}
+                    title="复制地址"
+                  >
                     <Copy />
                   </Button>
                 </div>
                 <div>
                   <div className="mb-2 flex items-center justify-between">
                     <span className="text-sm font-medium">客户端配置示例</span>
-                    <Button variant="ghost" size="sm" onClick={() => void copy(configSnippet, '配置已复制')}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => void copy(configSnippet, '配置已复制')}
+                    >
                       <Copy /> 复制配置
                     </Button>
                   </div>
@@ -347,7 +375,8 @@ export function McpAccessPage() {
                 <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300">
                   <TriangleAlert className="mt-0.5 size-4 shrink-0" />
                   <span>
-                    访问令牌拥有创建文章、上传图片等权限，等同于账号敏感凭据。请只在可信设备上配置；通过公网访问时务必配合 HTTPS 反向代理。
+                    访问令牌拥有创建文章、上传图片等权限，等同于账号敏感凭据。请只在可信设备上配置；通过公网访问时务必配合
+                    HTTPS 反向代理。
                   </span>
                 </div>
               </CardContent>
@@ -409,13 +438,16 @@ export function McpAccessPage() {
                   <div key={tool.name} className="rounded-lg border p-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-mono text-xs font-semibold">{tool.name}</span>
-                      <code className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">{tool.scope}</code>
+                      <code className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                        {tool.scope}
+                      </code>
                     </div>
                     <p className="mt-1.5 text-xs leading-5 text-muted-foreground">{tool.desc}</p>
                   </div>
                 ))}
                 <p className="text-xs leading-5 text-muted-foreground">
-                  AI 创建的文章会出现在对应公众号的「文章库」中，默认保存为草稿，可随时进入排版工作台继续修改。
+                  AI
+                  创建的文章会出现在对应公众号的「文章库」中，默认保存为草稿，可随时进入排版工作台继续修改。
                 </p>
               </CardContent>
             </Card>
@@ -433,7 +465,9 @@ export function McpAccessPage() {
                     </span>
                     <div>
                       <CardTitle className="text-base">墨格公众号文章创作</CardTitle>
-                      <CardDescription className="mt-1 font-mono text-xs">{SKILL_ID}</CardDescription>
+                      <CardDescription className="mt-1 font-mono text-xs">
+                        {SKILL_ID}
+                      </CardDescription>
                     </div>
                   </div>
                   <Badge variant="secondary">内置</Badge>
@@ -441,35 +475,55 @@ export function McpAccessPage() {
               </CardHeader>
               <CardContent className="space-y-3 text-sm">
                 <p className="text-xs leading-5 text-muted-foreground">
-                  告诉 Agent 如何确认公众号、查询样式与图片库、上传配图，并通过 MCP 创建适合公众号排版的 Markdown 文章。
+                  告诉 Agent 如何确认公众号、查询样式与图片库、上传配图，并通过 MCP
+                  创建适合公众号排版的 Markdown 文章。
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {['文章创作', '图片库', 'MCP 工具', '草稿优先'].map((tag) => (
-                    <Badge key={tag} variant="outline">{tag}</Badge>
+                    <Badge key={tag} variant="outline">
+                      {tag}
+                    </Badge>
                   ))}
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button size="sm" onClick={() => void copy(skillContent, 'Skill 内容已复制')} disabled={!skillContent || skillLoading}>
+                  <Button
+                    size="sm"
+                    onClick={() => void copy(skillContent, 'Skill 内容已复制')}
+                    disabled={!skillContent || skillLoading}
+                  >
                     <Copy /> 复制 SKILL.md
                   </Button>
-                  <Button size="sm" variant="outline" onClick={downloadSkill} disabled={!skillContent || skillLoading}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={downloadSkill}
+                    disabled={!skillContent || skillLoading}
+                  >
                     <Download /> 下载 SKILL.md
                   </Button>
                 </div>
                 <div className="space-y-2 rounded-lg border bg-muted/30 p-3 text-xs leading-5 text-muted-foreground">
                   <div className="font-medium text-foreground">使用方式</div>
                   <p>
-                    将下载的 <code>SKILL.md</code> 放入 Agent 的 skills 目录（例如 Claude Code：<code>.claude/skills/{SKILL_ID}/SKILL.md</code>），或添加到项目规则/自定义指令。
+                    将下载的 <code>SKILL.md</code> 放入 Agent 的 skills 目录（例如 Claude Code：
+                    <code>.claude/skills/{SKILL_ID}/SKILL.md</code>），或添加到项目规则/自定义指令。
                   </p>
                   <p>也可以让 Agent 直接读取当前 Skill 地址：</p>
                   <div className="flex items-center gap-1.5 rounded-md border bg-background px-2 py-1.5 font-mono text-[11px]">
                     <span className="min-w-0 flex-1 truncate">{skillFileUrl}</span>
-                    <Button variant="ghost" size="icon-sm" onClick={() => void copy(skillFileUrl)} title="复制 Skill 地址">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => void copy(skillFileUrl)}
+                      title="复制 Skill 地址"
+                    >
                       <Copy />
                     </Button>
                   </div>
                   <p>
-                    使用前请确认 MCP 客户端已配置「MCP 接入」中的服务地址与访问令牌，且令牌包含 <code>article:read</code>、<code>article:write</code>、<code>image:read</code>、<code>image:write</code> 权限。
+                    使用前请确认 MCP 客户端已配置「MCP 接入」中的服务地址与访问令牌，且令牌包含{' '}
+                    <code>article:read</code>、<code>article:write</code>、<code>image:read</code>、
+                    <code>image:write</code> 权限。
                   </p>
                 </div>
               </CardContent>
@@ -481,7 +535,9 @@ export function McpAccessPage() {
                   <CardTitle className="text-base">SKILL.md 预览</CardTitle>
                   <CardDescription>Agent 可直接读取的完整技能内容</CardDescription>
                 </div>
-                <Badge variant="outline" className="font-mono text-[10px]">SKILL.md</Badge>
+                <Badge variant="outline" className="font-mono text-[10px]">
+                  SKILL.md
+                </Badge>
               </CardHeader>
               <CardContent className="min-w-0">
                 {skillLoading ? (
@@ -491,7 +547,9 @@ export function McpAccessPage() {
                 ) : skillError ? (
                   <div className="flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
                     <span>加载 Skill 失败：{skillError}</span>
-                    <Button variant="outline" size="sm" onClick={() => void loadSkill()}>重试</Button>
+                    <Button variant="outline" size="sm" onClick={() => void loadSkill()}>
+                      重试
+                    </Button>
                   </div>
                 ) : (
                   <pre className="max-h-[560px] w-full max-w-full overflow-auto whitespace-pre-wrap break-words rounded-lg border bg-muted/40 p-4 font-mono text-xs leading-5">
@@ -531,7 +589,9 @@ export function McpAccessPage() {
                 <button
                   type="button"
                   className="text-xs text-primary underline-offset-2 hover:underline"
-                  onClick={() => setScopes(['article:read', 'article:write', 'image:read', 'image:write'])}
+                  onClick={() =>
+                    setScopes(['article:read', 'article:write', 'image:read', 'image:write'])
+                  }
                 >
                   文章 + 配图（全选）
                 </button>
@@ -547,7 +607,9 @@ export function McpAccessPage() {
                     checked={scopes.includes(item.scope)}
                     onCheckedChange={(v) =>
                       setScopes((prev) =>
-                        v === true ? Array.from(new Set([...prev, item.scope])) : prev.filter((s) => s !== item.scope)
+                        v === true
+                          ? Array.from(new Set([...prev, item.scope]))
+                          : prev.filter((s) => s !== item.scope)
                       )
                     }
                   />
@@ -561,7 +623,10 @@ export function McpAccessPage() {
             <div className="space-y-2">
               <label className="text-sm font-medium">可操作的公众号</label>
               <label className="flex cursor-pointer items-center gap-2 text-sm">
-                <Checkbox checked={allAccounts} onCheckedChange={(v) => setAllAccounts(v === true)} />
+                <Checkbox
+                  checked={allAccounts}
+                  onCheckedChange={(v) => setAllAccounts(v === true)}
+                />
                 全部公众号 <span className="text-muted-foreground">（包括之后新建的）</span>
               </label>
               {!allAccounts && (
@@ -572,7 +637,9 @@ export function McpAccessPage() {
                         checked={accountIds.includes(acc.id)}
                         onCheckedChange={(v) =>
                           setAccountIds((prev) =>
-                            v === true ? Array.from(new Set([...prev, acc.id])) : prev.filter((id) => id !== acc.id)
+                            v === true
+                              ? Array.from(new Set([...prev, acc.id]))
+                              : prev.filter((id) => id !== acc.id)
                           )
                         }
                       />
@@ -637,7 +704,12 @@ export function McpAccessPage() {
           <div className="min-w-0">
             <div className="mb-2 flex items-center justify-between gap-2">
               <span className="text-sm font-medium">客户端配置</span>
-              <Button variant="ghost" size="sm" className="shrink-0" onClick={() => void copy(configSnippet, '配置已复制')}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="shrink-0"
+                onClick={() => void copy(configSnippet, '配置已复制')}
+              >
                 <Copy /> 复制配置
               </Button>
             </div>

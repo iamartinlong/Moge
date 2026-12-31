@@ -11,7 +11,14 @@ import {
   UserRound,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Badge,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/primitives'
@@ -186,7 +193,8 @@ export function SettingsPage() {
 
           <div className="flex items-start gap-2 rounded-lg border bg-muted/30 px-4 py-3 text-xs leading-5 text-muted-foreground">
             <ShieldCheck className="mt-0.5 size-4 shrink-0" />
-            登录态使用 JWT 保存在 HttpOnly Cookie 中；账号、密码哈希、JWT 密钥与 MCP 访问令牌存放在独立认证库中，不会随文章索引重建而丢失。
+            登录态使用 JWT 保存在 HttpOnly Cookie 中；账号、密码哈希、JWT 密钥与 MCP
+            访问令牌存放在独立认证库中，不会随文章索引重建而丢失。
           </div>
         </TabsContent>
 
@@ -224,7 +232,9 @@ export function SettingsPage() {
                 </span>
                 <span>
                   <span className="block text-sm font-medium">深色</span>
-                  <span className="block text-xs text-muted-foreground">适合夜间创作与低光环境</span>
+                  <span className="block text-xs text-muted-foreground">
+                    适合夜间创作与低光环境
+                  </span>
                 </span>
               </button>
             </CardContent>
@@ -264,7 +274,8 @@ export function SettingsPage() {
                 </Button>
               </div>
               <p className="text-xs leading-5 text-muted-foreground">
-                数据目录内 `articles/*.md` 是文章唯一真相源；`index.db` 是可重建索引；`auth.db` 保存账号与访问令牌，不会出现在文章备份包中。
+                数据目录内 `articles/*.md` 是文章唯一真相源；`index.db` 是可重建索引；`auth.db`
+                保存账号与访问令牌，不会出现在文章备份包中。
               </p>
             </CardContent>
           </Card>

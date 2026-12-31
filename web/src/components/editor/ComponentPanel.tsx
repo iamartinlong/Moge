@@ -38,7 +38,12 @@ export function ComponentPanel({ className }: { className?: string }) {
   }
 
   return (
-    <aside className={cn('flex w-[246px] shrink-0 flex-col overflow-hidden rounded-xl border bg-card shadow-sm', className)}>
+    <aside
+      className={cn(
+        'flex w-[246px] shrink-0 flex-col overflow-hidden rounded-xl border bg-card shadow-sm',
+        className
+      )}
+    >
       <div className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
         <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
           <LayoutList className="size-3.5" />
@@ -98,7 +103,11 @@ export function ComponentPanel({ className }: { className?: string }) {
                 className="sticky top-0 z-10 mb-1.5 flex w-full items-center gap-1.5 rounded-md bg-card/95 px-1 py-1 text-[11px] font-medium text-muted-foreground backdrop-blur"
                 onClick={() => setCollapsed((prev) => ({ ...prev, [group.key]: !prev[group.key] }))}
               >
-                {isCollapsed ? <ChevronRight className="size-3" /> : <ChevronDown className="size-3" />}
+                {isCollapsed ? (
+                  <ChevronRight className="size-3" />
+                ) : (
+                  <ChevronDown className="size-3" />
+                )}
                 <span>{group.label}</span>
                 <span className="ml-auto rounded-full bg-muted px-1.5 text-[10px] tabular-nums">
                   {group.items.length}
@@ -119,10 +128,14 @@ export function ComponentPanel({ className }: { className?: string }) {
                           className="size-1.5 shrink-0 rounded-full"
                           style={{ backgroundColor: ACCENTS[index % ACCENTS.length] }}
                         />
-                        <span className="truncate text-[11px] font-medium leading-4">{item.title}</span>
+                        <span className="truncate text-[11px] font-medium leading-4">
+                          {item.title}
+                        </span>
                       </span>
                       <span className="truncate pl-3 text-[10px] leading-3 text-muted-foreground">
-                        {item.diagramType ? `${item.categoryName} · ${item.diagramType}` : item.categoryName}
+                        {item.diagramType
+                          ? `${item.categoryName} · ${item.diagramType}`
+                          : item.categoryName}
                       </span>
                     </button>
                   ))}

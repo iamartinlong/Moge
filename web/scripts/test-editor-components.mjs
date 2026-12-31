@@ -104,7 +104,10 @@ try {
       } else if (item.key.startsWith('h')) {
         assert.match(html, /<h[1-6][\s>]/, `${item.key} did not render heading`)
       } else {
-        assert.ok(html.includes('data-mermaid-pending="true"'), `${item.key} missing mermaid placeholder`)
+        assert.ok(
+          html.includes('data-mermaid-pending="true"'),
+          `${item.key} missing mermaid placeholder`
+        )
       }
     }
   })
@@ -130,7 +133,8 @@ try {
   })
 
   await test('footnotes stay stable across repeated renders and nested component links', () => {
-    const md = '段落 [链接](https://example.com)\n\n```Card01\n标题\n正文 [内链](https://example.org)\n```'
+    const md =
+      '段落 [链接](https://example.com)\n\n```Card01\n标题\n正文 [内链](https://example.org)\n```'
     const withCite = { ...opts, citeStatus: true }
     const first = engine.renderMarkdown(md, withCite)
     const second = engine.renderMarkdown(md, withCite)

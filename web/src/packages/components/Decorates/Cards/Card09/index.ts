@@ -1,49 +1,48 @@
-import { PackagesCategoryEnum, type FenceComponent, type FenceRenderContext } from '@/packages/index.d'
+import {
+  PackagesCategoryEnum,
+  type FenceComponent,
+  type FenceRenderContext,
+} from '@/packages/index.d'
 import { ChatCategoryEnum, ChatCategoryEnumName } from '../../index.d'
 import { field, restFromLine } from '@/packages/helpers'
 
 export const Card09Config: FenceComponent = {
-    fence: true,
-    key: 'Card09',
-    title: '卡片-09',
-    category: ChatCategoryEnum.CARD,
-    categoryName: ChatCategoryEnumName.CARD,
-    package: PackagesCategoryEnum.DECORATES,
-    insert: '```Card09 \n墨格是一款专为微信公众号文章打造的高效排版工具。无论您者。\n```',
-    styles: {
-        card: {
-            'margin': '2em 8px 2em 0'
-        },
-        box: {
-            'border-left': '1px solid var(--md-primary-color)',
-            'padding': '4px 4px 4px 12px'
-        },
-        title: {
-           
-        },
-        content: {
-
-        },
+  fence: true,
+  key: 'Card09',
+  title: '卡片-09',
+  category: ChatCategoryEnum.CARD,
+  categoryName: ChatCategoryEnumName.CARD,
+  package: PackagesCategoryEnum.DECORATES,
+  insert: '```Card09 \n墨格是一款专为微信公众号文章打造的高效排版工具。无论您者。\n```',
+  styles: {
+    card: {
+      margin: '2em 8px 2em 0',
     },
-    render({ text, key, style, parseMarkdown }: FenceRenderContext) {
+    box: {
+      'border-left': '1px solid var(--md-primary-color)',
+      padding: '4px 4px 4px 12px',
+    },
+    title: {},
+    content: {},
+  },
+  render({ text, key, style, parseMarkdown }: FenceRenderContext) {
+    const boxStyle = style('box')
+    const cardStyle = style('card')
+    const contentStyle = style('content')
 
-        const boxStyle = style('box');
-        const cardStyle = style('card');
-        const contentStyle = style('content');
+    // let lines = text.split('\n');
+    // let title = field(lines, 0);
+    // let rows = restFromLine(lines, 1);
+    const content = parseMarkdown(text)
 
-        // let lines = text.split('\n');
-        // let title = field(lines, 0);
-        // let rows = restFromLine(lines, 1);
-        const content = parseMarkdown(text);
-
-        const template = `
+    const template = `
             <section data-name="${key}" style="${cardStyle}">
                  <section style="${boxStyle}">
                     <section style="${contentStyle}">${content}</section>
                  </section>
             </section>
-        `;
+        `
 
-        return template;
-    }
+    return template
+  },
 }

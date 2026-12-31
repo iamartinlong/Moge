@@ -65,7 +65,6 @@ export function TemplateModal({
       citeStatus: store.isCiteStatus,
       css: activeCss,
     })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     open,
     current,
@@ -99,7 +98,9 @@ export function TemplateModal({
         <DialogContent className="max-w-[1040px] p-0">
           <DialogHeader className="border-b px-5 py-4">
             <DialogTitle>文章模板</DialogTitle>
-            <DialogDescription className="sr-only">选择文章模板并预览，可插入到文末或替换当前内容</DialogDescription>
+            <DialogDescription className="sr-only">
+              选择文章模板并预览，可插入到文末或替换当前内容
+            </DialogDescription>
           </DialogHeader>
 
           <div className="flex h-[min(64vh,600px)] min-h-[380px] gap-4 px-5">
@@ -121,9 +122,7 @@ export function TemplateModal({
                     onClick={() => setActiveId(item.id)}
                     className={cn(
                       'flex w-full gap-2.5 rounded-lg border border-l-[3px] p-2.5 text-left transition-all hover:shadow-sm',
-                      item.id === activeId
-                        ? 'bg-muted/60 shadow-sm'
-                        : 'bg-card hover:border-border'
+                      item.id === activeId ? 'bg-muted/60 shadow-sm' : 'bg-card hover:border-border'
                     )}
                     style={{
                       borderLeftColor: item.id === activeId ? item.accent : 'transparent',
@@ -135,10 +134,15 @@ export function TemplateModal({
                     />
                     <span className="min-w-0">
                       <span className="block text-sm font-medium">{item.name}</span>
-                      <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">{item.summary}</span>
+                      <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">
+                        {item.summary}
+                      </span>
                       <span className="mt-1 flex flex-wrap gap-1">
                         {[item.category, ...item.tags].map((tag) => (
-                          <span key={tag} className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                          <span
+                            key={tag}
+                            className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground"
+                          >
                             {tag}
                           </span>
                         ))}
@@ -147,7 +151,9 @@ export function TemplateModal({
                   </button>
                 ))}
                 {filtered.length === 0 && (
-                  <p className="py-8 text-center text-xs text-muted-foreground">没有找到匹配的模板</p>
+                  <p className="py-8 text-center text-xs text-muted-foreground">
+                    没有找到匹配的模板
+                  </p>
                 )}
               </div>
             </aside>
@@ -161,7 +167,9 @@ export function TemplateModal({
                       {current.category}
                     </span>
                   </div>
-                  <div className="mt-0.5 truncate text-xs text-muted-foreground">{current.summary}</div>
+                  <div className="mt-0.5 truncate text-xs text-muted-foreground">
+                    {current.summary}
+                  </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
                   <span

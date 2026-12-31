@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { BookOpenText, Copy, Download, ExternalLink, Loader2, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
-import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Badge,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { apiErrorText } from '@/lib/api'
 import { componentCount } from '@/packages/registry'
@@ -83,11 +90,15 @@ export function EditorComponentsDoc({ className }: { className?: string }) {
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           <p className="text-xs leading-5 text-muted-foreground">
-            汇总 {componentCount} 个编辑器组件的 Key、语法与完整示例，以及图片、Mermaid、标题层级等排版规范，方便 Agent 通过 MCP 创建带自定义组件排版的文章。
+            汇总 {componentCount} 个编辑器组件的
+            Key、语法与完整示例，以及图片、Mermaid、标题层级等排版规范，方便 Agent 通过 MCP
+            创建带自定义组件排版的文章。
           </p>
           <div className="flex flex-wrap gap-1.5">
             {[`${componentCount} 个组件`, 'Markdown 语法', 'Agent 可读'].map((tag) => (
-              <Badge key={tag} variant="outline">{tag}</Badge>
+              <Badge key={tag} variant="outline">
+                {tag}
+              </Badge>
             ))}
           </div>
           <div className="flex flex-wrap gap-2">
@@ -106,16 +117,23 @@ export function EditorComponentsDoc({ className }: { className?: string }) {
           <div className="space-y-2 rounded-lg border bg-muted/30 p-3 text-xs leading-5 text-muted-foreground">
             <div className="font-medium text-foreground">使用方式</div>
             <p>
-              让 Agent 读取当前文件地址，作为编写自定义排版组件的规范；或下载后放入项目上下文/自定义指令。
+              让 Agent
+              读取当前文件地址，作为编写自定义排版组件的规范；或下载后放入项目上下文/自定义指令。
             </p>
             <div className="flex items-center gap-1.5 rounded-md border bg-background px-2 py-1.5 font-mono text-[11px]">
               <span className="min-w-0 flex-1 truncate">{fileUrl}</span>
-              <Button variant="ghost" size="icon-sm" onClick={() => void copyUrl()} title="复制文件地址">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => void copyUrl()}
+                title="复制文件地址"
+              >
                 <Copy />
               </Button>
             </div>
             <p>
-              组件使用 Markdown 围栏代码块书写，例如 <code>```Card01</code>；每个组件的字段顺序可参考文件中的完整示例。
+              组件使用 Markdown 围栏代码块书写，例如 <code>```Card01</code>
+              ；每个组件的字段顺序可参考文件中的完整示例。
             </p>
           </div>
         </CardContent>
@@ -127,7 +145,9 @@ export function EditorComponentsDoc({ className }: { className?: string }) {
             <CardTitle className="text-base">llms.txt 预览</CardTitle>
             <CardDescription>Agent 可直接读取的编辑器组件说明</CardDescription>
           </div>
-          <Badge variant="outline" className="font-mono text-[10px]">llms.txt</Badge>
+          <Badge variant="outline" className="font-mono text-[10px]">
+            llms.txt
+          </Badge>
         </CardHeader>
         <CardContent className="min-w-0">
           {loading ? (

@@ -94,7 +94,12 @@ export function AccountsPage() {
                   {active ? '当前使用中' : '切换到此公众号'}
                 </Button>
                 <div className="flex-1" />
-                <Button variant="ghost" size="icon-sm" title="编辑" onClick={() => openEdit(account)}>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  title="编辑"
+                  onClick={() => openEdit(account)}
+                >
                   <Pencil />
                 </Button>
                 <Button
@@ -114,7 +119,8 @@ export function AccountsPage() {
       </div>
 
       <div className="rounded-lg border bg-muted/20 px-4 py-3 text-xs leading-5 text-muted-foreground">
-        删除公众号不会物理清除数据：文章、图片与回收站会归档到数据目录的 archived-accounts/ 下，原有 MCP 令牌对该公众号的授权会自动移除。
+        删除公众号不会物理清除数据：文章、图片与回收站会归档到数据目录的 archived-accounts/ 下，原有
+        MCP 令牌对该公众号的授权会自动移除。
       </div>
 
       <AccountDialog

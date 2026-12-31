@@ -93,7 +93,9 @@ export function ReadmoreModal({
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setDraft((prev) => ({ ...prev, data: [...prev.data, { title: '', url: '' }] }))}
+            onClick={() =>
+              setDraft((prev) => ({ ...prev, data: [...prev.data, { title: '', url: '' }] }))
+            }
           >
             <Plus /> 添加一条
           </Button>

@@ -125,7 +125,8 @@ export function DrawingPickerModal({
             <Shapes className="size-4 text-primary" /> 插入绘图
           </DialogTitle>
           <DialogDescription>
-            选择当前公众号的绘图，导出为 PNG 快照并上传到图片库，再插入到正文光标位置。插入的是快照，后续修改绘图不会自动更新文章中的图片，需要重新插入。
+            选择当前公众号的绘图，导出为 PNG
+            快照并上传到图片库，再插入到正文光标位置。插入的是快照，后续修改绘图不会自动更新文章中的图片，需要重新插入。
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-3 px-5 pt-4 sm:flex-row sm:items-center sm:justify-between">
@@ -243,7 +244,12 @@ export function DrawingPickerModal({
                 </Button>
               </>
             )}
-            <Button variant="outline" size="sm" onClick={() => handleOpenChange(false)} disabled={!!insertingId}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => handleOpenChange(false)}
+              disabled={!!insertingId}
+            >
               关闭
             </Button>
           </div>

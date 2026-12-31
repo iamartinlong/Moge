@@ -152,7 +152,9 @@ interface EditorState {
   startDraft: (template?: ArticleTemplate | null, useTemplateAccent?: boolean) => Promise<void>
   setEditorContent: (value: string) => void
   refreshPreview: () => void
-  updateMeta: (patch: Partial<Pick<ArticleDetail, 'title' | 'summary' | 'author' | 'status'>>) => void
+  updateMeta: (
+    patch: Partial<Pick<ArticleDetail, 'title' | 'summary' | 'author' | 'status'>>
+  ) => void
   saveNow: (final?: boolean, skipRouteRewrite?: boolean) => Promise<void>
   scheduleSave: () => void
   hasUnsaved: () => boolean
@@ -191,8 +193,7 @@ const activeCssContent = (s: Pick<EditorState, 'cssConfig'>) => {
 }
 
 let storeGetRef: (() => EditorState) | null = null
-const liveBody = (): string =>
-  cm.getEditor()?.getValue() ?? storeGetRef?.().editorContent ?? ''
+const liveBody = (): string => cm.getEditor()?.getValue() ?? storeGetRef?.().editorContent ?? ''
 
 const optionsFromState = (s: EditorState) => ({
   theme: s.theme,
@@ -245,7 +246,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       editorStyle.push(getStyleString({ ...s.background.babckgroundTexture }))
     }
     if (s.background.background) editorStyle.push(`background-color:${s.background.background}`)
-    if (s.background.backgroundImage) editorStyle.push(`background-image:url(${s.background.backgroundImage})`)
+    if (s.background.backgroundImage)
+      editorStyle.push(`background-image:url(${s.background.backgroundImage})`)
     const wrapperStyle = s.background.padding > 0 ? `padding:${s.background.padding}px` : ''
 
     let output = html
@@ -260,7 +262,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   loadPresets: async () => {
-    let items: Preset[] = []
+    let items: Preset[]
     try {
       items = await apiListPresets()
       if (items.length === 0) {
@@ -635,7 +637,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     }
     try {
       await apiDeletePreset(id)
-      let remaining = get().presets.filter((p) => p.id !== id)
+      const remaining = get().presets.filter((p) => p.id !== id)
       // 删除的是编辑器本地兜底方案时，也要从列表里移除
       let activeId = get().activePresetId
       if (!remaining.some((p) => p.id === activeId)) activeId = remaining[0]?.id || ''
@@ -678,7 +680,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       const preset = get().presets.find((p) => p.id === tab.name)
       if (!preset || preset.css === tab.content) continue
       try {
-        const updated = await apiUpdatePreset(preset.id, { ...preset, name: preset.name, css: tab.content })
+        const updated = await apiUpdatePreset(preset.id, {
+          ...preset,
+          name: preset.name,
+          css: tab.content,
+        })
         set({
           presets: get().presets.map((p) => (p.id === preset.id ? { ...p, ...updated } : p)),
           presetOffline: false,
@@ -723,9 +729,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     }
     const content = tpl.content.trim()
     const existing = (cm.getEditor()?.getValue() ?? s.editorContent ?? '').replace(/\s+$/, '')
-    const next = mode === 'replace' || !existing
-      ? `${content}\n`
-      : `${existing}\n\n---\n\n${content}\n`
+    const next =
+      mode === 'replace' || !existing ? `${content}\n` : `${existing}\n\n---\n\n${content}\n`
     const editor = cm.getEditor()
     if (editor) {
       editor.setValue(next)

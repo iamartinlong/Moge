@@ -105,7 +105,8 @@ interface RequestOptions extends RequestInit {
 }
 
 const ACTIVE_ACCOUNT_KEY = 'moge-account-id'
-let activeAccountId = typeof localStorage !== 'undefined' ? localStorage.getItem(ACTIVE_ACCOUNT_KEY) || '' : ''
+let activeAccountId =
+  typeof localStorage !== 'undefined' ? localStorage.getItem(ACTIVE_ACCOUNT_KEY) || '' : ''
 
 /** 由账号 Store 同步当前公众号，供 apiFetch 统一注入 X-Account-Id 请求头。 */
 export function setApiAccountId(id: string) {
@@ -118,7 +119,12 @@ export function getApiAccountId() {
 
 function needsAccountHeader(url: string) {
   if (!url.startsWith('/api/')) return false
-  if (url.startsWith('/api/auth/') || url.startsWith('/api/accounts') || url.startsWith('/api/health')) return false
+  if (
+    url.startsWith('/api/auth/') ||
+    url.startsWith('/api/accounts') ||
+    url.startsWith('/api/health')
+  )
+    return false
   return true
 }
 
@@ -254,7 +260,11 @@ export const apiDeleteArticle = (id: string) =>
 export const apiListPresets = () =>
   apiFetch<{ items: Preset[] }>('/api/presets').then((r) => r.items ?? [])
 
-export const apiCreatePreset = (preset: { name: string; css: string; style?: Record<string, any> }) =>
+export const apiCreatePreset = (preset: {
+  name: string
+  css: string
+  style?: Record<string, any>
+}) =>
   apiFetch<Preset>('/api/presets', {
     method: 'POST',
     body: JSON.stringify({ style: {}, ...preset }),
@@ -432,10 +442,9 @@ export const apiListDrawingVersions = (id: string, accountId?: string) =>
   )
 
 export const apiGetDrawingVersion = (id: string, version: number, accountId?: string) =>
-  apiFetch<DrawingVersionDetail>(
-    `/api/drawings/${encodeURIComponent(id)}/versions/${version}`,
-    { accountId }
-  )
+  apiFetch<DrawingVersionDetail>(`/api/drawings/${encodeURIComponent(id)}/versions/${version}`, {
+    accountId,
+  })
 
 export const apiRestoreDrawingVersion = (
   id: string,
@@ -443,14 +452,11 @@ export const apiRestoreDrawingVersion = (
   baseVersion: number,
   accountId?: string
 ) =>
-  apiFetch<DrawingDetail>(
-    `/api/drawings/${encodeURIComponent(id)}/versions/${version}/restore`,
-    {
-      method: 'POST',
-      body: JSON.stringify({ base_version: baseVersion }),
-      accountId,
-    }
-  )
+  apiFetch<DrawingDetail>(`/api/drawings/${encodeURIComponent(id)}/versions/${version}/restore`, {
+    method: 'POST',
+    body: JSON.stringify({ base_version: baseVersion }),
+    accountId,
+  })
 
 export const apiDuplicateDrawing = (id: string, accountId?: string) =>
   apiFetch<DrawingDetail>(`/api/drawings/${encodeURIComponent(id)}/duplicate`, {

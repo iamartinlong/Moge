@@ -196,7 +196,16 @@ Write ..> : include Preview`,
     index: '11',
     title: 'XY 图表',
     diagramType: 'xychart-beta',
-    keywords: ['XY 图表', 'XY图表', 'xychart', 'xychart-beta', '柱状图', '折线图', '柱线图', '数据分析'],
+    keywords: [
+      'XY 图表',
+      'XY图表',
+      'xychart',
+      'xychart-beta',
+      '柱状图',
+      '折线图',
+      '柱线图',
+      '数据分析',
+    ],
     content: `xychart-beta
   title "每周阅读量趋势"
   x-axis ["第一周", "第二周", "第三周", "第四周", "第五周"]

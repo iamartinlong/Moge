@@ -181,7 +181,8 @@ export function DrawingVersionDialog({
               <History className="size-4 text-primary" /> 历史版本
             </DialogTitle>
             <DialogDescription>
-              保存更新后旧版本会自动归档在这里，最多保留最近 20 个版本。恢复会用所选版本创建新版本，当前内容也会先归档；历史版本不进入备份。
+              保存更新后旧版本会自动归档在这里，最多保留最近 20
+              个版本。恢复会用所选版本创建新版本，当前内容也会先归档；历史版本不进入备份。
             </DialogDescription>
           </DialogHeader>
 
@@ -189,7 +190,12 @@ export function DrawingVersionDialog({
             <div className="rounded-lg border bg-muted/20 p-3">
               <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
                 <span>版本 v{preview.version} 预览</span>
-                <Button variant="ghost" size="sm" className="h-7 px-2" onClick={() => setPreview(null)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 px-2"
+                  onClick={() => setPreview(null)}
+                >
                   关闭预览
                 </Button>
               </div>
@@ -221,7 +227,6 @@ export function DrawingVersionDialog({
           ) : (
             <div className="max-h-[52vh] overflow-y-auto rounded-lg border">
               {versions.map((item) => {
-                const busy = busyKey === `download:${item.version}` || busyKey === `restore:${item.version}`
                 const previewing = previewLoading === item.version
                 return (
                   <div
@@ -303,7 +308,8 @@ export function DrawingVersionDialog({
         title="恢复历史版本"
         description={
           <>
-            将用版本 v{restoreTarget?.version} 替换当前画布与标题，并生成一个新版本；当前内容会先归档为历史版本。确定恢复吗？
+            将用版本 v{restoreTarget?.version}{' '}
+            替换当前画布与标题，并生成一个新版本；当前内容会先归档为历史版本。确定恢复吗？
           </>
         }
         confirmText="恢复此版本"

@@ -80,6 +80,8 @@ cd server && go test ./... && go vet ./...
 
 # 前端检查
 pnpm -C web typecheck
+pnpm -C web lint
+pnpm -C web format:check
 pnpm -C web build
 
 # 绘图端到端回归（先构建 server/bin/moge(.exe)；需 Python Playwright）
@@ -109,6 +111,7 @@ python scripts/e2e/drawings_mvp.py
 ### TypeScript / React
 
 - 保持 `strict` 类型；新增接口类型放 `lib/api.ts`；避免新增 `any`
+- 提交前运行 `pnpm -C web lint` 与 `pnpm -C web format:check`（格式化用 `pnpm -C web format`）；ESLint 告警不阻断构建但不要新增错误
 - 所有请求走 `apiFetch`（自动处理 401、错误与 `X-Account-Id`）；只有 `beforeunload` 等必须 keepalive 的场景可直接 `fetch`，但必须手动带 `X-Account-Id`
 - 下拉框使用 `@/components/ui/select`（Radix）；不要使用原生 `<select>`
 - 使用主题 token（`bg-primary`、`text-muted-foreground` 等），不要硬编码与主题冲突的颜色；图标按钮提供 `title` 与 `aria-label`

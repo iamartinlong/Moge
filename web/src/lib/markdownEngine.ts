@@ -44,7 +44,21 @@ function sanitizeRenderedHtml(html: string) {
   const cleaned = DOMPurify.sanitize(html, {
     ADD_TAGS: ['style'],
     ADD_ATTR: ['target'],
-    FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'textarea', 'select', 'option', 'link', 'meta', 'base'],
+    FORBID_TAGS: [
+      'script',
+      'iframe',
+      'object',
+      'embed',
+      'form',
+      'input',
+      'button',
+      'textarea',
+      'select',
+      'option',
+      'link',
+      'meta',
+      'base',
+    ],
     FORBID_ATTR: ['srcdoc', 'formaction'],
   }) as string
   if (typeof document === 'undefined') return cleaned
@@ -90,7 +104,10 @@ export function renderMarkdown(md: string, opts: MarkdownStyleOptions) {
   // 避免全局 marked.use 反复叠加扩展和模板预览污染编辑器渲染。
   const marked = new Marked()
   const parseMarkdown = (text: string) => marked.parse(text) as string
-  const { renderer, styleMapping, buildFootnotes, buildAddition } = createRenderer(renderOptions, parseMarkdown)
+  const { renderer, styleMapping, buildFootnotes, buildAddition } = createRenderer(
+    renderOptions,
+    parseMarkdown
+  )
   marked.use(MDKatex({ nonStandard: true }))
   marked.use(markedAlert({ styles: styleMapping }))
   marked.use({ renderer })

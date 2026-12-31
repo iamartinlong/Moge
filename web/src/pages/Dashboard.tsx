@@ -10,7 +10,14 @@ import {
   Plus,
   TrendingUp,
 } from 'lucide-react'
-import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Badge,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { apiDashboard, apiErrorText, type DashboardData } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
@@ -46,7 +53,12 @@ export function DashboardPage() {
         { label: '全部文章', value: data.total, desc: '文章库中的全部内容', icon: FileText },
         { label: '草稿', value: data.drafts, desc: '仍在打磨中的文章', icon: FilePenLine },
         { label: '已发布', value: data.published, desc: '已完成发布的文章', icon: CheckCircle2 },
-        { label: '近 7 天更新', value: data.updated_last_7d, desc: '最近一周有改动的文章', icon: TrendingUp },
+        {
+          label: '近 7 天更新',
+          value: data.updated_last_7d,
+          desc: '最近一周有改动的文章',
+          icon: TrendingUp,
+        },
       ]
     : []
 
@@ -59,7 +71,9 @@ export function DashboardPage() {
           <h1 className="text-2xl font-semibold tracking-tight">概览</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             欢迎回来{user?.username ? `，${user.username}` : ''}。当前公众号：
-            <span className="font-medium text-foreground">{activeAccount?.name || '我的公众号'}</span>
+            <span className="font-medium text-foreground">
+              {activeAccount?.name || '我的公众号'}
+            </span>
             ，这里是你今天的内容工作台。
           </p>
         </div>
@@ -135,7 +149,9 @@ export function DashboardPage() {
                           title={`${point.date}: ${point.count} 篇`}
                         />
                       </div>
-                      <span className="text-[11px] text-muted-foreground">{point.date.slice(5)}</span>
+                      <span className="text-[11px] text-muted-foreground">
+                        {point.date.slice(5)}
+                      </span>
                     </div>
                   )
                 })}
@@ -154,19 +170,31 @@ export function DashboardPage() {
               <CardTitle className="text-base">快捷入口</CardTitle>
             </CardHeader>
             <CardContent className="grid gap-2">
-              <Button variant="outline" className="justify-between" onClick={() => navigate('/templates')}>
+              <Button
+                variant="outline"
+                className="justify-between"
+                onClick={() => navigate('/templates')}
+              >
                 <span className="flex items-center gap-2">
                   <LayoutTemplate className="size-4" /> 浏览文章模板
                 </span>
                 <ArrowRight className="size-4" />
               </Button>
-              <Button variant="outline" className="justify-between" onClick={() => navigate('/backup')}>
+              <Button
+                variant="outline"
+                className="justify-between"
+                onClick={() => navigate('/backup')}
+              >
                 <span className="flex items-center gap-2">
                   <FileText className="size-4" /> 备份与导入
                 </span>
                 <ArrowRight className="size-4" />
               </Button>
-              <Button variant="outline" className="justify-between" onClick={() => navigate('/mcp-access')}>
+              <Button
+                variant="outline"
+                className="justify-between"
+                onClick={() => navigate('/mcp-access')}
+              >
                 <span className="flex items-center gap-2">
                   <TrendingUp className="size-4" /> MCP 接入
                 </span>
@@ -181,7 +209,10 @@ export function DashboardPage() {
             </CardHeader>
             <CardContent>
               <div className="text-3xl font-semibold tabular-nums">{data?.presets ?? '-'}</div>
-              <Link to="/presets" className="mt-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+              <Link
+                to="/presets"
+                className="mt-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+              >
                 管理样式方案 <ArrowRight className="size-3.5" />
               </Link>
             </CardContent>
@@ -234,10 +265,18 @@ export function DashboardPage() {
                         </Badge>
                       </td>
                       <td className="px-2 py-2.5 text-muted-foreground">{article.author || '-'}</td>
-                      <td className="px-2 py-2.5 tabular-nums text-muted-foreground">{article.word_count}</td>
-                      <td className="px-2 py-2.5 text-muted-foreground">{formatTime(article.updated_at)}</td>
+                      <td className="px-2 py-2.5 tabular-nums text-muted-foreground">
+                        {article.word_count}
+                      </td>
+                      <td className="px-2 py-2.5 text-muted-foreground">
+                        {formatTime(article.updated_at)}
+                      </td>
                       <td className="px-2 py-2.5 text-right">
-                        <Button variant="ghost" size="sm" onClick={() => navigate(`/design/${article.id}`)}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => navigate(`/design/${article.id}`)}
+                        >
                           排版
                         </Button>
                       </td>

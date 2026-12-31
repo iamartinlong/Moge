@@ -10,7 +10,14 @@ export function BrandMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={cn('size-8 shrink-0', className)} aria-hidden="true">
       <defs>
-        <linearGradient id={`moge-bg-${id}`} x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id={`moge-bg-${id}`}
+          x1="2"
+          y1="2"
+          x2="30"
+          y2="30"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0" stopColor="#16A394" />
           <stop offset="1" stopColor="#0B5F57" />
         </linearGradient>
@@ -39,7 +46,12 @@ export function BrandLockup({
       <BrandMark className={compact ? 'size-7' : 'size-8'} />
       {!compact && (
         <div className="flex min-w-0 flex-col leading-tight">
-          <span className={cn('flex items-baseline gap-1.5 text-sm font-semibold tracking-wide', inverted && 'text-white')}>
+          <span
+            className={cn(
+              'flex items-baseline gap-1.5 text-sm font-semibold tracking-wide',
+              inverted && 'text-white'
+            )}
+          >
             墨格
             <span
               className={cn(
@@ -50,7 +62,12 @@ export function BrandLockup({
               MOGE
             </span>
           </span>
-          <span className={cn('truncate text-[11px]', inverted ? 'text-white/55' : 'text-muted-foreground')}>
+          <span
+            className={cn(
+              'truncate text-[11px]',
+              inverted ? 'text-white/55' : 'text-muted-foreground'
+            )}
+          >
             微信文章编辑器
           </span>
         </div>

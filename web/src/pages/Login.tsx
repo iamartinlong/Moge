@@ -32,8 +32,16 @@ export function LoginPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const redirect = safeRedirect(searchParams.get('redirect'))
-  const { ready, initialized, username: savedUsername, user, bootError, bootstrap, login, setup } =
-    useAuthStore()
+  const {
+    ready,
+    initialized,
+    username: savedUsername,
+    user,
+    bootError,
+    bootstrap,
+    login,
+    setup,
+  } = useAuthStore()
   const { theme, toggle } = useThemeStore()
 
   const isSetup = initialized === false
