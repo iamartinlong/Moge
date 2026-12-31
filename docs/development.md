@@ -55,6 +55,7 @@ pnpm -C web test:editor   # 编辑器组件注册表/渲染/净化/llms.txt 一�
 cd server && go test ./... && go build -o bin/moge.exe ./cmd/moge && bash scripts/smoke.sh
 ```
 
+- 新增/修改编辑器排版组件见 [editor-component-guide.md](./editor-component-guide.md)（组件定义、分类登记、`llms:generate`、测试与文档同步）
 - `pnpm -C web build` 会先执行 `tsc --noEmit` 再 `vite build`
 - 前端使用 ESLint 9+ 扁平配置（`web/eslint.config.js`）与 Prettier（`web/.prettierrc.json`）：`pnpm -C web lint`、`pnpm -C web format:check`，修复用 `pnpm -C web lint:fix` / `pnpm -C web format`；`make lint` 依次运行 typecheck、lint 与 format:check
 - `pnpm -C web typecheck` 使用 `@typescript/native` 提供的 TypeScript 7 `tsc`；`typescript` 包名通过别名指向 `@typescript/typescript6`，供 typescript-eslint 使用兼容的 TS 6 API

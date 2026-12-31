@@ -6,6 +6,9 @@
 
 ### 已完成
 
+- **新增编辑器组件开发指南**
+  - 新增 `docs/editor-component-guide.md`：梳理围栏组件/Snippet 定义、同分类与新分类登记、测试组件总数、`llms.txt` 生成与校验、异步组件水合、样式/安全约定、文档同步与排查
+  - 在 `docs/README.md`、`docs/development.md` 与 `docs/editor-component-extension-plan.md` 中添加入口
 - **文档站同步更新**
   - 快速上手/公众号/排版工作台/备份/FAQ 补充绘图入口、公众号隔离范围、插入绘图、备份包含活动绘图且不含绘图回收站/历史版本/缩略图
   - 部署文档补充反代需 `-allow-public` 的说明与 IIS（URL Rewrite + ARR）反向代理 `web.config` 示例
