@@ -4,6 +4,11 @@ import {
   type FenceRenderContext,
 } from '@/packages/index.d'
 import { escapeHtml } from '@/packages/helpers'
+import {
+  CALENDAR_FESTIVAL_DATA,
+  CALENDAR_HOLIDAY_DATA,
+  CALENDAR_TERM_DATA,
+} from '@/settings/calendarData'
 import { ChatCategoryEnum, ChatCategoryEnumName } from '../index.d'
 
 const WEEKDAYS_ZH = ['日', '一', '二', '三', '四', '五', '六']
@@ -30,13 +35,18 @@ type CalendarData = {
   locale: 'zh' | 'en'
   highlight: Set<number>
   range: Set<number>
+  marks: Map<number, string>
+  showTerms: boolean
+  showFestivals: boolean
+  showHolidays: boolean
   showAdjacent: boolean
+  legend: boolean
   title: string
   note: string
 }
 
-function parseDateSet(value: string, daysInMonth: number): Set<number> {
-  const set = new Set<number>()
+function parseDayList(value: string, daysInMonth: number): number[] {
+  const days: number[] = []
   for (const token of value.split(/[,，\s]+/)) {
     const part = token.trim()
     if (!part) continue
@@ -45,13 +55,21 @@ function parseDateSet(value: string, daysInMonth: number): Set<number> {
       const start = Number(range[1])
       const end = Number(range[2])
       if (start < 1 || end > daysInMonth || start > end) continue
-      for (let day = start; day <= end; day++) set.add(day)
+      for (let day = start; day <= end; day++) days.push(day)
       continue
     }
     const day = Number(part)
-    if (Number.isInteger(day) && day >= 1 && day <= daysInMonth) set.add(day)
+    if (Number.isInteger(day) && day >= 1 && day <= daysInMonth) days.push(day)
   }
-  return set
+  return days
+}
+
+function parseDateSet(value: string, daysInMonth: number): Set<number> {
+  return new Set(parseDayList(value, daysInMonth))
+}
+
+function parseBoolean(value: string): boolean {
+  return !/^(false|off|no|0|none|无|关闭)$/i.test(value.trim())
 }
 
 function parseCalendar(text: string): CalendarData | null {
@@ -62,14 +80,32 @@ function parseCalendar(text: string): CalendarData | null {
   let note = ''
   let highlightText = ''
   let rangeText = ''
+  let showTerms = false
+  let showFestivals = false
+  let showHolidays = false
   let showAdjacent = true
+  let legend = false
+  const markLines: Array<[string, string]> = []
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim()
     if (!line) continue
-    const match =
-      /^(month|week_start|locale|title|note|highlight|range|show_adjacent|show_next)\s*[:：]\s*(.*)$/i.exec(
+    const boolMatch =
+      /^(show_terms|terms|show_festivals|festivals|show_holidays|holidays|show_adjacent|show_next|legend)(?:\s*[:：]\s*(.*))?$/i.exec(
         line
       )
+    if (boolMatch) {
+      const key = boolMatch[1].toLowerCase()
+      const value = boolMatch[2] ?? ''
+      const enabled = value === '' ? true : parseBoolean(value)
+      if (key === 'show_terms' || key === 'terms') showTerms = enabled
+      else if (key === 'show_festivals' || key === 'festivals') showFestivals = enabled
+      else if (key === 'show_holidays' || key === 'holidays') showHolidays = enabled
+      else if (key === 'show_adjacent' || key === 'show_next') showAdjacent = enabled
+      else if (key === 'legend') legend = enabled
+      continue
+    }
+    const match =
+      /^(month|week_start|locale|title|note|highlight|range|mark|label)\s*[:：]\s*(.*)$/i.exec(line)
     if (!match) continue
     const key = match[1].toLowerCase()
     const value = match[2].trim()
@@ -80,9 +116,7 @@ function parseCalendar(text: string): CalendarData | null {
     else if (key === 'note') note = value
     else if (key === 'highlight') highlightText = value
     else if (key === 'range') rangeText = value
-    else if (key === 'show_adjacent' || key === 'show_next') {
-      showAdjacent = !/^(false|off|no|0|none|无|关闭)$/i.test(value)
-    }
+    else if (key === 'mark' || key === 'label') markLines.push([key, value])
   }
   const monthMatch = /^(\d{4})[-/.](\d{1,2})$/.exec(monthValue)
   if (!monthMatch) return null
@@ -90,6 +124,17 @@ function parseCalendar(text: string): CalendarData | null {
   const month = Number(monthMatch[2])
   if (year < 1900 || year > 2999 || month < 1 || month > 12) return null
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate()
+  const marks = new Map<number, string>()
+  for (const [, value] of markLines) {
+    const parts = value.split(/\s*[|｜]\s*/)
+    const datePart = parts.shift() || ''
+    const label = parts.join(' / ').trim()
+    if (!datePart || !label) continue
+    for (const day of parseDayList(datePart, daysInMonth)) {
+      const existing = marks.get(day)
+      marks.set(day, existing ? `${existing} / ${label}` : label)
+    }
+  }
   return {
     year,
     month,
@@ -97,7 +142,12 @@ function parseCalendar(text: string): CalendarData | null {
     locale,
     highlight: parseDateSet(highlightText, daysInMonth),
     range: parseDateSet(rangeText, daysInMonth),
+    marks,
+    showTerms,
+    showFestivals,
+    showHolidays,
     showAdjacent,
+    legend,
     title,
     note,
   }
@@ -154,7 +204,7 @@ export const Calendar01Config: FenceComponent = {
   package: PackagesCategoryEnum.LAYOUT,
   keywords: ['日历', 'calendar', '日期', '排期', '月历', '打卡'],
   insert:
-    '```Calendar01\nmonth: 2027-01\nweek_start: sunday\nlocale: zh\nhighlight: 1\nrange: 10-12\nnote: 高亮日期可在组件中修改\n```',
+    '```Calendar01\nmonth: 2027-01\nweek_start: sunday\nlocale: zh\nhighlight: 1\nrange: 10-12\nshow_terms: true\nshow_festivals: true\nshow_holidays: true\nmark: 15 | 发薪日\nnote: 高亮日期与标记可在组件中修改\n```',
   styles: {
     wrap: {
       margin: '20px auto',
@@ -226,6 +276,49 @@ export const Calendar01Config: FenceComponent = {
       color: '#ffffff',
       'font-weight': '700',
     },
+    meta: {
+      display: 'flex',
+      'align-items': 'center',
+      'justify-content': 'center',
+      'min-height': '12px',
+      'margin-top': '1px',
+      'line-height': '1',
+      'white-space': 'nowrap',
+    },
+    markLabel: {
+      'font-size': '9px',
+      'line-height': '1',
+      color: '#7c8a86',
+    },
+    holidayOff: {
+      display: 'inline-block',
+      'margin-left': '2px',
+      padding: '1px 3px',
+      'border-radius': '3px',
+      'font-size': '9px',
+      'line-height': '1',
+      'background-color': '#fdf0ec',
+      color: '#c2410c',
+    },
+    holidayWork: {
+      display: 'inline-block',
+      'margin-left': '2px',
+      padding: '1px 3px',
+      'border-radius': '3px',
+      'font-size': '9px',
+      'line-height': '1',
+      'background-color': '#f1f5f4',
+      color: '#5f746e',
+    },
+    legend: {
+      margin: '10px 0 0',
+      padding: '8px 0 0',
+      'border-top': '1px solid #eef3f1',
+      'font-size': '11px',
+      'line-height': '1.8',
+      color: '#7c8a86',
+      'text-align': 'left',
+    },
     note: {
       margin: '10px 0 0',
       padding: '8px 0 0',
@@ -253,16 +346,70 @@ export const Calendar01Config: FenceComponent = {
       .concat(weekdays.slice(0, weekStartOffset))
       .map((label) => `<span style="${style('weekday')}">${label}</span>`)
       .join('')
+    const hasMarks =
+      data.showTerms || data.showFestivals || data.showHolidays || data.marks.size > 0
+    const cellStyle = hasMarks ? `${style('cell')};min-height:52px;` : style('cell')
+    const termEntries: Array<{ day: number; label: string }> = []
+    const festivalEntries: Array<{ day: number; label: string }> = []
+    const markEntries: Array<{ day: number; label: string }> = []
+    const pad = (value: number) => String(value).padStart(2, '0')
     const cells = buildCalendarCells(data)
       .map((cell) => {
         if (!cell.inMonth && !data.showAdjacent) {
-          return `<section style="${style('cell')}"></section>`
+          return `<section style="${cellStyle}"></section>`
         }
         const dayStyle = `${style('day')};${cell.highlight ? style('highlight') : cell.range ? style('range') : ''};${!cell.inMonth ? style('adjacent') : ''}`
-        return `<section style="${style('cell')}"><span style="${dayStyle}">${cell.day}</span></section>`
+        if (!cell.inMonth) {
+          return `<section style="${cellStyle}"><span style="${dayStyle}">${cell.day}</span></section>`
+        }
+        const dateKey = `${data.year}-${pad(data.month)}-${pad(cell.day)}`
+        const festival = data.showFestivals ? CALENDAR_FESTIVAL_DATA[dateKey] || '' : ''
+        const term = data.showTerms ? CALENDAR_TERM_DATA[dateKey] || '' : ''
+        const custom = data.marks.get(cell.day) || ''
+        const label = festival || term || custom
+        const holiday = data.showHolidays ? CALENDAR_HOLIDAY_DATA[dateKey] : undefined
+        if (festival) festivalEntries.push({ day: cell.day, label: festival })
+        if (term) termEntries.push({ day: cell.day, label: term })
+        if (custom) markEntries.push({ day: cell.day, label: custom })
+        const metaParts: string[] = []
+        if (label) {
+          metaParts.push(`<span style="${style('markLabel')}">${escapeHtml(label)}</span>`)
+        }
+        if (holiday) {
+          metaParts.push(
+            `<span style="${holiday === 'off' ? style('holidayOff') : style('holidayWork')}">${holiday === 'off' ? '休' : '班'}</span>`
+          )
+        }
+        const meta =
+          metaParts.length > 0 ? `<div style="${style('meta')}">${metaParts.join('')}</div>` : ''
+        return `<section style="${cellStyle}"><span style="${dayStyle}">${cell.day}</span>${meta}</section>`
       })
       .join('')
+    let legendHtml = ''
+    if (data.legend) {
+      const legendLines: string[] = []
+      if (termEntries.length) {
+        legendLines.push(
+          `节气：${termEntries.map((item) => `${item.day}日 ${item.label}`).join('、')}`
+        )
+      }
+      if (festivalEntries.length) {
+        legendLines.push(
+          `节日：${festivalEntries.map((item) => `${item.day}日 ${item.label}`).join('、')}`
+        )
+      }
+      if (markEntries.length) {
+        legendLines.push(
+          `标记：${markEntries.map((item) => `${item.day}日 ${item.label}`).join('、')}`
+        )
+      }
+      if (legendLines.length) {
+        legendHtml = `<p style="${style('legend')}">${legendLines
+          .map((line) => escapeHtml(line))
+          .join('<br>')}</p>`
+      }
+    }
     const note = data.note ? `<p style="${style('note')}">${escapeHtml(data.note)}</p>` : ''
-    return `<section data-name="${key}" role="group" aria-label="${escapeHtml(title)} 日历" style="${style('wrap')}"><div style="${style('heading')}">${escapeHtml(title)}</div><div style="${style('weekdays')}">${weekdayCells}</div><div style="${style('grid')}">${cells}</div>${note}</section>`
+    return `<section data-name="${key}" role="group" aria-label="${escapeHtml(title)} 日历" style="${style('wrap')}"><div style="${style('heading')}">${escapeHtml(title)}</div><div style="${style('weekdays')}">${weekdayCells}</div><div style="${style('grid')}">${cells}</div>${legendHtml}${note}</section>`
   },
 }

@@ -6,6 +6,10 @@
 
 ### 已完成
 
+- **日历节气/节日/法定假日标记实施**
+  - 新增离线生成脚本 `web/scripts/generate-calendar-data.mjs` 与 `settings/calendarData.ts`（节气 2024–2035、节日 2024–2035、法定节假日休/班 2024–2027；devDependency `lunar-javascript@1.8.3` MIT）
+  - `Calendar01` 支持 `show_terms`、`show_festivals`、`show_holidays`、`mark`（日期/范围）、`legend`；标签优先级为节日 > 节气 > 自定义 mark，休/班以徽标展示
+  - `test:editor` 覆盖标记测试；文档/文档站/研究记录同步
 - **日历节气/假日标记研究**
   - 输出 `docs/editor-calendar-marks-research.md`：对比运行时库/离线静态数据表/公式方案，建议 P0 自定义标记、P1 节气与农历节日静态表、P2 法定节假日休/班（按年维护）；给出语法、优先级、东八区/布局兼容与测试要点（未实施）
 - **新增日历组件 `Calendar01`**

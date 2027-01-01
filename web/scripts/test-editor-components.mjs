@@ -371,6 +371,36 @@ try {
     assert.ok(invalid.includes('请填写 month'))
   })
 
+  await test('Calendar01 supports terms, festivals, holidays, custom marks and legend', () => {
+    const html = engine.renderMarkdown(
+      [
+        '```Calendar01',
+        'month: 2024-02',
+        'show_terms: true',
+        'show_festivals: true',
+        'show_holidays: true',
+        'mark: 15 | 发薪日',
+        'legend: true',
+        '```',
+      ].join('\n'),
+      opts
+    )
+    assert.ok(html.includes('立春'))
+    assert.ok(html.includes('除夕'))
+    assert.ok(html.includes('春节'))
+    assert.ok(html.includes('发薪日'))
+    assert.ok(html.includes('休'))
+    assert.ok(html.includes('班'))
+    assert.ok(html.includes('节气：'))
+    assert.ok(html.includes('节日：'))
+    assert.ok(html.includes('标记：'))
+
+    const plain = engine.renderMarkdown('```Calendar01\nmonth: 2024-02\n```', opts)
+    assert.ok(!plain.includes('立春'))
+    assert.ok(!plain.includes('春节'))
+    assert.ok(!plain.includes('发薪日'))
+  })
+
   await test('llms.txt is generated from the registry', () => {
     const file = readFileSync(resolve(webRoot, 'public/llms.txt'), 'utf8').replace(/\r\n/g, '\n')
     assert.equal(file, llmsExport.buildLlmsTxt())

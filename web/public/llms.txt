@@ -619,7 +619,11 @@ week_start: sunday
 locale: zh
 highlight: 1
 range: 10-12
-note: 高亮日期可在组件中修改
+show_terms: true
+show_festivals: true
+show_holidays: true
+mark: 15 | 发薪日
+note: 高亮日期与标记可在组件中修改
 ```
 ````
 
