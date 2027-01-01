@@ -6,6 +6,8 @@
 
 ### 已完成
 
+- **日历节气/假日标记研究**
+  - 输出 `docs/editor-calendar-marks-research.md`：对比运行时库/离线静态数据表/公式方案，建议 P0 自定义标记、P1 节气与农历节日静态表、P2 法定节假日休/班（按年维护）；给出语法、优先级、东八区/布局兼容与测试要点（未实施）
 - **新增日历组件 `Calendar01`**
   - 纯静态月历生成（UTC 日期计算，无外部库）：支持 `month: YYYY-MM`、`week_start: sunday/monday`、`locale: zh/en`、`highlight`/`range` 日期高亮、`show_adjacent`、`title`、`note`
   - 固定 42 格（6 行）月视图，显示相邻月日期并可关闭；组件内日期居中圆点、主题主色高亮
