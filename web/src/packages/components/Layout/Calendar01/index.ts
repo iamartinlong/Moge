@@ -366,7 +366,8 @@ export const Calendar01Config: FenceComponent = {
         const festival = data.showFestivals ? CALENDAR_FESTIVAL_DATA[dateKey] || '' : ''
         const term = data.showTerms ? CALENDAR_TERM_DATA[dateKey] || '' : ''
         const custom = data.marks.get(cell.day) || ''
-        const label = festival || term || custom
+        // 用户显式填写的 mark 优先于自动节气/节日标签，避免自定义标记被自动标签遮挡
+        const label = custom || festival || term
         const holiday = data.showHolidays ? CALENDAR_HOLIDAY_DATA[dateKey] : undefined
         if (festival) festivalEntries.push({ day: cell.day, label: festival })
         if (term) termEntries.push({ day: cell.day, label: term })

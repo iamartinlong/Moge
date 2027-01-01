@@ -395,6 +395,13 @@ try {
     assert.ok(html.includes('节日：'))
     assert.ok(html.includes('标记：'))
 
+    const customPriority = engine.renderMarkdown(
+      '```Calendar01\nmonth: 2024-02\nshow_festivals: true\nmark: 10 | 自定义春节活动\n```',
+      opts
+    )
+    assert.ok(customPriority.includes('自定义春节活动'))
+    assert.ok(!customPriority.includes('>春节<'))
+
     const plain = engine.renderMarkdown('```Calendar01\nmonth: 2024-02\n```', opts)
     assert.ok(!plain.includes('立春'))
     assert.ok(!plain.includes('春节'))
