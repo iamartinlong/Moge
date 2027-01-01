@@ -49,6 +49,9 @@ export const Steps01Config: FenceComponent = {
       'margin-bottom': '14px',
     },
     badge: {
+      display: 'flex',
+      'align-items': 'center',
+      'justify-content': 'center',
       flex: '0 0 24px',
       width: '24px',
       height: '24px',
@@ -57,8 +60,7 @@ export const Steps01Config: FenceComponent = {
       color: '#ffffff',
       'font-size': '12px',
       'font-weight': '700',
-      'line-height': '24px',
-      'text-align': 'center',
+      'line-height': '1',
       'box-sizing': 'border-box',
     },
     content: {

@@ -87,6 +87,9 @@ export const Alert01Config: FenceComponent = {
       'box-sizing': 'border-box',
     },
     icon: {
+      display: 'flex',
+      'align-items': 'center',
+      'justify-content': 'center',
       flex: '0 0 20px',
       width: '20px',
       height: '20px',
@@ -94,8 +97,7 @@ export const Alert01Config: FenceComponent = {
       color: '#ffffff',
       'font-size': '12px',
       'font-weight': '700',
-      'line-height': '20px',
-      'text-align': 'center',
+      'line-height': '1',
       'box-sizing': 'border-box',
     },
     content: {

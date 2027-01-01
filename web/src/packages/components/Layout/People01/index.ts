@@ -55,6 +55,9 @@ export const People01Config: FenceComponent = {
       'align-items': 'center',
     },
     avatar: {
+      display: 'flex',
+      'align-items': 'center',
+      'justify-content': 'center',
       flex: '0 0 36px',
       width: '36px',
       height: '36px',
@@ -63,8 +66,7 @@ export const People01Config: FenceComponent = {
       color: '#36524a',
       'font-size': '12px',
       'font-weight': '700',
-      'line-height': '36px',
-      'text-align': 'center',
+      'line-height': '1',
       'box-sizing': 'border-box',
     },
     avatarAccent: {
