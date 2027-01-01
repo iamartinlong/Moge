@@ -6,6 +6,9 @@
 
 ### 已完成
 
+- **新增滚动内容卡片 `ScrollCard01`**
+  - 支持标题/副标题/eyebrow、固定高度滚动正文（Markdown，80–480px）、footer 标签`tags`与说明`footer`，不渲染无功能按钮
+  - 组件总数 75 → 76；`llms.txt` 自动生成；测试覆盖渲染、Markdown、标签/footer、无 `<button>` 与高度上限
 - **日历节气/节日/法定假日标记实施**
   - 新增离线生成脚本 `web/scripts/generate-calendar-data.mjs` 与 `settings/calendarData.ts`（节气 2024–2035、节日 2024–2035、法定节假日休/班 2024–2027；devDependency `lunar-javascript@1.8.3` MIT）
   - `Calendar01` 支持 `show_terms`、`show_festivals`、`show_holidays`、`mark`（日期/范围）、`legend`；标签优先级为节日 > 节气 > 自定义 mark，休/班以徽标展示

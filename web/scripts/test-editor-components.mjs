@@ -78,10 +78,10 @@ try {
   const preflight = await server.ssrLoadModule('/src/lib/preflight.ts')
   const pasteMarkdown = await server.ssrLoadModule('/src/lib/pasteMarkdown.ts')
 
-  await test('registry keys are unique and cover current 75 components', () => {
+  await test('registry keys are unique and cover current 76 components', () => {
     const list = registry.packagesComponentList
-    assert.equal(list.length, 75)
-    assert.equal(registry.componentCount, 75)
+    assert.equal(list.length, 76)
+    assert.equal(registry.componentCount, 76)
     assert.equal(new Set(list.map((item) => item.key)).size, list.length)
   })
 
@@ -406,6 +406,36 @@ try {
     assert.ok(!plain.includes('立春'))
     assert.ok(!plain.includes('春节'))
     assert.ok(!plain.includes('发薪日'))
+  })
+
+  await test('ScrollCard01 renders scrollable card with optional tags/footer and no buttons', () => {
+    const html = engine.renderMarkdown(
+      [
+        '```ScrollCard01',
+        'title: 服务条款',
+        'subtitle: 接受前请阅读以下条款',
+        'height: 160',
+        'tags: 协议 | 条款',
+        'footer: 更新于 2027-01-01',
+        '**正文**内容',
+        '```',
+      ].join('\n'),
+      opts
+    )
+    assert.ok(html.includes('服务条款'))
+    assert.ok(html.includes('接受前请阅读以下条款'))
+    assert.ok(html.includes('max-height:160px'))
+    assert.ok(html.includes('协议'))
+    assert.ok(html.includes('条款'))
+    assert.ok(html.includes('更新于 2027-01-01'))
+    assert.match(html, /<strong[^>]*>正文<\/strong>/)
+    assert.ok(!html.includes('<button'))
+
+    const clamped = engine.renderMarkdown(
+      '```ScrollCard01\nheight: 9999\ntitle: 高度上限\n正文\n```',
+      opts
+    )
+    assert.ok(clamped.includes('max-height:480px'))
   })
 
   await test('llms.txt is generated from the registry', () => {

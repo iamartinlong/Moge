@@ -23,6 +23,7 @@ import { Cta01Config } from './Cta01/index'
 import { Alert01Config } from './Alert01/index'
 import { MetricCards01Config } from './MetricCards01/index'
 import { Calendar01Config } from './Calendar01/index'
+import { ScrollCard01Config } from './ScrollCard01/index'
 
 export const LayoutList = [
   Spacer01Config,
@@ -50,4 +51,5 @@ export const LayoutList = [
   Alert01Config,
   MetricCards01Config,
   Calendar01Config,
+  ScrollCard01Config,
 ]
