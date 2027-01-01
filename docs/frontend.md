@@ -25,7 +25,7 @@ web/src/
 ├── pages/                  # Login、Dashboard、Articles、Templates、Images、Drawings、Presets、Trash、Backup、McpAccess、Settings、Accounts、Editor、DrawingEditor
 ├── stores/                 # auth.ts、account.ts、editor.ts、theme.ts
 ├── lib/                    # api.ts、markdownEngine.ts、articleTemplates.ts、cm.ts、utils.ts、excalidrawAssets.ts、excalidrawScene.ts、excalidrawSnapshot.ts
-├── packages/               # 59 个排版组件（17 种 Mermaid 图表 + 卡片、边框、标题、装饰等，纯 TS 渲染函数；registry.ts 注册表、helpers.ts 样式/字段/转义工具）
+├── packages/               # 63 个排版组件（17 种 Mermaid 图表 + 卡片、边框、标题、装饰等，纯 TS 渲染函数；registry.ts 注册表、helpers.ts 样式/字段/转义工具）
 ├── settings/markdown/      # theme.ts、style.ts（字体、颜色、代码主题预设）
 ├── settings/drawingTemplates/ # 6 套内置绘图模板静态场景
 └── utils/markdown/         # renderer.ts、MDAlert.ts、MDKatex.js、index.ts（复制/导出/格式化）

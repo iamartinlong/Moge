@@ -228,6 +228,7 @@
   - `LayoutBox01` 通用容器（plain/card/tint/dashed）、`Callout01` 提示框（info/tip/warning/success）、`Steps01` 步骤条、`Compare01` 对比卡片、`StatGrid01` 数据指标组
   - 新增「插入 → 图文混排」弹窗 `ImageTextInsertDialog`；组件面板新增「布局」Tab；`llms.txt` 自动增加 Layout 分节；组件总数 50 → 59；`test:editor` 覆盖全部组件示例渲染与注册校验
   - 待真机验证：Spacer 高度是否保留、Columns/Compare/ImageText 在手机微信的换行与宽度表现、Steps/Callout 颜色；仍未实现 `Align01` 与折叠容器
+  - 2027-01-01 补充：参考信息卡片排版新增 4 个内容布局组件：`Cards01` 模块卡片（标题 + 2/3 列卡片：`标签 | 标题 | 说明 | accent`）、`Metrics01` 关键指标（标题 + 指标卡片：`标签 | 数值 | 说明 | accent`）、`Thesis01` 观点信息卡（eyebrow/title/subtitle/note）、`Audience01` 适合人群（title + fit 标签）；组件总数 59 → 63
 
 ## 9. 待确认决策（已按推荐默认值实施）
 

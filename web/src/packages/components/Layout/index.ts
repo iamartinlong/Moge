@@ -7,6 +7,10 @@ import { Callout01Config } from './Callout01/index'
 import { Steps01Config } from './Steps01/index'
 import { Compare01Config } from './Compare01/index'
 import { StatGrid01Config } from './StatGrid01/index'
+import { Cards01Config } from './Cards01/index'
+import { Metrics01Config } from './Metrics01/index'
+import { Thesis01Config } from './Thesis01/index'
+import { Audience01Config } from './Audience01/index'
 
 export const LayoutList = [
   Spacer01Config,
@@ -18,4 +22,8 @@ export const LayoutList = [
   Steps01Config,
   Compare01Config,
   StatGrid01Config,
+  Cards01Config,
+  Metrics01Config,
+  Thesis01Config,
+  Audience01Config,
 ]

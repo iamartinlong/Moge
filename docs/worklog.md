@@ -6,6 +6,10 @@
 
 ### 已完成
 
+- **新增信息布局组件（参考截图）**
+  - 新增 `Cards01` 模块卡片、`Metrics01` 关键指标、`Thesis01` 观点信息卡、`Audience01` 适合人群，归入「布局」分类
+  - 支持标题/2–3 列卡片网格、标签/标题/说明/强调（accent）字段；`llms.txt` 自动生成 Layout 分节；组件总数 59 → 63
+  - 文档与组件计数同步；`test:editor` 覆盖全部组件示例渲染
 - **编辑器布局组件 P0–P2 实施**
   - 新增独立「布局」面板大类（`PackagesCategoryEnum.LAYOUT`）与 9 个布局组件：Spacer01、Divider01、Columns01、ImageText01、LayoutBox01、Callout01、Steps01、Compare01、StatGrid01
   - 新增「插入 → 图文混排」弹窗（`ImageTextInsertDialog`），从当前公众号图片库选图并填写标题/正文/位置/宽度
