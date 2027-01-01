@@ -77,7 +77,6 @@ export const Chat01Config: FenceComponent = {
     bubble: {
       flex: '1 1 0',
       'min-width': '0',
-      margin: '0 0 0 8px',
       padding: '9px 12px',
       'border-radius': '10px',
       'font-size': '13px',
@@ -86,11 +85,13 @@ export const Chat01Config: FenceComponent = {
       'word-break': 'break-word',
     },
     bubbleUser: {
+      margin: '0 8px 0 0',
       'background-color': '#fbf4f0',
       border: '1px solid #efd7ca',
       color: '#35433f',
     },
     bubbleAssistant: {
+      margin: '0 0 0 8px',
       'background-color': '#ffffff',
       border: '1px solid #e5ece9',
       color: '#35433f',
@@ -110,7 +111,10 @@ export const Chat01Config: FenceComponent = {
         const avatarStyle = `${style('avatar')};${isUser ? style('avatarUser') : style('avatarAssistant')}`
         const bubbleStyle = `${style('bubble')};${isUser ? style('bubbleUser') : style('bubbleAssistant')}`
         const content = escapeHtml(message.text).replace(/\n/g, '<br>')
-        return `<section style="${style('message')}"><span style="${avatarStyle}">${isUser ? '用' : 'A'}</span><section style="${bubbleStyle}">${content}</section></section>`
+        const avatar = `<span style="${avatarStyle}">${isUser ? '用' : 'A'}</span>`
+        const bubble = `<section style="${bubbleStyle}">${content}</section>`
+        // 微信对话式布局：用户消息靠右（气泡在左、头像在右），助手消息靠左（头像在左、气泡在右）
+        return `<section style="${style('message')}">${isUser ? `${bubble}${avatar}` : `${avatar}${bubble}`}</section>`
       })
       .join('')
     return `<section data-name="${key}" style="${style('wrap')}">${heading}${rows}</section>`
