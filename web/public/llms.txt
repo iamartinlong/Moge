@@ -532,6 +532,7 @@ title: 操作步骤
 ````markdown
 ```Chat01
 title: AI助手与用户的对话
+border: true
 user | 你好！这个 Markdown 编辑器看起来很不错，能介绍一下主要功能吗？
 assistant | 您好！很高兴为您介绍。这是一款专为微信公众号设计的 Markdown 编辑器。
 user | 那这个对话功能是新增的吗？支持哪些使用场景？

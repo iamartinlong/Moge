@@ -10,6 +10,7 @@ type ChatMessage = { role: 'user' | 'assistant'; text: string }
 
 function parseChat(text: string) {
   let title = ''
+  let border = false
   const messages: ChatMessage[] = []
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim()
@@ -19,12 +20,19 @@ function parseChat(text: string) {
       title = titleMatch[1].trim()
       continue
     }
+    // border 为可选开关：保留 border: true 时整体加边框，去掉或设为 false/none/off 时不显示
+    const borderMatch = /^border(?:\s*[:：]\s*(.*))?$/i.exec(line)
+    if (borderMatch) {
+      const value = (borderMatch[1] || '').trim().toLowerCase()
+      border = !/^(false|off|no|0|none|无|关闭)$/.test(value)
+      continue
+    }
     const match = /^(user|assistant|ai|me|用户|助手)\s*[:：|]\s*(.+)$/i.exec(line)
     if (!match) continue
     const role: ChatMessage['role'] = /^(user|me|用户)$/i.test(match[1]) ? 'user' : 'assistant'
     messages.push({ role, text: match[2].trim() })
   }
-  return { title, messages }
+  return { title, border, messages }
 }
 
 export const Chat01Config: FenceComponent = {
@@ -36,7 +44,7 @@ export const Chat01Config: FenceComponent = {
   package: PackagesCategoryEnum.LAYOUT,
   keywords: ['对话', '聊天', 'chat', 'AI', '面试', '问答'],
   insert:
-    '```Chat01\ntitle: AI助手与用户的对话\nuser | 你好！这个 Markdown 编辑器看起来很不错，能介绍一下主要功能吗？\nassistant | 您好！很高兴为您介绍。这是一款专为微信公众号设计的 Markdown 编辑器。\nuser | 那这个对话功能是新增的吗？支持哪些使用场景？\nassistant | 是的！对话功能适合展示访谈、教程问答与产品演示。\n```',
+    '```Chat01\ntitle: AI助手与用户的对话\nborder: true\nuser | 你好！这个 Markdown 编辑器看起来很不错，能介绍一下主要功能吗？\nassistant | 您好！很高兴为您介绍。这是一款专为微信公众号设计的 Markdown 编辑器。\nuser | 那这个对话功能是新增的吗？支持哪些使用场景？\nassistant | 是的！对话功能适合展示访谈、教程问答与产品演示。\n```',
   styles: {
     wrap: {
       margin: '20px 0',
@@ -100,9 +108,12 @@ export const Chat01Config: FenceComponent = {
     },
   },
   render({ text, key, style }: FenceRenderContext) {
-    const { title, messages } = parseChat(text)
+    const { title, border, messages } = parseChat(text)
+    const wrapStyle = border
+      ? `${style('wrap')};padding:14px 12px;border:1px solid #e5ece9;border-radius:12px;background-color:#ffffff;box-sizing:border-box;`
+      : style('wrap')
     if (!messages.length) {
-      return `<section data-name="${key}" style="${style('wrap')}">对话记录：请按「user | 内容」或「assistant | 内容」格式填写</section>`
+      return `<section data-name="${key}" style="${wrapStyle}">对话记录：请按「user | 内容」或「assistant | 内容」格式填写</section>`
     }
     const heading = title
       ? `<section style="${style('heading')}">${escapeHtml(title)}</section>`
@@ -119,6 +130,6 @@ export const Chat01Config: FenceComponent = {
         return `<section style="${style('message')}">${isUser ? `${bubble}${avatar}` : `${avatar}${bubble}`}</section>`
       })
       .join('')
-    return `<section data-name="${key}" style="${style('wrap')}">${heading}${rows}</section>`
+    return `<section data-name="${key}" style="${wrapStyle}">${heading}${rows}</section>`
   },
 }

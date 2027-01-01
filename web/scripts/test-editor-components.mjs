@@ -337,6 +337,21 @@ try {
     assert.equal(chosen.text, plain)
   })
 
+  await test('Chat01 border option toggles outer wrapper border', () => {
+    const withBorder = engine.renderMarkdown(
+      '```Chat01\nborder: true\nuser | 你好\nassistant | 你好\n```',
+      opts
+    )
+    const withoutBorder = engine.renderMarkdown(
+      '```Chat01\nuser | 你好\nassistant | 你好\n```',
+      opts
+    )
+    assert.ok(withBorder.includes('border-radius:12px'))
+    assert.ok(!withoutBorder.includes('border-radius:12px'))
+    assert.ok(withBorder.includes('data-name="Chat01"'))
+    assert.ok(withoutBorder.includes('data-name="Chat01"'))
+  })
+
   await test('llms.txt is generated from the registry', () => {
     const file = readFileSync(resolve(webRoot, 'public/llms.txt'), 'utf8').replace(/\r\n/g, '\n')
     assert.equal(file, llmsExport.buildLlmsTxt())
