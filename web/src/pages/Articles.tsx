@@ -473,7 +473,7 @@ export function ArticlesPage() {
             </tbody>
           </table>
         </div>
-        <div className="flex flex-col items-center justify-between gap-2 border-t px-4 py-3 text-sm text-muted-foreground sm:flex-row">
+        <div className="moge-pagination flex flex-col items-center justify-between gap-2 border-t px-4 py-3 text-sm text-muted-foreground sm:flex-row">
           <span>
             第 {page} / {totalPages} 页 · 共 {total} 条
           </span>

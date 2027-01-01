@@ -137,7 +137,7 @@ export function StylePanel({
   return (
     <aside
       className={cn(
-        'flex w-[316px] shrink-0 flex-col overflow-hidden rounded-xl border bg-card shadow-sm',
+        'moge-style-panel flex w-[296px] shrink-0 flex-col overflow-hidden rounded-xl border bg-card shadow-sm',
         className
       )}
     >

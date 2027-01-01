@@ -1026,12 +1026,12 @@ ${content}
       </header>
 
       {/* 工作区 */}
-      <div className="flex min-h-0 flex-1 gap-3 overflow-hidden bg-[#eef3f1] p-3 dark:bg-background">
+      <div className="editor-workbench flex min-h-0 flex-1 gap-3 overflow-hidden bg-[#eef3f1] p-3 dark:bg-background">
         {showComponents && <ComponentPanel className="hidden xl:flex" />}
 
         <div
           ref={splitRef}
-          className="flex min-w-0 flex-1 overflow-hidden rounded-xl border bg-card shadow-sm"
+          className="editor-center-island flex min-w-0 flex-1 overflow-hidden rounded-xl border bg-card shadow-sm"
         >
           {/* 编辑区 */}
           <div style={{ width: `${split}%` }} className="flex min-w-0 flex-col">
@@ -1144,26 +1144,33 @@ ${content}
             >
               {viewType === 'mobile' ? (
                 <div
-                  style={{ width: `${mobileWidth + 14}px` }}
-                  className="mx-auto max-w-full overflow-hidden rounded-[30px] border-[7px] border-zinc-900 bg-white shadow-2xl ring-1 ring-black/10 dark:border-zinc-700"
+                  style={{ width: `${mobileWidth + 18}px` }}
+                  className="moge-phone-frame mx-auto max-w-full"
                 >
-                  <div className="flex justify-center bg-white pt-2.5">
-                    <span className="h-1.5 w-16 rounded-full bg-zinc-200" />
+                  <span className="moge-phone-btn moge-phone-vol-up" />
+                  <span className="moge-phone-btn moge-phone-vol-down" />
+                  <span className="moge-phone-btn moge-phone-power" />
+                  <div className="moge-phone-screen">
+                    <div className="moge-phone-status">
+                      <span>9:41</span>
+                      <i className="moge-phone-island" />
+                      <span>100%</span>
+                    </div>
+                    <div
+                      ref={previewRef}
+                      className="preview-paper min-h-[560px] p-5 pt-4"
+                      style={{ ['--md-primary-color' as string]: store.primaryColor }}
+                      dangerouslySetInnerHTML={{ __html: store.output }}
+                    />
+                    <div className="moge-phone-home">
+                      <i />
+                    </div>
                   </div>
-                  <div
-                    ref={previewRef}
-                    className="preview-paper min-h-[560px] p-5 pt-4"
-                    style={{ ['--md-primary-color' as string]: store.primaryColor }}
-                    dangerouslySetInnerHTML={{ __html: store.output }}
-                  />
                 </div>
               ) : (
-                <div className="mx-auto w-full max-w-[760px] overflow-hidden rounded-2xl border bg-white shadow-md">
-                  <div className="flex h-8 items-center gap-1.5 border-b bg-muted/40 px-3">
-                    <span className="size-2 rounded-full bg-red-400/80" />
-                    <span className="size-2 rounded-full bg-amber-400/80" />
-                    <span className="size-2 rounded-full bg-emerald-400/80" />
-                    <span className="ml-2 text-[10px] text-muted-foreground">文章预览</span>
+                <div className="moge-paper-device mx-auto w-full max-w-[760px] overflow-hidden">
+                  <div className="moge-device-notch">
+                    <span>PC · 桌面预览</span>
                   </div>
                   <div
                     ref={previewRef}

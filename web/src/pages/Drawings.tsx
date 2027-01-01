@@ -583,7 +583,7 @@ export function DrawingsPage() {
       )}
 
       {total > 0 && (
-        <div className="flex flex-col items-center justify-between gap-2 rounded-xl border bg-card px-4 py-3 text-sm text-muted-foreground sm:flex-row">
+        <div className="moge-pagination flex flex-col items-center justify-between gap-2 rounded-xl border bg-card px-4 py-3 text-sm text-muted-foreground sm:flex-row">
           <span>
             第 {page} / {totalPages} 页，共 {total} 个{view === 'trash' ? '回收站绘图' : '绘图'}
           </span>

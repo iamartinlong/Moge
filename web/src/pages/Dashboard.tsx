@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
+  ArchiveRestore,
   ArrowRight,
   CheckCircle2,
   FilePenLine,
   FileText,
   LayoutTemplate,
   Loader2,
+  Plug,
   Plus,
   TrendingUp,
 } from 'lucide-react'
@@ -96,7 +98,7 @@ export function DashboardPage() {
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="moge-kpi-grid grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {loading && !data
           ? Array.from({ length: 4 }).map((_, i) => (
               <Card key={i} className="animate-pulse">
@@ -144,7 +146,7 @@ export function DashboardPage() {
                     <div key={point.date} className="flex flex-1 flex-col items-center gap-2">
                       <div className="flex h-[140px] w-full items-end">
                         <div
-                          className="w-full rounded-t-md bg-primary/80 transition-all hover:bg-primary"
+                          className="moge-trend-bar w-full transition-all hover:brightness-110"
                           style={{ height: `${height}px` }}
                           title={`${point.date}: ${point.count} 篇`}
                         />
@@ -164,60 +166,56 @@ export function DashboardPage() {
           </CardContent>
         </Card>
 
-        <div className="grid gap-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">快捷入口</CardTitle>
-            </CardHeader>
-            <CardContent className="grid gap-2">
-              <Button
-                variant="outline"
-                className="justify-between"
-                onClick={() => navigate('/templates')}
-              >
-                <span className="flex items-center gap-2">
-                  <LayoutTemplate className="size-4" /> 浏览文章模板
-                </span>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">快捷入口</CardTitle>
+          </CardHeader>
+          <CardContent className="moge-quick">
+            <button
+              type="button"
+              onClick={() => navigate('/templates')}
+              className="moge-quick-hero text-left"
+            >
+              <div className="moge-quick-hero-top">
+                <LayoutTemplate className="size-4" />
                 <ArrowRight className="size-4" />
-              </Button>
-              <Button
-                variant="outline"
-                className="justify-between"
+              </div>
+              <div className="moge-quick-title">浏览文章模板</div>
+              <div className="moge-quick-desc">套用排版样式，直接开始创作</div>
+              <div className="moge-quick-lines">
+                <i />
+                <i />
+                <i />
+              </div>
+            </button>
+            <div className="moge-quick-pair">
+              <button
+                type="button"
                 onClick={() => navigate('/backup')}
+                className="moge-quick-mini text-left"
               >
-                <span className="flex items-center gap-2">
-                  <FileText className="size-4" /> 备份与导入
-                </span>
-                <ArrowRight className="size-4" />
-              </Button>
-              <Button
-                variant="outline"
-                className="justify-between"
+                <ArchiveRestore className="size-4" />
+                <b>备份与导入</b>
+                <small>归档与恢复</small>
+              </button>
+              <button
+                type="button"
                 onClick={() => navigate('/mcp-access')}
+                className="moge-quick-mini text-left"
               >
-                <span className="flex items-center gap-2">
-                  <TrendingUp className="size-4" /> MCP 接入
-                </span>
-                <ArrowRight className="size-4" />
-              </Button>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">样式方案</CardTitle>
-              <CardDescription>当前可用的排版样式方案</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-semibold tabular-nums">{data?.presets ?? '-'}</div>
-              <Link
-                to="/presets"
-                className="mt-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-              >
-                管理样式方案 <ArrowRight className="size-3.5" />
-              </Link>
-            </CardContent>
-          </Card>
-        </div>
+                <Plug className="size-4" />
+                <b>MCP 接入</b>
+                <small>令牌与工具</small>
+              </button>
+            </div>
+            <Link to="/presets" className="moge-quick-foot">
+              <span>样式方案</span>
+              <span>
+                {data?.presets ?? '-'} 套 <ArrowRight className="ml-1 inline size-3" />
+              </span>
+            </Link>
+          </CardContent>
+        </Card>
       </div>
 
       <Card>
@@ -236,54 +234,40 @@ export function DashboardPage() {
               <Loader2 className="size-5 animate-spin" />
             </div>
           ) : data && data.recent.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b text-left text-xs text-muted-foreground">
-                    <th className="px-2 py-2.5 font-medium">标题</th>
-                    <th className="px-2 py-2.5 font-medium">状态</th>
-                    <th className="px-2 py-2.5 font-medium">作者</th>
-                    <th className="px-2 py-2.5 font-medium">字数</th>
-                    <th className="px-2 py-2.5 font-medium">更新时间</th>
-                    <th className="px-2 py-2.5 text-right font-medium">操作</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.recent.map((article) => (
-                    <tr key={article.id} className="border-b last:border-0 hover:bg-muted/40">
-                      <td className="max-w-[320px] px-2 py-2.5">
-                        <button
-                          className="truncate font-medium hover:underline"
-                          onClick={() => navigate(`/design/${article.id}`)}
-                        >
-                          {article.title || '未命名文章'}
-                        </button>
-                      </td>
-                      <td className="px-2 py-2.5">
-                        <Badge variant={article.status === 'published' ? 'success' : 'secondary'}>
-                          {article.status === 'published' ? '已发布' : '草稿'}
-                        </Badge>
-                      </td>
-                      <td className="px-2 py-2.5 text-muted-foreground">{article.author || '-'}</td>
-                      <td className="px-2 py-2.5 tabular-nums text-muted-foreground">
-                        {article.word_count}
-                      </td>
-                      <td className="px-2 py-2.5 text-muted-foreground">
-                        {formatTime(article.updated_at)}
-                      </td>
-                      <td className="px-2 py-2.5 text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => navigate(`/design/${article.id}`)}
-                        >
-                          排版
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="moge-recent">
+              {data.recent.map((article) => (
+                <button
+                  key={article.id}
+                  type="button"
+                  className="moge-recent-item w-full text-left"
+                  onClick={() => navigate(`/design/${article.id}`)}
+                >
+                  <div className="flex items-baseline justify-between gap-4">
+                    <span className="moge-recent-title truncate">
+                      {article.title || '未命名文章'}
+                    </span>
+                    <span className="shrink-0 text-[11px] text-muted-foreground">排版 →</span>
+                  </div>
+                  <div className="moge-recent-meta">
+                    <span className="inline-flex items-center gap-1.5">
+                      <i
+                        className="inline-block size-1.5 rounded-full"
+                        style={{
+                          background:
+                            article.status === 'published' ? 'var(--success)' : 'var(--warning)',
+                        }}
+                      />
+                      {article.status === 'published' ? '已发布' : '草稿'}
+                    </span>
+                    <span className="moge-recent-sep">·</span>
+                    <span>{article.author || '-'}</span>
+                    <span className="moge-recent-sep">·</span>
+                    <span className="tabular-nums">{article.word_count} 字</span>
+                    <span className="moge-recent-sep">·</span>
+                    <span className="tabular-nums">{formatTime(article.updated_at)}</span>
+                  </div>
+                </button>
+              ))}
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center gap-3 py-10 text-sm text-muted-foreground">

@@ -120,7 +120,7 @@ function ComponentCard({
         onFocus={(event) => onPreviewStart(item, event.currentTarget)}
         onBlur={onPreviewEnd}
         title={`插入 ${item.title}`}
-        className="flex h-full min-h-[52px] w-full flex-col gap-1 rounded-lg border border-border/80 bg-background/70 p-2 text-left transition-all hover:-translate-y-px hover:border-primary/45 hover:bg-card hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:translate-y-0"
+        className="moge-comp-card flex h-full min-h-[52px] w-full flex-col gap-1 rounded-lg border border-border/80 bg-background/70 p-2 text-left transition-all hover:-translate-y-px hover:border-primary/45 hover:bg-card hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:translate-y-0"
       >
         <span className="flex min-w-0 items-center gap-1.5">
           <span
@@ -379,7 +379,7 @@ export function ComponentPanel({ className }: { className?: string }) {
   return (
     <aside
       className={cn(
-        'flex w-[246px] shrink-0 flex-col overflow-hidden rounded-xl border bg-card shadow-sm',
+        'moge-comp-panel flex w-[246px] shrink-0 flex-col overflow-hidden rounded-xl border bg-card shadow-sm',
         className
       )}
     >
@@ -417,7 +417,7 @@ export function ComponentPanel({ className }: { className?: string }) {
             </button>
           ) : null}
         </div>
-        <div className="flex gap-1 rounded-lg bg-muted/60 p-0.5">
+        <div className="moge-scope flex gap-1 rounded-lg bg-muted/60 p-0.5">
           {SCOPES.map((item) => (
             <button
               key={item.key}

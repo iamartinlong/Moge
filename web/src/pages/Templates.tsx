@@ -111,8 +111,7 @@ export function TemplatesPage() {
           {filtered.map((tpl) => (
             <div
               key={tpl.id}
-              className="flex flex-col overflow-hidden rounded-xl border bg-card shadow-xs transition-shadow hover:shadow-md"
-              style={{ borderTopColor: tpl.accent, borderTopWidth: 3 }}
+              className="moge-tpl-card flex flex-col rounded-xl border bg-card shadow-xs transition-shadow hover:shadow-md"
             >
               <div className="flex items-start gap-3 p-5 pb-3">
                 <span
