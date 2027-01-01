@@ -26,7 +26,7 @@
 - 卡片、边框、时间轴、自定义标题等组件的文本字段支持常规 Markdown（如加粗、链接、行内代码），但不要写 `<script>`、`<iframe>`、表单等不安全 HTML。
 - 创建文章后默认保存为草稿，请在回复中给出文章 ID、标题和排版链接 `/design/<文章ID>`。
 
-## 组件目录（共 73 个组件）
+## 组件目录（共 74 个组件）
 
 ### 排版组件 / 标题（Headings）
 
@@ -586,6 +586,23 @@ footer: 下一篇继续拆个人品牌模块
 type: info
 title: Info 类型
 Gee it's good to be back home
+```
+````
+
+#### 数据卡片（Key: `MetricCards01`）
+
+- 分类：内容
+
+示例：
+
+````markdown
+```MetricCards01
+title: 数据概览
+columns: 2
+Total Revenue | $1,250.00 | +12.5% | Trending up this month | Visitors for the last 6 months | up
+New Customers | 1,234 | -20% | Down 20% this period | Acquisition needs attention | down
+Active Accounts | 45,678 | +12.5% | Strong user retention | Engagement exceed targets | up
+Growth Rate | 4.5% | +4.5% | Steady performance increase | Meets growth projections | up
 ```
 ````
 
