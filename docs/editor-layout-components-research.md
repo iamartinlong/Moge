@@ -232,6 +232,7 @@
   - 2027-01-01 再补充：参考落地页信息块新增 `Verdict01` 最终判断（eyebrow/title/body）、`People01` 核心角色（姓名 | 职责标签 | 说明 | accent）、`Cases01` 案例精选（案例 | 指标 | 说明 | accent）、`Pricing01` 方案组合（方案 | 价格 | 说明 | accent）、`Faq01` 常见问题（问题 | 回答）；组件总数 63 → 68
   - 2027-01-01 三补充：参考内容块新增 `Steps02` 操作步骤卡片（序号 | 标题 | 说明 | 备注）、`Chat01` 对话记录（user/assistant 气泡，支持可选 `border` 整体边框）、`Profile01` 作者名片（name/avatar/role/bio/tags/note/link）、`Cta01` 关注引导（eyebrow/title/body/primary/secondary/footer）、`Alert01` 提示条（default/info/success/warning/error）；组件总数 68 → 73
   - 2027-01-01 四补充：新增 `MetricCards01` 数据卡片（指标 | 数值 | 趋势 | 状态说明 | 补充说明 | up/down；`columns` 限制 1-2，一行最多 2 个）；组件总数 73 → 74
+  - 2027-01-01 五补充：新增 `Calendar01` 日历组件（`month: YYYY-MM`、`week_start: sunday/monday`、`locale: zh/en`、`highlight`/`range`、`show_adjacent`、`note`；纯静态 42 格月视图，不依赖 JS/外部库；组件总数 74 → 75
 
 ## 9. 待确认决策（已按推荐默认值实施）
 

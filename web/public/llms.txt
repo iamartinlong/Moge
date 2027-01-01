@@ -26,7 +26,7 @@
 - 卡片、边框、时间轴、自定义标题等组件的文本字段支持常规 Markdown（如加粗、链接、行内代码），但不要写 `<script>`、`<iframe>`、表单等不安全 HTML。
 - 创建文章后默认保存为草稿，请在回复中给出文章 ID、标题和排版链接 `/design/<文章ID>`。
 
-## 组件目录（共 74 个组件）
+## 组件目录（共 75 个组件）
 
 ### 排版组件 / 标题（Headings）
 
@@ -603,6 +603,23 @@ Total Revenue | $1,250.00 | +12.5% | Trending up this month | Visitors for the l
 New Customers | 1,234 | -20% | Down 20% this period | Acquisition needs attention | down
 Active Accounts | 45,678 | +12.5% | Strong user retention | Engagement exceed targets | up
 Growth Rate | 4.5% | +4.5% | Steady performance increase | Meets growth projections | up
+```
+````
+
+#### 日历（Key: `Calendar01`）
+
+- 分类：内容
+
+示例：
+
+````markdown
+```Calendar01
+month: 2027-01
+week_start: sunday
+locale: zh
+highlight: 1
+range: 10-12
+note: 高亮日期可在组件中修改
 ```
 ````
 

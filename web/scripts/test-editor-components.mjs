@@ -78,10 +78,10 @@ try {
   const preflight = await server.ssrLoadModule('/src/lib/preflight.ts')
   const pasteMarkdown = await server.ssrLoadModule('/src/lib/pasteMarkdown.ts')
 
-  await test('registry keys are unique and cover current 74 components', () => {
+  await test('registry keys are unique and cover current 75 components', () => {
     const list = registry.packagesComponentList
-    assert.equal(list.length, 74)
-    assert.equal(registry.componentCount, 74)
+    assert.equal(list.length, 75)
+    assert.equal(registry.componentCount, 75)
     assert.equal(new Set(list.map((item) => item.key)).size, list.length)
   })
 
@@ -350,6 +350,25 @@ try {
     assert.ok(!withoutBorder.includes('border-radius:12px'))
     assert.ok(withBorder.includes('data-name="Chat01"'))
     assert.ok(withoutBorder.includes('data-name="Chat01"'))
+  })
+
+  await test('Calendar01 builds month grid with week start, highlight and locale', () => {
+    const zh = engine.renderMarkdown(
+      '```Calendar01\nmonth: 2024-02\nweek_start: monday\nlocale: zh\nhighlight: 29\nshow_adjacent: false\n```',
+      opts
+    )
+    assert.ok(zh.includes('2024年2月'))
+    assert.ok(zh.includes('>29<'))
+    const en = engine.renderMarkdown('```Calendar01\nmonth: 2027-01\nlocale: en\n```', opts)
+    assert.ok(en.includes('January 2027'))
+    assert.ok(en.includes('Su'))
+    const no29 = engine.renderMarkdown(
+      '```Calendar01\nmonth: 2023-02\nshow_adjacent: false\n```',
+      opts
+    )
+    assert.ok(!no29.includes('>29<'))
+    const invalid = engine.renderMarkdown('```Calendar01\nmonth: bad\n```', opts)
+    assert.ok(invalid.includes('请填写 month'))
   })
 
   await test('llms.txt is generated from the registry', () => {
