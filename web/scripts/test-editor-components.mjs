@@ -78,10 +78,10 @@ try {
   const preflight = await server.ssrLoadModule('/src/lib/preflight.ts')
   const pasteMarkdown = await server.ssrLoadModule('/src/lib/pasteMarkdown.ts')
 
-  await test('registry keys are unique and cover current 63 components', () => {
+  await test('registry keys are unique and cover current 68 components', () => {
     const list = registry.packagesComponentList
-    assert.equal(list.length, 63)
-    assert.equal(registry.componentCount, 63)
+    assert.equal(list.length, 68)
+    assert.equal(registry.componentCount, 68)
     assert.equal(new Set(list.map((item) => item.key)).size, list.length)
   })
 

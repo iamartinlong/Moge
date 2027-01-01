@@ -11,6 +11,11 @@ import { Cards01Config } from './Cards01/index'
 import { Metrics01Config } from './Metrics01/index'
 import { Thesis01Config } from './Thesis01/index'
 import { Audience01Config } from './Audience01/index'
+import { Verdict01Config } from './Verdict01/index'
+import { People01Config } from './People01/index'
+import { Cases01Config } from './Cases01/index'
+import { Pricing01Config } from './Pricing01/index'
+import { Faq01Config } from './Faq01/index'
 
 export const LayoutList = [
   Spacer01Config,
@@ -26,4 +31,9 @@ export const LayoutList = [
   Metrics01Config,
   Thesis01Config,
   Audience01Config,
+  Verdict01Config,
+  People01Config,
+  Cases01Config,
+  Pricing01Config,
+  Faq01Config,
 ]
