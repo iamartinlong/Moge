@@ -13,7 +13,7 @@
 - 复制失败兜底：Clipboard 失败时打开 `ManualCopyDialog` 自动选中渲染结果供手动复制
 - 富文本粘贴：`lib/pasteMarkdown.ts` 将飞书/Notion 等 HTML 转为 Markdown（标题、加粗、列表、链接、图片、表格、代码块等），已在 Markdown 纯文本时保持原样
 - 插入图片画廊：`Gallery01` 围栏组件支持左右滑动（`mode: swipe`）与竖排（`mode: vertical`），插入弹窗从当前公众号图片库选择至少两张图片
-- 布局组件（`packages/components/Layout/`，独立「布局」面板大类）：`Spacer01` 空白间隔、`Divider01` 分割线、`Columns01` 左右布局、`ImageText01` 图文混排（配套「插入 → 图文混排」弹窗）、`LayoutBox01` 通用容器、`Callout01` 提示框、`Steps01` 步骤条、`Compare01` 对比卡片、`StatGrid01` 数据指标组、`Cards01` 模块卡片、`Metrics01` 关键指标、`Thesis01` 观点信息卡、`Audience01` 适合人群、`Verdict01` 最终判断、`People01` 核心角色、`Cases01` 案例精选、`Pricing01` 方案组合、`Faq01` 常见问题；均使用内联样式，复制/导出经 `solveForWeChat` 处理
+- 布局组件（`packages/components/Layout/`，独立「布局」面板大类）：`Spacer01` 空白间隔、`Divider01` 分割线、`Columns01` 左右布局、`ImageText01` 图文混排（配套「插入 → 图文混排」弹窗）、`LayoutBox01` 通用容器、`Callout01` 提示框、`Steps01` 步骤条、`Compare01` 对比卡片、`StatGrid01` 数据指标组、`Cards01` 模块卡片、`Metrics01` 关键指标、`Thesis01` 观点信息卡、`Audience01` 适合人群、`Verdict01` 最终判断、`People01` 核心角色、`Cases01` 案例精选、`Pricing01` 方案组合、`Faq01` 常见问题、`Steps02` 操作步骤卡片、`Chat01` 对话记录、`Profile01` 作者名片、`Cta01` 关注引导、`Alert01` 提示条；均使用内联样式，复制/导出经 `solveForWeChat` 处理
 
 ## 2. 渲染管线
 
@@ -23,7 +23,7 @@ Markdown (CodeMirror)
        ├─ 主题/CSS：css2json → customCssWithTemplate → buildTheme
        ├─ 代码块：highlight.js（代码主题通过 <link id="hljs"> 切换）
        ├─ Mermaid：只输出 `<pre class="mermaid" data-mermaid-pending>` 占位源码，不在此处调用 Mermaid
-       ├─ 排版组件：packages 中 68 个纯函数 render（Card/Heading/Border/Timeline/Mermaid 等）
+       ├─ 排版组件：packages 中 73 个纯函数 render（Card/Heading/Border/Timeline/Mermaid 等）
        └─ 脚注/附加 <style>
   └─ DOMPurify 净化（允许 style 标签与安全 SVG/MathML，清理脚本/事件/危险样式）
   └─ 包装为 <section data-tools="stylelish-editor">... 写入 store.output

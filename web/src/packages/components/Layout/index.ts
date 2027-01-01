@@ -16,6 +16,11 @@ import { People01Config } from './People01/index'
 import { Cases01Config } from './Cases01/index'
 import { Pricing01Config } from './Pricing01/index'
 import { Faq01Config } from './Faq01/index'
+import { Steps02Config } from './Steps02/index'
+import { Chat01Config } from './Chat01/index'
+import { Profile01Config } from './Profile01/index'
+import { Cta01Config } from './Cta01/index'
+import { Alert01Config } from './Alert01/index'
 
 export const LayoutList = [
   Spacer01Config,
@@ -36,4 +41,9 @@ export const LayoutList = [
   Cases01Config,
   Pricing01Config,
   Faq01Config,
+  Steps02Config,
+  Chat01Config,
+  Profile01Config,
+  Cta01Config,
+  Alert01Config,
 ]

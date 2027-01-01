@@ -230,6 +230,7 @@
   - 待真机验证：Spacer 高度是否保留、Columns/Compare/ImageText 在手机微信的换行与宽度表现、Steps/Callout 颜色；仍未实现 `Align01` 与折叠容器
   - 2027-01-01 补充：参考信息卡片排版新增 4 个内容布局组件：`Cards01` 模块卡片（标题 + 2/3 列卡片：`标签 | 标题 | 说明 | accent`）、`Metrics01` 关键指标（标题 + 指标卡片：`标签 | 数值 | 说明 | accent`）、`Thesis01` 观点信息卡（eyebrow/title/subtitle/note）、`Audience01` 适合人群（title + fit 标签）；组件总数 59 → 63
   - 2027-01-01 再补充：参考落地页信息块新增 `Verdict01` 最终判断（eyebrow/title/body）、`People01` 核心角色（姓名 | 职责标签 | 说明 | accent）、`Cases01` 案例精选（案例 | 指标 | 说明 | accent）、`Pricing01` 方案组合（方案 | 价格 | 说明 | accent）、`Faq01` 常见问题（问题 | 回答）；组件总数 63 → 68
+  - 2027-01-01 三补充：参考内容块新增 `Steps02` 操作步骤卡片（序号 | 标题 | 说明 | 备注）、`Chat01` 对话记录（user/assistant 气泡）、`Profile01` 作者名片（name/avatar/role/bio/tags/note/link）、`Cta01` 关注引导（eyebrow/title/body/primary/secondary/footer）、`Alert01` 提示条（default/info/success/warning/error）；组件总数 68 → 73
 
 ## 9. 待确认决策（已按推荐默认值实施）
 

@@ -6,6 +6,9 @@
 
 ### 已完成
 
+- **新增内容互动布局组件**
+  - 新增 `Steps02` 操作步骤卡片、`Chat01` 对话记录、`Profile01` 作者名片、`Cta01` 关注引导、`Alert01` 提示条（default/info/success/warning/error），归入「布局」分类
+  - 组件总数 68 → 73；`llms.txt` 自动生成；文档与组件计数同步
 - **新增落地页信息布局组件**
   - 新增 `Verdict01` 最终判断、`People01` 核心角色、`Cases01` 案例精选、`Pricing01` 方案组合、`Faq01` 常见问题，归入「布局」分类
   - 支持 eyebrow/title/body、姓名/职责/说明/accent、指标胶囊、价格方案、FAQ 列表；`llms.txt` 自动生成；组件总数 63 → 68
