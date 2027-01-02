@@ -4,7 +4,7 @@
 
 进入 **文章库** 查看当前公众号的全部文章。
 
-![文章库](/screenshots/articles.jpg)
+![文章库](/screenshots/articles.jpg?v=1.3.0)
 
 *文章库：按状态筛选、搜索文章，并直接排版、发布或删除*
 

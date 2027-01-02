@@ -2,7 +2,7 @@
 
 ## 1. 模板市场
 
-![模板市场](/screenshots/templates.jpg)
+![模板市场](/screenshots/templates.jpg?v=1.3.0)
 
 *模板市场：6 套场景模板，支持分类筛选、搜索、预览与使用模板*
 

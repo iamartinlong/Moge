@@ -4,7 +4,7 @@
 
 页面顶部按 **访问令牌 / MCP 接入 / Skills / 编辑器组件** 四个标签分栏，分别管理令牌、查看接入配置、获取 Agent 技能与查看编辑器组件 `llms.txt`。
 
-![MCP 接入](/screenshots/mcp.jpg)
+![MCP 接入](/screenshots/mcp.jpg?v=1.3.0)
 
 *MCP 接入页：服务地址、客户端配置示例与可用工具（图示为演示环境端口，默认地址为 `http://127.0.0.1:8199/mcp`）*
 
@@ -52,7 +52,7 @@
 
 使用方式：将下载的 `SKILL.md` 放入 Agent 的 skills 目录（例如 Claude Code 的 `.claude/skills/moge-wechat-publisher/SKILL.md`），或添加到项目规则/自定义指令中。使用前确保 MCP 客户端已配置服务地址与令牌，且令牌包含 `article:read`、`article:write`、`image:read`、`image:write` 权限。
 
-![Skills 标签](/screenshots/mcp-skills.jpg)
+![Skills 标签](/screenshots/mcp-skills.jpg?v=1.3.0)
 
 *Skills 标签：内置 moge-wechat-publisher 技能、复制/下载按钮与 SKILL.md 预览*
 

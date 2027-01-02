@@ -39,7 +39,7 @@
 
 进入侧边栏 **样式方案** 页面管理全局 CSS 方案：
 
-![样式方案](/screenshots/presets.jpg)
+![样式方案](/screenshots/presets.jpg?v=1.3.0)
 
 *样式方案管理：全局共享的 CSS 方案卡片，可新建、编辑与删除*
 
