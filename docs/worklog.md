@@ -6,6 +6,10 @@
 
 ### 已完成
 
+- **MyGo 桌面端与启动体验专项审计**
+  - 输出 `docs/audit-2026-01-02-desktop-shell.md`：未发现阻断/高危问题，修复 5 项中低风险项
+  - 修复：`scripts/build-desktop.sh` 始终重新构建前端避免旧产物；`desktop.log` 超过 2MB 启动时轮转；`desktopapp.Start` 纵深拒绝 `AllowPublic` 并补单测；`mygo.config.ts` 补充 MIT license；统一 Windows 桌面数据目录文档为 `%AppData%\墨格 MOGE\data`
+  - 验证：Go 全量测试/vet、desktop vet、桌面 `MOGE.exe` CDP 冒烟、`core_mvp.py`、`drawings_mvp.py`、`site-docs` 构建与 `release.yml` YAML 校验通过
 - **MyGo 桌面端 MVP（Windows）**
   - 新增 `server/desktopapp`（`LoadOptions`/`Start`/`Stop`，复用 `account`/`auth`/`httpapi`，同步监听；桌面端拒绝 `-allow-public`）与单测
   - 新增 `desktop/` MyGo 工程：`mygo.config.ts` 读取根目录 `VERSION`、图标 `resources/icon.png`、单实例锁、固定回环端口、窗口位置记忆 `StateKey`、原生启动错误弹窗、日志 `%AppData%\墨格 MOGE\logs\desktop.log`、退出优雅清理

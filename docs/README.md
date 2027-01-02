@@ -25,6 +25,7 @@
 | [audit-report.md](./audit-report.md) | 2026-12-28 全量审计发现、整改记录与遗留项 |
 | [final-audit-2026-12-31.md](./final-audit-2026-12-31.md) | 2026-12-31 上线前最终功能/安全/性能审计报告、修复项与部署检查清单 |
 | [audit-2026-12-31-editor-panel.md](./audit-2026-12-31-editor-panel.md) | 2026-12-31 排版组件面板与 Mermaid hover 预览专项审计：发现项、修复、验证与残余风险 |
+| [audit-2026-01-02-desktop-shell.md](./audit-2026-01-02-desktop-shell.md) | 2027-01-02 MyGo 桌面端与启动体验专项审计：构建脚本、日志、边界校验、验证记录与残余事项 |
 | [zean-wenyi-research.md](./zean-wenyi-research.md) | 竞品泽安文译（zean-wenyi）功能研究、与墨格对比、可借鉴方向与许可证边界 |
 | [decisions.md](./decisions.md) | 关键设计决策记录（ADR 摘要） |
 | [handover.md](./handover.md) | 项目交接文档：当前状态、入口、运维、验证与遗留项 |

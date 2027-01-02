@@ -123,7 +123,13 @@ func setupLog(userDataDir string) {
 	if err := os.MkdirAll(logDir, 0o755); err != nil {
 		return
 	}
-	f, err := os.OpenFile(filepath.Join(logDir, "desktop.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+	logPath := filepath.Join(logDir, "desktop.log")
+	// 控制日志体积：超过 2MB 时在下次启动轮转一份 .old，避免长期运行无限增长。
+	if info, err := os.Stat(logPath); err == nil && info.Size() > 2<<20 {
+		_ = os.Remove(logPath + ".old")
+		_ = os.Rename(logPath, logPath+".old")
+	}
+	f, err := os.OpenFile(logPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	if err != nil {
 		return
 	}

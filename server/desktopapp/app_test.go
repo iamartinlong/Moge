@@ -36,6 +36,19 @@ func freeAddr(t *testing.T) string {
 	return addr
 }
 
+func TestStartRejectsAllowPublic(t *testing.T) {
+	if _, err := Start(Options{
+		Addr:        freeAddr(t),
+		DataDir:     t.TempDir(),
+		Version:     "test",
+		AllowPublic: true,
+	}); err == nil {
+		t.Fatal("桌面端 Start 应拒绝 AllowPublic")
+	} else if !strings.Contains(err.Error(), "allow-public") {
+		t.Errorf("错误信息应说明桌面端限制: %v", err)
+	}
+}
+
 func TestStartHealthAndStop(t *testing.T) {
 	addr := freeAddr(t)
 	srv, err := Start(Options{

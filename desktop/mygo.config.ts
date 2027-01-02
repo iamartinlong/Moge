@@ -8,6 +8,7 @@ export default {
   identifier: "com.iamartinlong.moge",
   version,
   copyright: "© 2027 iamartinlong",
+  license: "MIT",
   out: "build",
   windows: {
     displayName: "墨格 MOGE",

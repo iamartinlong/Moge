@@ -10,10 +10,9 @@ if [ "$#" -gt 0 ]; then
   shift
 fi
 
-if [ ! -f "$ROOT/web/dist/index.html" ]; then
-  echo "==> 构建前端 (web)，版本 $VER"
-  MOGE_VERSION="$VER" pnpm -C "$ROOT/web" build
-fi
+echo "==> 构建前端 (web)，版本 $VER"
+pnpm -C "$ROOT/web" install --prefer-offline
+MOGE_VERSION="$VER" pnpm -C "$ROOT/web" build
 
 echo "==> 内嵌前端产物到 server/internal/webapp/dist"
 rm -rf "$ROOT/server/internal/webapp/dist"

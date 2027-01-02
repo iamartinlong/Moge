@@ -63,6 +63,9 @@ func Start(opts Options) (*Server, error) {
 	if opts.DataDir == "" {
 		return nil, errors.New("数据目录不能为空")
 	}
+	if opts.AllowPublic {
+		return nil, errors.New("桌面端不支持 -allow-public：仅允许监听本机回环地址")
+	}
 
 	ln, err := net.Listen("tcp", opts.Addr)
 	if err != nil {
