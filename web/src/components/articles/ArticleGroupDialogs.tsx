@@ -222,33 +222,37 @@ export function ManageArticleGroupsDialog({
 }
 
 export function MoveArticleGroupDialog({
-  article,
+  articles,
   groups,
   onOpenChange,
   onMove,
 }: {
-  article: ArticleMeta | null
+  articles: ArticleMeta[]
   groups: ArticleGroup[]
   onOpenChange: (open: boolean) => void
-  onMove: (articleId: string, groupName: string) => Promise<boolean>
+  onMove: (ids: string[], groupName: string) => Promise<boolean>
 }) {
   const [value, setValue] = useState(UNGROUPED_VALUE)
   const [busy, setBusy] = useState(false)
+  const first = articles[0]
 
   useEffect(() => {
-    if (!article) return
-    const matched = groups.find((group) => group.name === article.group)
+    if (articles.length === 0) return
+    const matched = groups.find((group) => group.name === first.group)
     setValue(matched?.id ?? UNGROUPED_VALUE)
     setBusy(false)
-  }, [article, groups])
+  }, [articles.length, first?.group, groups])
 
   const submit = async () => {
-    if (!article || busy) return
+    if (articles.length === 0 || busy) return
     const groupName =
       value === UNGROUPED_VALUE ? '' : (groups.find((group) => group.id === value)?.name ?? '')
     setBusy(true)
     try {
-      const ok = await onMove(article.id, groupName)
+      const ok = await onMove(
+        articles.map((item) => item.id),
+        groupName
+      )
       if (ok) onOpenChange(false)
     } finally {
       setBusy(false)
@@ -256,12 +260,14 @@ export function MoveArticleGroupDialog({
   }
 
   return (
-    <Dialog open={!!article} onOpenChange={onOpenChange}>
+    <Dialog open={articles.length > 0} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>设置文章分组</DialogTitle>
+          <DialogTitle>{articles.length > 1 ? '批量设置分组' : '设置文章分组'}</DialogTitle>
           <DialogDescription>
-            「{article?.title || '未命名文章'}」将移动到所选分组。
+            {articles.length > 1
+              ? `已选 ${articles.length} 篇文章将移动到所选分组。`
+              : `「${first?.title || '未命名文章'}」将移动到所选分组。`}
           </DialogDescription>
         </DialogHeader>
         <Select value={value} onValueChange={setValue}>

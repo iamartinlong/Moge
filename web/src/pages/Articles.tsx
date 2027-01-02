@@ -27,8 +27,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/primitives'
+import { Checkbox, Tabs, TabsList, TabsTrigger } from '@/components/ui/primitives'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
+import { ArticleSelectionBar } from '@/components/articles/ArticleSelectionBar'
 import {
   ManageArticleGroupsDialog,
   MoveArticleGroupDialog,
@@ -68,7 +69,10 @@ export function ArticlesPage() {
   const [groups, setGroups] = useState<ArticleGroup[]>([])
   const [activeGroup, setActiveGroup] = useState('all')
   const [manageGroupsOpen, setManageGroupsOpen] = useState(false)
-  const [groupTarget, setGroupTarget] = useState<ArticleMeta | null>(null)
+  const [groupTargets, setGroupTargets] = useState<ArticleMeta[]>([])
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [batchBusy, setBatchBusy] = useState(false)
+  const [batchDeleteOpen, setBatchDeleteOpen] = useState(false)
   const fileRef = useRef<HTMLInputElement | null>(null)
 
   useEffect(() => {
@@ -109,6 +113,7 @@ export function ArticlesPage() {
   const load = useCallback(async () => {
     setLoading(true)
     setError('')
+    setSelected(new Set())
     try {
       const groupParam =
         activeGroup === 'all'
@@ -214,18 +219,67 @@ export function ArticlesPage() {
     }
   }
 
-  const handleMoveArticle = async (articleId: string, groupName: string) => {
+  const handleMoveArticles = async (ids: string[], groupName: string) => {
+    setBatchBusy(true)
     try {
-      await apiSetArticleGroup(articleId, groupName)
-      toast.success(groupName ? `已移到「${groupName}」` : '已移到未分组')
+      for (const id of ids) {
+        await apiSetArticleGroup(id, groupName)
+      }
+      toast.success(
+        ids.length > 1
+          ? `已将 ${ids.length} 篇文章${groupName ? `移到「${groupName}」` : '移到未分组'}`
+          : groupName
+            ? `已移到「${groupName}」`
+            : '已移到未分组'
+      )
       await loadGroups()
       await load()
       return true
     } catch (e) {
       toast.error(`设置分组失败：${apiErrorText(e)}`)
+      await load()
       return false
+    } finally {
+      setBatchBusy(false)
     }
   }
+
+  const handleBatchDelete = async () => {
+    const ids = [...selected]
+    if (ids.length === 0) return
+    setBatchBusy(true)
+    try {
+      for (const id of ids) {
+        await apiDeleteArticle(id)
+      }
+      toast.success(`已将 ${ids.length} 篇文章移到回收站`)
+      await loadGroups()
+      await load()
+    } catch (e) {
+      toast.error(`删除失败：${apiErrorText(e)}`)
+      await load()
+    } finally {
+      setBatchBusy(false)
+    }
+  }
+
+  const allVisibleSelected = items.length > 0 && items.every((item) => selected.has(item.id))
+  const toggleSelect = (id: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+  const toggleSelectAll = () => {
+    setSelected((prev) => {
+      const allSelected = items.length > 0 && items.every((item) => prev.has(item.id))
+      if (allSelected) return new Set()
+      return new Set(items.map((item) => item.id))
+    })
+  }
+  const selectedArticles = items.filter((item) => selected.has(item.id))
 
   return (
     <div className="space-y-5">
@@ -328,184 +382,233 @@ export function ArticlesPage() {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border bg-card">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/40">
-              <tr className="border-b text-left text-xs text-muted-foreground">
-                <th className="px-4 py-3 font-medium">标题</th>
-                <th className="px-4 py-3 font-medium">分组</th>
-                <th className="px-4 py-3 font-medium">作者</th>
-                <th className="px-4 py-3 font-medium">状态</th>
-                <th className="px-4 py-3 font-medium">字数</th>
-                <th className="px-4 py-3 font-medium">更新时间</th>
-                <th className="px-4 py-3 text-right font-medium">操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading && items.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-14 text-center text-muted-foreground">
-                    <Loader2 className="mx-auto size-5 animate-spin" />
-                  </td>
+      <div className="relative">
+        {selected.size > 0 && (
+          <div className="pointer-events-none absolute inset-x-0 -top-[50px] z-30 flex justify-center">
+            <ArticleSelectionBar
+              count={selected.size}
+              allVisibleSelected={allVisibleSelected}
+              busy={batchBusy}
+              onClear={() => setSelected(new Set())}
+              onToggleSelectAll={toggleSelectAll}
+              onMove={() => setGroupTargets(selectedArticles)}
+              onDelete={() => setBatchDeleteOpen(true)}
+            />
+          </div>
+        )}
+        <div className="overflow-hidden rounded-xl border bg-card">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/40">
+                <tr className="border-b text-left text-xs text-muted-foreground">
+                  <th className="moge-check-col">
+                    <Checkbox
+                      checked={
+                        allVisibleSelected ? true : selected.size > 0 ? 'indeterminate' : false
+                      }
+                      onCheckedChange={toggleSelectAll}
+                      disabled={items.length === 0}
+                      aria-label="全选本页文章"
+                    />
+                  </th>
+                  <th className="px-4 py-3 font-medium">标题</th>
+                  <th className="px-4 py-3 font-medium">分组</th>
+                  <th className="px-4 py-3 font-medium">作者</th>
+                  <th className="px-4 py-3 font-medium">状态</th>
+                  <th className="px-4 py-3 font-medium">字数</th>
+                  <th className="px-4 py-3 font-medium">更新时间</th>
+                  <th className="px-4 py-3 text-right font-medium">操作</th>
                 </tr>
-              ) : items.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-14 text-center">
-                    <div className="flex flex-col items-center gap-3 text-muted-foreground">
-                      <FileText className="size-8 opacity-40" />
-                      {keyword || status !== 'all' || activeGroup !== 'all'
-                        ? '没有匹配的文章'
-                        : '还没有文章，点「新建文章」开始'}
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                items.map((item) => (
-                  <tr key={item.id} className="border-b last:border-0 hover:bg-muted/30">
-                    <td className="max-w-[360px] px-4 py-3">
-                      <div className="flex items-start gap-1">
-                        <button
-                          className="min-w-0 flex-1 truncate text-left font-medium hover:underline"
-                          onClick={() => navigate(`/design/${item.id}`)}
-                          title={item.title || '未命名文章'}
-                        >
-                          {item.title || '未命名文章'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleCopyTitle(item)}
-                          title="复制标题"
-                          aria-label={`复制标题 ${item.title || '未命名文章'}`}
-                          className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-                        >
-                          <Copy className="size-3.5" />
-                        </button>
-                      </div>
-                      {item.summary ? (
-                        <div className="mt-0.5 truncate text-xs text-muted-foreground">
-                          {item.summary}
-                        </div>
-                      ) : null}
+              </thead>
+              <tbody>
+                {loading && items.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="py-14 text-center text-muted-foreground">
+                      <Loader2 className="mx-auto size-5 animate-spin" />
                     </td>
-                    <td className="px-4 py-3">
-                      <button
-                        type="button"
-                        onClick={() => setGroupTarget(item)}
-                        title="设置文章分组"
-                        aria-label={`设置文章分组 ${item.title || '未命名文章'}`}
-                        className="moge-group-tag inline-flex max-w-[140px] items-center gap-1 transition-colors hover:border-primary/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-                      >
-                        <Folder className="size-3 shrink-0" />
-                        <span className="truncate">{item.group || '未分组'}</span>
-                      </button>
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">{item.author || '-'}</td>
-                    <td className="px-4 py-3">
-                      <Badge
-                        variant={item.status === 'published' ? 'success' : 'secondary'}
-                        className={`moge-state ${item.status === 'published' ? 'moge-state-published' : ''}`}
-                      >
-                        {item.status === 'published' ? '已发布' : '草稿'}
-                      </Badge>
-                    </td>
-                    <td className="px-4 py-3 tabular-nums text-muted-foreground">
-                      {item.word_count}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
-                      {formatTime(item.updated_at)}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="gap-1.5 px-2.5"
-                          onClick={() => navigate(`/design/${item.id}`)}
-                          title="打开排版工作台"
-                        >
-                          <FilePenLine />
-                          排版
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="gap-1.5 px-2.5"
-                          disabled={busyId === item.id}
-                          onClick={() => void toggleStatus(item)}
-                        >
-                          {busyId === item.id ? (
-                            <Loader2 className="animate-spin" />
-                          ) : item.status === 'published' ? (
-                            <Undo2 />
-                          ) : (
-                            <Send />
-                          )}
-                          {item.status === 'published' ? '转草稿' : '发布'}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="gap-1.5 px-2.5 text-destructive hover:text-destructive"
-                          onClick={() => setDeleteTarget(item)}
-                          title="移到回收站"
-                        >
-                          <Trash2 />
-                          删除
-                        </Button>
+                  </tr>
+                ) : items.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="py-14 text-center">
+                      <div className="flex flex-col items-center gap-3 text-muted-foreground">
+                        <FileText className="size-8 opacity-40" />
+                        {keyword || status !== 'all' || activeGroup !== 'all'
+                          ? '没有匹配的文章'
+                          : '还没有文章，点「新建文章」开始'}
                       </div>
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-        <div className="moge-pagination flex flex-wrap items-center justify-end gap-3 border-t px-4 py-3 text-sm text-muted-foreground">
-          <Select
-            value={String(pageSize)}
-            onValueChange={(value) => {
-              setPageSize(Number(value))
-              setPage(1)
-            }}
-          >
-            <SelectTrigger
-              className="moge-page-size w-[104px] rounded-md"
-              aria-label="每页显示行数"
+                ) : (
+                  items.map((item) => (
+                    <tr
+                      key={item.id}
+                      className={
+                        selected.has(item.id)
+                          ? 'moge-row-selected'
+                          : 'border-b last:border-0 hover:bg-muted/30'
+                      }
+                    >
+                      <td className="moge-check-col">
+                        <Checkbox
+                          checked={selected.has(item.id)}
+                          onCheckedChange={() => toggleSelect(item.id)}
+                          aria-label={`选择文章 ${item.title || '未命名文章'}`}
+                        />
+                      </td>
+                      <td className="max-w-[360px] px-4 py-3">
+                        <div className="flex items-start gap-1">
+                          <button
+                            className="min-w-0 flex-1 truncate text-left font-medium hover:underline"
+                            onClick={() => navigate(`/design/${item.id}`)}
+                            title={item.title || '未命名文章'}
+                          >
+                            {item.title || '未命名文章'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleCopyTitle(item)}
+                            title="复制标题"
+                            aria-label={`复制标题 ${item.title || '未命名文章'}`}
+                            className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                          >
+                            <Copy className="size-3.5" />
+                          </button>
+                        </div>
+                        {item.summary ? (
+                          <div className="mt-0.5 truncate text-xs text-muted-foreground">
+                            {item.summary}
+                          </div>
+                        ) : null}
+                      </td>
+                      <td className="px-4 py-3">
+                        <button
+                          type="button"
+                          onClick={() => setGroupTargets([item])}
+                          title="设置文章分组"
+                          aria-label={`设置文章分组 ${item.title || '未命名文章'}`}
+                          className="moge-group-tag inline-flex max-w-[140px] items-center gap-1 transition-colors hover:border-primary/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                        >
+                          <Folder className="size-3 shrink-0" />
+                          <span className="truncate">{item.group || '未分组'}</span>
+                        </button>
+                      </td>
+                      <td className="px-4 py-3 text-muted-foreground">{item.author || '-'}</td>
+                      <td className="px-4 py-3">
+                        <Badge
+                          variant={item.status === 'published' ? 'success' : 'secondary'}
+                          className={`moge-state ${item.status === 'published' ? 'moge-state-published' : ''}`}
+                        >
+                          {item.status === 'published' ? '已发布' : '草稿'}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3 tabular-nums text-muted-foreground">
+                        {item.word_count}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
+                        {formatTime(item.updated_at)}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="gap-1.5 px-2.5"
+                            onClick={() => navigate(`/design/${item.id}`)}
+                            title="打开排版工作台"
+                          >
+                            <FilePenLine />
+                            排版
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="gap-1.5 px-2.5"
+                            disabled={busyId === item.id}
+                            onClick={() => void toggleStatus(item)}
+                          >
+                            {busyId === item.id ? (
+                              <Loader2 className="animate-spin" />
+                            ) : item.status === 'published' ? (
+                              <Undo2 />
+                            ) : (
+                              <Send />
+                            )}
+                            {item.status === 'published' ? '转草稿' : '发布'}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="gap-1.5 px-2.5 text-destructive hover:text-destructive"
+                            onClick={() => setDeleteTarget(item)}
+                            title="移到回收站"
+                          >
+                            <Trash2 />
+                            删除
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+          <div className="moge-pagination flex flex-wrap items-center justify-end gap-3 border-t px-4 py-3 text-sm text-muted-foreground">
+            <Select
+              value={String(pageSize)}
+              onValueChange={(value) => {
+                setPageSize(Number(value))
+                setPage(1)
+              }}
             >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {[20, 50, 100].map((size) => (
-                <SelectItem key={size} value={String(size)}>
-                  {size} 条/页
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <span>
-            第 {page} / {totalPages} 页 · 共 {total} 条
-          </span>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page <= 1 || loading}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            >
-              <ChevronLeft /> 上一页
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= totalPages || loading}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            >
-              下一页 <ChevronRight />
-            </Button>
+              <SelectTrigger
+                className="moge-page-size w-[104px] rounded-md"
+                aria-label="每页显示行数"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {[20, 50, 100].map((size) => (
+                  <SelectItem key={size} value={String(size)}>
+                    {size} 条/页
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <span>
+              第 {page} / {totalPages} 页 · 共 {total} 条
+            </span>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page <= 1 || loading}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                <ChevronLeft /> 上一页
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page >= totalPages || loading}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              >
+                下一页 <ChevronRight />
+              </Button>
+            </div>
           </div>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={batchDeleteOpen}
+        onOpenChange={(open) => !open && setBatchDeleteOpen(false)}
+        title="批量删除文章"
+        description={`已选 ${selected.size} 篇文章将移到回收站，可稍后恢复。确定删除？`}
+        confirmText="移到回收站"
+        destructive
+        onConfirm={handleBatchDelete}
+      />
 
       <ConfirmDialog
         open={!!deleteTarget}
@@ -537,12 +640,12 @@ export function ArticlesPage() {
       />
 
       <MoveArticleGroupDialog
-        article={groupTarget}
+        articles={groupTargets}
         groups={groups}
         onOpenChange={(open) => {
-          if (!open) setGroupTarget(null)
+          if (!open) setGroupTargets([])
         }}
-        onMove={handleMoveArticle}
+        onMove={handleMoveArticles}
       />
     </div>
   )

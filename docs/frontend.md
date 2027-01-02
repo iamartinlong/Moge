@@ -38,7 +38,7 @@ web/src/
 | `/login` | 独立全屏双栏 | 首次初始化管理员密码 / 登录 |
 | `/dashboard` | AppShell | 概览 |
 | `/articles` | AppShell | 文章库 |
-| `/templates` | AppShell | 文章模板 |
+| `/templates` | AppShell | 模板市场 |
 | `/images` | AppShell | 图片库 |
 | `/drawings` | AppShell | 绘图管理：搜索、从模板/空白新建、导入 `.excalidraw`、重命名、复制、移入回收站；「回收站」标签页支持恢复、彻底删除、清空 |
 | `/presets` | AppShell | 全局样式方案 |

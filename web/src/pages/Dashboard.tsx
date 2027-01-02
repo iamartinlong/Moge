@@ -7,7 +7,6 @@ import {
   FilePenLine,
   FileText,
   LayoutTemplate,
-  Loader2,
   Plug,
   Plus,
   TrendingUp,
@@ -99,13 +98,20 @@ export function DashboardPage() {
       )}
 
       <div className="moge-kpi-grid grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {loading && !data
+        {loading
           ? Array.from({ length: 4 }).map((_, i) => (
-              <Card key={i} className="animate-pulse">
-                <CardHeader className="gap-3">
-                  <div className="h-4 w-24 rounded bg-muted" />
-                  <div className="h-8 w-16 rounded bg-muted" />
-                  <div className="h-3 w-32 rounded bg-muted" />
+              <Card key={i}>
+                <CardHeader className="gap-2">
+                  <div className="flex items-center justify-between">
+                    <span className="moge-skel h-4 w-24" />
+                    <span className="flex size-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                      <span className="moge-skel size-4" />
+                    </span>
+                  </div>
+                  <span
+                    className={i === 0 ? 'moge-skel h-[53px] w-16' : 'moge-skel h-[34px] w-16'}
+                  />
+                  <span className="moge-skel h-4 w-32" />
                 </CardHeader>
               </Card>
             ))
@@ -120,7 +126,9 @@ export function DashboardPage() {
                         <Icon className="size-4" />
                       </span>
                     </div>
-                    <CardTitle className="text-3xl tabular-nums">{stat.value}</CardTitle>
+                    <CardTitle className="moge-kpi-value text-3xl tabular-nums">
+                      {stat.value}
+                    </CardTitle>
                     <div className="text-xs text-muted-foreground">{stat.desc}</div>
                   </CardHeader>
                 </Card>
@@ -138,7 +146,21 @@ export function DashboardPage() {
             <Badge variant="outline">7 天</Badge>
           </CardHeader>
           <CardContent>
-            {data ? (
+            {loading ? (
+              <div className="flex h-44 items-end gap-2 pt-2" aria-hidden="true">
+                {[42, 84, 56, 98, 70, 112, 60].map((h, i) => (
+                  <div key={i} className="flex flex-1 flex-col items-center gap-2">
+                    <div className="flex h-[140px] w-full items-end">
+                      <span
+                        className="moge-skel w-full"
+                        style={{ height: `${h}px`, borderRadius: '6px 6px 0 0' }}
+                      />
+                    </div>
+                    <span className="moge-skel h-4 w-8" />
+                  </div>
+                ))}
+              </div>
+            ) : data ? (
               <div className="flex h-44 items-end gap-2 pt-2">
                 {data.trend.map((point) => {
                   const height = Math.max(6, Math.round((point.count / maxTrend) * 140))
@@ -160,7 +182,7 @@ export function DashboardPage() {
               </div>
             ) : (
               <div className="flex h-44 items-center justify-center text-sm text-muted-foreground">
-                {loading ? <Loader2 className="size-4 animate-spin" /> : '暂无数据'}
+                暂无数据
               </div>
             )}
           </CardContent>
@@ -211,7 +233,12 @@ export function DashboardPage() {
             <Link to="/presets" className="moge-quick-foot">
               <span>样式方案</span>
               <span>
-                {data?.presets ?? '-'} 套 <ArrowRight className="ml-1 inline size-3" />
+                {loading ? (
+                  <span className="moge-skel moge-skel-inline h-3 w-6" />
+                ) : (
+                  (data?.presets ?? '-')
+                )}{' '}
+                套 <ArrowRight className="ml-1 inline size-3" />
               </span>
             </Link>
           </CardContent>
@@ -229,9 +256,16 @@ export function DashboardPage() {
           </Button>
         </CardHeader>
         <CardContent>
-          {loading && !data ? (
-            <div className="flex h-32 items-center justify-center text-muted-foreground">
-              <Loader2 className="size-5 animate-spin" />
+          {loading ? (
+            <div className="moge-recent" aria-hidden="true">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="moge-recent-item">
+                  <span className="moge-skel h-[21px] w-2/5" />
+                  <div className="moge-recent-meta">
+                    <span className="moge-skel h-[17px] w-56" />
+                  </div>
+                </div>
+              ))}
             </div>
           ) : data && data.recent.length > 0 ? (
             <div className="moge-recent">

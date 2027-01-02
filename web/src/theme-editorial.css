@@ -194,6 +194,25 @@ main[data-page] thead.bg-muted\/40 {
   background: transparent;
 }
 
+/* 文章库批量选择列与选中行 */
+main[data-page='articles'] table thead th.moge-check-col {
+  width: 40px;
+  padding: 13px 0 12px 15px;
+}
+main[data-page='articles'] table tbody td.moge-check-col {
+  width: 40px;
+  padding: 15px 0 15px 15px;
+}
+main[data-page='articles'] table tbody tr.moge-row-selected td {
+  background: var(--moge-tint-1);
+}
+main[data-page='articles'] table tbody tr.moge-row-selected td:first-child {
+  border-radius: 8px 0 0 8px;
+}
+main[data-page='articles'] table tbody tr.moge-row-selected td:last-child {
+  border-radius: 0 8px 8px 0;
+}
+
 /* 工具条：独立于表格卡，无外框与底色 */
 .moge-toolbar {
   border: 0;
@@ -499,6 +518,49 @@ main[data-page] .moge-draw-card:hover {
   text-overflow: ellipsis;
 }
 
+/* 骨架屏 · 与真实模块等高，避免数字入场抖动 */
+.moge-skel {
+  display: block;
+  border-radius: 5px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--muted-foreground) 9%, transparent) 0%,
+    color-mix(in srgb, var(--muted-foreground) 17%, transparent) 50%,
+    color-mix(in srgb, var(--muted-foreground) 9%, transparent) 100%
+  );
+  background-size: 200% 100%;
+  animation: moge-shimmer 1.5s ease-in-out infinite;
+}
+@keyframes moge-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+.moge-skel-inline {
+  display: inline-block;
+  vertical-align: -1px;
+}
+.moge-kpi-value {
+  animation: moge-value-in 0.18s ease-out;
+}
+@keyframes moge-value-in {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .moge-skel,
+  .moge-kpi-value {
+    animation: none;
+  }
+}
+
 /* ---------- 概览：KPI 主次分色 + 趋势柱 ---------- */
 .moge-kpi-grid > .moge-card:first-child {
   background: var(--moge-tint-1);
@@ -531,8 +593,8 @@ main[data-page] .moge-draw-card:hover {
 }
 
 /* 快捷入口 Q1 · 主次便当卡组 */
-.moge-quick {
-  gap: 10px;
+.moge-quick-pair {
+  margin-top: 10px;
 }
 .moge-quick-hero {
   display: block;

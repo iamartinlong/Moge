@@ -49,7 +49,7 @@ const NAV_GROUPS = [
     items: [
       { to: '/dashboard', label: '概览', icon: LayoutDashboard },
       { to: '/articles', label: '文章库', icon: FileText },
-      { to: '/templates', label: '文章模板', icon: LayoutTemplate },
+      { to: '/templates', label: '模板市场', icon: LayoutTemplate },
       { to: '/images', label: '图片库', icon: Images },
       { to: '/drawings', label: '绘图', icon: Shapes },
       { to: '/presets', label: '样式方案', icon: Palette },
@@ -72,7 +72,7 @@ const NAV_GROUPS = [
 const ROUTE_TITLES: Record<string, string> = {
   '/dashboard': '概览',
   '/articles': '文章库',
-  '/templates': '文章模板',
+  '/templates': '模板市场',
   '/images': '图片库',
   '/drawings': '绘图',
   '/presets': '样式方案',

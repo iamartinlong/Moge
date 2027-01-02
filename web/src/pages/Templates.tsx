@@ -67,7 +67,7 @@ export function TemplatesPage() {
     <div className="space-y-5">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">文章模板</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">模板市场</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             精选场景模板，套用推荐主色后可直接开始创作，正文里的【】替换成你的内容即可。
           </p>
