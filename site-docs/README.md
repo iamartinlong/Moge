@@ -70,7 +70,7 @@ python site-docs/scripts/capture_screenshots.py
 - 脚本依赖 Python 3、`playwright`（Chromium）与 `pillow`
 - 可用环境变量 `MOGE_DEMO_URL` 指定演示服务地址
 - 脚本会创建演示公众号「有颜设计」、示例文章、图片分组、样式方案与 MCP 示例令牌，并在可重复运行时清理旧素材
-- 截图文件为 JPEG，VitePress 页面中以 `/screenshots/<name>.jpg` 引用
+- 截图文件为 JPEG，VitePress 页面中以 `/screenshots/<name>.jpg?v=1.3.0` 引用；界面更新后重新生成截图并同步递增查询参数，绕过浏览器对同名图片的缓存
 
 ## 发布
 

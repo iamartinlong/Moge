@@ -2,7 +2,7 @@
 
 墨格 MOGE 采用单管理员、本地账号模式。
 
-![登录页](/screenshots/login.jpg)
+![登录页](/screenshots/login.jpg?v=1.3.0)
 
 *登录页：左侧为品牌与产品特性介绍，右侧输入管理员用户名和密码*
 

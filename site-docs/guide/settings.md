@@ -2,7 +2,7 @@
 
 侧边栏底部菜单和管理员入口可以进入 **设置** 页面。
 
-![设置](/screenshots/settings.jpg)
+![设置](/screenshots/settings.jpg?v=1.3.0)
 
 *设置页：账号与安全、外观、存储与系统三个页签*
 

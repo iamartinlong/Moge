@@ -2,7 +2,7 @@
 
 「导入与备份」用于下载/还原当前公众号备份、导入 Markdown 文章以及重建搜索索引。
 
-![导入与备份](/screenshots/backup.jpg)
+![导入与备份](/screenshots/backup.jpg?v=1.3.0)
 
 *导入与备份页：备份包下载/导入、Markdown 导入与系统索引工具*
 

@@ -10,7 +10,7 @@
 - 点击展开下拉列表，可看到每个公众号的名称、头像和文章数量，当前账号带对勾
 - 点击其他公众号即可切换；当前页面会重新加载为新公众号的数据
 
-![公众号切换器](/screenshots/account-switcher.jpg)
+![公众号切换器](/screenshots/account-switcher.jpg?v=1.3.0)
 
 *左上角切换器：切换、新建与管理公众号*
 
@@ -35,7 +35,7 @@
 
 在切换器中选择 **公众号管理**，进入公众号管理页：
 
-![公众号管理](/screenshots/accounts.jpg)
+![公众号管理](/screenshots/accounts.jpg?v=1.3.0)
 
 *公众号管理页：每张卡片展示文章数量与创建时间*
 
