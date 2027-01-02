@@ -62,8 +62,12 @@ chmod +x moge-linux-amd64
 | `-addr` | `127.0.0.1:8199` | 监听地址与端口；仅监听本机回环地址 |
 | `-data` | 可执行文件同级 `data/` | 数据目录；相对路径按当前工作目录解析 |
 | `-allow-public` | 关闭 | 允许监听非回环地址（局域网/公网部署时必须显式开启） |
+| `-open` | 双击启动为开启，服务/脚本默认关闭 | 启动成功后自动用系统默认浏览器打开页面；可用 `-open=false` 关闭或 `-open=true` 强制开启 |
 
 也可以通过环境变量 `MOGE_DATA` 指定数据目录；同时传入 `-data` 时以命令行为准。
+
+> [!TIP]
+> Windows 下双击运行 `moge.exe` 后会自动打开默认浏览器；如果启动失败（例如 8199 端口被占用），会弹出错误提示框而不是直接闪退。
 
 示例：更换端口并把数据放到独立磁盘：
 
@@ -120,7 +124,7 @@ sudo systemctl status moge
 C:\tools\nssm\nssm.exe install moge "C:\moge\moge.exe"
 
 # 启动参数：公网/反向代理访问时加 -allow-public
-C:\tools\nssm\nssm.exe set moge AppParameters "-addr 127.0.0.1:8199 -data D:\moge-data -allow-public"
+C:\tools\nssm\nssm.exe set moge AppParameters "-addr 127.0.0.1:8199 -data D:\moge-data -allow-public -open=false"
 
 # 工作目录与日志
 C:\tools\nssm\nssm.exe set moge AppDirectory "C:\moge"

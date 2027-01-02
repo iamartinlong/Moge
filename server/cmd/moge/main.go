@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -13,6 +14,7 @@ import (
 	"github.com/iamartinlong/Moge/server/internal/account"
 	"github.com/iamartinlong/Moge/server/internal/auth"
 	"github.com/iamartinlong/Moge/server/internal/config"
+	"github.com/iamartinlong/Moge/server/internal/console"
 	"github.com/iamartinlong/Moge/server/internal/httpapi"
 )
 
@@ -21,6 +23,7 @@ var version = "dev"
 func main() {
 	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
+		console.ShowError("墨格 MOGE 启动失败", err.Error())
 		os.Exit(1)
 	}
 }
@@ -59,16 +62,31 @@ func run() error {
 		IdleTimeout:       2 * time.Minute,
 		MaxHeaderBytes:    1 << 20,
 	}
-	fmt.Printf("墨格 MOGE %s  数据目录: %s  全文检索: %v\n打开 http://%s\n", cfg.Version, cfg.DataDir, fts, cfg.Addr)
+	ln, err := net.Listen("tcp", cfg.Addr)
+	if err != nil {
+		return fmt.Errorf("监听 %s 失败: %w\n端口被占用时换一个：moge -addr 127.0.0.1:8299", cfg.Addr, err)
+	}
+	defer ln.Close()
+
+	url := cfg.URL()
+	fmt.Printf("墨格 MOGE %s  数据目录: %s  全文检索: %v\n打开 %s\n", cfg.Version, cfg.DataDir, fts, url)
 
 	errCh := make(chan error, 1)
 	go func() {
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errCh <- err
 			return
 		}
 		errCh <- nil
 	}()
+
+	if cfg.OpenBrowser {
+		go func() {
+			if err := openBrowser(url); err != nil {
+				fmt.Fprintf(os.Stderr, "自动打开浏览器失败: %v\n请手动访问 %s\n", err, url)
+			}
+		}()
+	}
 
 	select {
 	case err := <-errCh:

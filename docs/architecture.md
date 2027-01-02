@@ -111,7 +111,7 @@ Moge/
 
 ### 4.7 `cmd/moge`
 
-- CLI 参数：`-addr`（默认 `127.0.0.1:8199`）、`-data`（默认可执行文件同目录 `data`，可用 `MOGE_DATA` 环境变量）、`-allow-public`
+- CLI 参数：`-addr`（默认 `127.0.0.1:8199`）、`-data`（默认可执行文件同目录 `data`，可用 `MOGE_DATA` 环境变量）、`-allow-public`、`-open`（双击/桌面交互启动默认自动打开浏览器，服务/CI 用 `-open=false`）
 - 默认拒绝非回环监听，除非显式 `-allow-public`
 - HTTP Server 超时：`ReadHeaderTimeout=5s`、`ReadTimeout=5m`、`WriteTimeout=10m`、`IdleTimeout=2m`、`MaxHeaderBytes=1MB`
 - 信号退出时优雅关闭并关闭所有 Store/DB 连接

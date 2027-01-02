@@ -75,6 +75,59 @@ func TestBadAddrRejected(t *testing.T) {
 	}
 }
 
+func TestOpenBrowserFlag(t *testing.T) {
+	c, err := parseArgs(t, "-open=false")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.OpenBrowser {
+		t.Errorf("-open=false 应关闭自动打开浏览器")
+	}
+	c, err = parseArgs(t, "-open=true")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !c.OpenBrowser {
+		t.Errorf("-open=true 应开启自动打开浏览器")
+	}
+	c, err = parseArgs(t, "-addr", "0.0.0.0:8199", "-allow-public", "-open=true")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !c.OpenBrowser {
+		t.Errorf("显式 -open=true 在公开监听下也应生效")
+	}
+	c, err = parseArgs(t, "-addr", "0.0.0.0:8199", "-allow-public")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.OpenBrowser {
+		t.Errorf("未显式指定 -open 时公开监听不应自动打开浏览器")
+	}
+}
+
+func TestURL(t *testing.T) {
+	cases := []struct {
+		args []string
+		want string
+	}{
+		{nil, "http://127.0.0.1:8199"},
+		{[]string{"-addr", "localhost:8299"}, "http://localhost:8299"},
+		{[]string{"-addr", "[::1]:8199"}, "http://[::1]:8199"},
+		{[]string{"-addr", "0.0.0.0:8199", "-allow-public"}, "http://127.0.0.1:8199"},
+		{[]string{"-addr", ":8199", "-allow-public"}, "http://127.0.0.1:8199"},
+	}
+	for _, tc := range cases {
+		c, err := parseArgs(t, tc.args...)
+		if err != nil {
+			t.Fatalf("%v: %v", tc.args, err)
+		}
+		if got := c.URL(); got != tc.want {
+			t.Errorf("%v: URL() = %q, want %q", tc.args, got, tc.want)
+		}
+	}
+}
+
 func TestRelativeDataDirResolvesToWorkdir(t *testing.T) {
 	wd := t.TempDir()
 	t.Chdir(wd)

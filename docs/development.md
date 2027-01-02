@@ -32,7 +32,10 @@ Vite 已代理 `/api`、`/uploads`、`/avatars` 与精确 `/mcp` 到 `http://127
 | `-addr` | `127.0.0.1:8199` | 监听地址；非回环地址必须加 `-allow-public` |
 | `-data` / `MOGE_DATA` | 可执行文件旁 `data/` | 数据目录；相对路径按当前工作目录解析 |
 | `-allow-public` | `false` | 允许非回环监听；写请求严格同源校验 |
+| `-open` | 双击/桌面交互启动为 `true`，服务/CI/脚本为 `false` | 启动成功后自动用默认浏览器打开页面；显式 `-open=true/false` 可覆盖 |
 | 版本注入 | `dev`（脚本传入 `VERSION`） | 发布构建 `-ldflags "-X main.version=X.Y.Z"`，见 [release.md](./release.md) |
+
+Windows 双击启动失败（如端口被占用）时会弹出错误消息框，不再直接一闪而过。`scripts/dev.sh`、E2E 与 CI 启动参数均显式带 `-open=false`。
 
 ## 3. 检查与测试
 

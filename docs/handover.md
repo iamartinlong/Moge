@@ -114,7 +114,7 @@ cd server && go build -trimpath -ldflags "-s -w -X main.version=20261228" -o bin
 bash scripts/build.sh 20261228
 ```
 
-启动参数：`-addr`（默认 `127.0.0.1:8199`）、`-data`（数据目录，环境变量 `MOGE_DATA`）、`-allow-public`（允许非回环监听，需严格同源）。首次访问会进入设置管理员密码页面。
+启动参数：`-addr`（默认 `127.0.0.1:8199`）、`-data`（数据目录，环境变量 `MOGE_DATA`）、`-allow-public`（允许非回环监听，需严格同源）、`-open`（双击/桌面交互启动默认自动打开浏览器，服务/脚本用 `-open=false`）。首次访问会进入设置管理员密码页面。
 
 ## 6. 数据目录与运维
 

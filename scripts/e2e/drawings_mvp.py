@@ -63,7 +63,7 @@ def start_server(workdir: Path) -> tuple[subprocess.Popen, str]:
     data_dir = workdir / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
     proc = subprocess.Popen(
-        [str(binary), "-addr", f"127.0.0.1:{port}", "-data", str(data_dir)],
+        [str(binary), "-addr", f"127.0.0.1:{port}", "-data", str(data_dir), "-open=false"],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )

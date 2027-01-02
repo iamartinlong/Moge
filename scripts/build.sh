@@ -18,4 +18,4 @@ echo "==> 3/3 构建单二进制 (server)"
 cd "$ROOT/server"
 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$VER" -o bin/moge.exe ./cmd/moge
 
-echo "完成：server/bin/moge.exe（版本 $VER），双击运行后打开 http://127.0.0.1:8199"
+echo "完成：server/bin/moge.exe（版本 $VER），双击运行会自动打开浏览器（http://127.0.0.1:8199）"

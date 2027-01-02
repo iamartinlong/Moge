@@ -7,7 +7,7 @@ mkdir -p "$ROOT/data/dev"
 
 VER="$(tr -d '\r\n' < "$ROOT/VERSION")"
 cd "$ROOT/server"
-go run -ldflags "-s -w -X main.version=$VER" ./cmd/moge -addr 127.0.0.1:8199 -data "$ROOT/data/dev" &
+go run -ldflags "-s -w -X main.version=$VER" ./cmd/moge -addr 127.0.0.1:8199 -data "$ROOT/data/dev" -open=false &
 API=$!
 trap 'kill $API 2>/dev/null || true' EXIT
 

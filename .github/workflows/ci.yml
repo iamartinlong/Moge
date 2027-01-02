@@ -142,7 +142,7 @@ jobs:
       - name: Verify embedded SPA health
         run: |
           chmod +x server/bin/moge-linux-amd64
-          server/bin/moge-linux-amd64 -addr 127.0.0.1:18099 -data /tmp/moge-ci-data > /tmp/moge-ci.log 2>&1 &
+          server/bin/moge-linux-amd64 -addr 127.0.0.1:18099 -data /tmp/moge-ci-data -open=false > /tmp/moge-ci.log 2>&1 &
           PID=$!
           trap 'kill $PID 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do

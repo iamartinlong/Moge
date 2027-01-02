@@ -6,6 +6,12 @@
 
 ### 已完成
 
+- **启动体验优化：自动打开浏览器与失败提示**
+  - `Config` 新增 `OpenBrowser` 与 `-open` 参数：Windows 双击启动默认自动打开默认浏览器，桌面 Linux/macOS 交互启动同样支持；服务、CI 与脚本默认关闭；显式 `-open=true/false` 可覆盖，非回环监听未显式指定时默认关闭
+  - 监听端口改为同步 `net.Listen`，绑定成功后才尝试打开浏览器；`URL()` 对 `0.0.0.0`/`::` 回退 `127.0.0.1`
+  - Windows 双击启动失败时通过 `internal/console` 弹出原生错误消息框，避免控制台一闪而过；命令行启动仍只输出 stderr
+  - `scripts/dev.sh`、`scripts/e2e/*.py`、CI smoke 与 NSSM 文档显式使用 `-open=false`
+  - 同步 `docs/development.md`、`docs/architecture.md`、`docs/handover.md`、`site-docs/guide/deploy.md`、`site-docs/guide/getting-started.md`；`go test ./...`、`go vet ./...` 覆盖 `-open` 与 `URL()` 单测
 - **v1.3.0 发版**
   - 同步 `VERSION`、`web/package.json`、`site-docs/package.json` 为 `1.3.0`
   - 版本内容：方案 C「刊物便当」视觉体系与编辑器/文章/模板/绘图页布局对齐、文章库批量选中/移动分组/批量删除、模板市场、概览骨架屏；新增布局组件分类与 26 个信息/布局/日历/滚动卡片组件（50 → 76）；排版组件面板收藏/最近/搜索/预览与 Mermaid hover 实时预览；竞品借鉴 P0–P2（发布前检查、作者介绍、精选风格、图片画廊、富文本粘贴、命令面板、手动复制兜底、背景纹理）；文章标题复制与分组；文档站与设计稿同步
