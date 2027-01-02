@@ -6,6 +6,10 @@
 
 ### 已完成
 
+- **MyGo 桌面壳接入研究与规划（未实施）**
+  - 输出 `docs/desktop-shell-mygo-research.md`：评估 [MyGo](https://github.com/egoist/mygo)（MIT，`v1.0.0-beta.20`，Go 1.27.3+，系统 WebView，无 cgo）作为墨格桌面壳
+  - 对比「MyGo 壳 + 进程内墨格 HTTP 服务（固定 127.0.0.1:8199）」「自定义协议承载前端」「子进程启动器」三种方案，推荐方案 A 并保留现有 CLI 单二进制发布
+  - 梳理数据目录（MyGo `PathUserData/data` vs CLI `exeDir/data`）、origin/Cookie/localStorage 持久化、单实例锁、端口冲突、CSP 与 MyGo runtime、富文本剪贴板、上传/下载/备份、Excalidraw 性能等风险与分阶段原型验证清单
 - **启动体验优化：自动打开浏览器与失败提示**
   - `Config` 新增 `OpenBrowser` 与 `-open` 参数：Windows 双击启动默认自动打开默认浏览器，桌面 Linux/macOS 交互启动同样支持；服务、CI 与脚本默认关闭；显式 `-open=true/false` 可覆盖，非回环监听未显式指定时默认关闭
   - 监听端口改为同步 `net.Listen`，绑定成功后才尝试打开浏览器；`URL()` 对 `0.0.0.0`/`::` 回退 `127.0.0.1`

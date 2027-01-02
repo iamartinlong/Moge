@@ -16,6 +16,7 @@
 | [editor-layout-components-research.md](./editor-layout-components-research.md) | 编辑器布局组件研究与规划：Spacer/Divider/Columns/ImageText 等布局原语、公众号兼容约束与实施顺序 |
 | [editor-calendar-marks-research.md](./editor-calendar-marks-research.md) | 日历组件节气/节日/法定假日标记研究：数据方案、语法、渲染兼容与实施顺序 |
 | [editor-scroll-card-research.md](./editor-scroll-card-research.md) | 可滚动内容卡片研究：固定高度滚动正文、标签/footer 替代按钮、公众号兼容约束 |
+| [desktop-shell-mygo-research.md](./desktop-shell-mygo-research.md) | MyGo 桌面壳接入研究：架构对比、固定端口 origin、数据目录、打包发布与分阶段验证方案 |
 | [excalidraw-drawings-plan.md](./excalidraw-drawings-plan.md) | 绘图模块（Excalidraw）方案、接口、存储、实施清单与验收标准 |
 | [excalidraw-drawings-audit.md](./excalidraw-drawings-audit.md) | 绘图一期 MVP 审计报告、复审结论与自动化回归证据 |
 | [security.md](./security.md) | 安全威胁模型、现有防护、审计修复与残余风险 |
