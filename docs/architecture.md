@@ -34,7 +34,7 @@ Moge/
 │   │   ├── pages/                # 路由页面
 │   │   ├── stores/               # Zustand：auth/account/editor/theme
 │   │   ├── lib/                  # apiFetch、markdownEngine、模板与工具
-│   │   ├── packages/             # 49 个 Markdown 排版组件（纯渲染函数，含 17 种 Mermaid 图表）
+│   │   ├── packages/             # 76 个 Markdown 排版组件（纯渲染函数，含 17 种 Mermaid 图表）
 │   │   ├── settings/             # 主题、字体、代码主题等预设
 │   │   └── utils/markdown/       # 渲染器、复制/导出后处理、格式化
 │   └── index.html

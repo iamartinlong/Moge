@@ -1,5 +1,6 @@
 import { DecorateList } from './components/Decorates/index'
 import { HeadingList } from './components/Heading/index'
+import { LayoutList } from './components/Layout/index'
 import { ChartList } from './components/Charts/index'
 import {
   PackagesCategoryEnum,
@@ -11,6 +12,7 @@ import {
 export const packagesList: PackagesType = {
   [PackagesCategoryEnum.DECORATES]: DecorateList,
   [PackagesCategoryEnum.HEADINGS]: HeadingList,
+  [PackagesCategoryEnum.LAYOUT]: LayoutList,
   [PackagesCategoryEnum.CHARTS]: ChartList,
   [PackagesCategoryEnum.COLLECTION]: [],
 }
@@ -18,6 +20,7 @@ export const packagesList: PackagesType = {
 export const packagesComponentList: ComponentConfig[] = [
   ...DecorateList,
   ...HeadingList,
+  ...LayoutList,
   ...ChartList,
 ]
 
@@ -40,6 +43,7 @@ export function findComponent(key: string): ComponentConfig | undefined {
 
 export const PANEL_CATEGORIES: Array<{ key: PackagesCategoryEnum; label: string }> = [
   { key: PackagesCategoryEnum.HEADINGS, label: '标题' },
+  { key: PackagesCategoryEnum.LAYOUT, label: '布局' },
   { key: PackagesCategoryEnum.DECORATES, label: '小组件' },
   { key: PackagesCategoryEnum.CHARTS, label: '图表' },
 ]

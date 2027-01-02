@@ -1,0 +1,1154 @@
+/* ===== 方案 C · 刊物便当（Editorial Bento）落地样式 =====
+ * 温纸底 + 墨青单色强调 + 朱砂标题竖线 + 衬线标题 + 双层轻影
+ * 只覆写视觉表现，不改主框架尺寸与交互结构。
+ */
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- 主框架：侧栏与顶栏 ---------- */
+aside {
+  background: var(--sidebar);
+  border-right-color: var(--sidebar-border);
+}
+
+aside nav a {
+  height: 33px;
+  border-radius: 8px;
+  font-size: 13px;
+  gap: 9px;
+  border: 1px solid transparent;
+}
+aside nav a svg {
+  width: 15px;
+  height: 15px;
+  opacity: 0.78;
+}
+aside nav a:hover {
+  background: #e7e4da;
+  color: var(--foreground);
+}
+.dark aside nav a:hover {
+  background: #202722;
+}
+aside nav a[aria-current='page'] {
+  background: var(--moge-surface-active);
+  border-color: var(--border);
+  color: var(--primary);
+  font-weight: 600;
+}
+aside nav a[aria-current='page'] svg {
+  opacity: 1;
+}
+aside nav > div > div {
+  font: 600 10px var(--moge-font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--moge-ink-3);
+}
+
+header {
+  background: var(--background);
+  backdrop-filter: none;
+}
+
+/* ---------- 页面标题：eyebrow + 朱砂竖线 ---------- */
+main[data-page] h1 {
+  font: 600 31px / 1.22 var(--moge-font-serif);
+  letter-spacing: 0.01em;
+  padding-left: 13px;
+  border-left: 3px solid var(--moge-vermilion);
+}
+main[data-eyebrow] h1::before {
+  content: attr(data-eyebrow);
+  display: block;
+  font: 600 10px var(--moge-font-mono);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--moge-vermilion);
+  margin-bottom: 5px;
+}
+main[data-page] h1 + p {
+  margin-left: 13px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+/* ---------- 通用基础组件 ---------- */
+.moge-btn {
+  border-radius: var(--moge-btn-r);
+  font-size: 13px;
+  gap: 7px;
+  transition:
+    background-color 0.16s,
+    border-color 0.16s,
+    color 0.16s,
+    filter 0.16s,
+    transform 0.16s;
+}
+.moge-btn:not(.size-9):not(.size-8):not(.h-8):not(.h-10) {
+  height: 33px;
+  padding: 0 14px;
+}
+.moge-btn svg {
+  width: 15px;
+  height: 15px;
+}
+.moge-btn.bg-primary {
+  box-shadow: 0 4px 12px rgba(11, 95, 87, 0.2);
+}
+.moge-btn.bg-primary:hover {
+  filter: brightness(1.07);
+}
+.moge-btn.border {
+  border-color: #dcd7cc;
+  box-shadow: 0 1px 2px rgba(20, 24, 20, 0.04);
+}
+.dark .moge-btn.border {
+  border-color: #343c36;
+}
+
+.moge-card {
+  border-radius: 14px;
+  border-color: var(--border);
+  box-shadow: var(--moge-shadow);
+}
+/* 提升特异性，避免被 rounded-xl / shadow-xs 工具类压回 12px */
+main[data-page] .moge-card {
+  border-radius: 14px;
+  box-shadow: var(--moge-shadow);
+}
+
+.moge-input {
+  height: 33px;
+  border-radius: 8px;
+  border-color: var(--input);
+  font-size: 12px;
+}
+
+.moge-badge {
+  border-radius: 999px;
+  font-size: 11px;
+}
+
+.moge-tabs-list {
+  background: #f4f2ec;
+  border: 1px solid #dedad0;
+  border-radius: 8px;
+  padding: 4px;
+  height: auto;
+}
+.dark .moge-tabs-list {
+  background: #181d19;
+  border-color: #2a312c;
+}
+.moge-tab {
+  border-radius: 5px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.moge-tab[data-state='active'] {
+  background: var(--card);
+  color: var(--primary);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(20, 24, 20, 0.1);
+}
+.dark .moge-tab[data-state='active'] {
+  background: #29322c;
+  color: #7cd3c3;
+}
+
+/* ---------- 表格：去行线留白 + 右对齐分页 ---------- */
+/* 行分隔线写在 tr 的 border-b 上，需连 tr 一起清除 */
+main[data-page] table thead tr,
+main[data-page] table tbody tr {
+  border-bottom: 0;
+}
+main[data-page] table thead th {
+  border-bottom: 1px solid var(--border);
+  background: var(--moge-surface-2);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--muted-foreground);
+  padding: 13px 15px 12px;
+  white-space: nowrap;
+}
+main[data-page] table tbody td {
+  border-bottom: 0;
+  padding: 15px 15px;
+  vertical-align: middle;
+}
+main[data-page] table tbody tr:hover td {
+  background: var(--moge-surface-2);
+}
+main[data-page] table tbody tr:hover td:first-child {
+  border-radius: 8px 0 0 8px;
+}
+main[data-page] table tbody tr:hover td:last-child {
+  border-radius: 0 8px 8px 0;
+}
+main[data-page] thead.bg-muted\/40 {
+  background: transparent;
+}
+
+/* 文章库批量选择列与选中行 */
+main[data-page='articles'] table thead th.moge-check-col {
+  width: 40px;
+  padding: 13px 0 12px 15px;
+}
+main[data-page='articles'] table tbody td.moge-check-col {
+  width: 40px;
+  padding: 15px 0 15px 15px;
+}
+main[data-page='articles'] table tbody tr.moge-row-selected td {
+  background: var(--moge-tint-1);
+}
+main[data-page='articles'] table tbody tr.moge-row-selected td:first-child {
+  border-radius: 8px 0 0 8px;
+}
+main[data-page='articles'] table tbody tr.moge-row-selected td:last-child {
+  border-radius: 0 8px 8px 0;
+}
+
+/* 工具条：独立于表格卡，无外框与底色 */
+.moge-toolbar {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  margin-bottom: 14px;
+}
+/* 状态筛选按设计稿呈独立胶囊 chip，而非整块分段控件 */
+.moge-toolbar .moge-tabs-list {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  height: auto;
+  gap: 6px;
+}
+.moge-toolbar .moge-tabs-list .moge-tab {
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--card);
+  font-size: 12px;
+}
+.moge-toolbar .moge-tabs-list .moge-tab[data-state='active'] {
+  background: var(--moge-tint-1);
+  border-color: #b9d8ce;
+  color: var(--primary);
+  box-shadow: none;
+}
+.dark .moge-toolbar .moge-tabs-list .moge-tab[data-state='active'] {
+  border-color: #2e5a50;
+}
+.moge-toolbar .moge-chip-ctrl,
+.moge-toolbar .moge-btn.moge-chip-ctrl {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 7px;
+  background: var(--card);
+  font-size: 12px;
+}
+.moge-toolbar .moge-input {
+  height: 28px;
+}
+.moge-toolbar .moge-tpl-chip {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 500;
+}
+.moge-toolbar .moge-tpl-chip[data-active='true'] {
+  background: var(--moge-tint-1);
+  border-color: #b9d8ce;
+  color: var(--primary);
+  font-weight: 600;
+}
+.dark .moge-toolbar .moge-tpl-chip[data-active='true'] {
+  border-color: #2e5a50;
+}
+
+/* 状态：圆点 + 文字，去胶囊底色 */
+.moge-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--foreground);
+}
+.moge-state::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--warning);
+}
+.moge-state-published::before {
+  background: var(--success);
+}
+
+/* 分组小标签 */
+.moge-group-tag {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--moge-surface-2);
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+.moge-group-tag svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* 文章模板：朱砂编号 + 衬线标题 + 主色色带 + 细线底栏 */
+.moge-tpl-card {
+  padding: 18px;
+}
+.moge-tpl-no {
+  font: 600 10px var(--moge-font-mono);
+  letter-spacing: 0.1em;
+  color: var(--moge-vermilion);
+}
+.moge-tpl-title {
+  margin: 9px 0 6px;
+  font: 600 16px / 1.4 var(--moge-font-serif);
+  color: var(--foreground);
+}
+.moge-tpl-desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--muted-foreground);
+}
+.moge-tpl-swatch {
+  display: flex;
+  gap: 4px;
+  margin-top: 14px;
+  margin-bottom: 16px;
+}
+.moge-tpl-swatch i {
+  height: 5px;
+  border-radius: 2px;
+  background: var(--tpl-accent);
+  opacity: 0.85;
+}
+.moge-tpl-swatch i:nth-child(2) {
+  width: 42%;
+  opacity: 0.4;
+}
+.moge-tpl-swatch i:nth-child(3) {
+  width: 24%;
+  opacity: 0.2;
+}
+.moge-tpl-f {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 13px;
+  border-top: 1px solid var(--border);
+}
+.moge-tpl-f .moge-btn {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.moge-pagination {
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 11px 15px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--moge-ink-3);
+}
+.moge-pagination > span {
+  font-family: var(--moge-font-mono);
+}
+.moge-page-size {
+  height: 28px;
+  border-radius: 7px;
+  background: var(--moge-surface-2);
+  font-size: 12px;
+}
+.moge-pagination .moge-btn {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.moge-chip {
+  border: 1px solid var(--border);
+  background: var(--card);
+  border-radius: 7px;
+  color: var(--muted-foreground);
+}
+.moge-chip[data-active='true'],
+.moge-chip.moge-chip-on {
+  background: var(--moge-tint-1);
+  border-color: #b9d8ce;
+  color: var(--primary);
+  font-weight: 600;
+}
+.dark .moge-chip[data-active='true'],
+.dark .moge-chip.moge-chip-on {
+  border-color: #2e5a50;
+}
+
+/* ---------- 绘图：对齐设计稿 img-bar / img-card 便当卡组 ---------- */
+.moge-draw-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.moge-draw-toolbar .moge-chip {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 7px;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+}
+.moge-draw-toolbar .moge-input {
+  height: 28px;
+  width: 100%;
+  max-width: 240px;
+  font-size: 12px;
+}
+.moge-draw-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 1280px) {
+  .moge-draw-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 960px) {
+  .moge-draw-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .moge-draw-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+main[data-page] .moge-draw-card {
+  padding: 8px;
+  border-radius: 12px;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+main[data-page] .moge-draw-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 34px rgba(28, 30, 24, 0.12);
+}
+.dark main[data-page] .moge-draw-card:hover {
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.35);
+}
+.moge-draw-thumb {
+  height: 124px;
+  border-radius: 7px;
+  background: var(--moge-surface-2);
+  color: var(--primary);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+}
+.moge-draw-thumb .moge-draw-placeholder {
+  width: 76%;
+  height: 76%;
+  color: var(--primary);
+  opacity: 0.55;
+}
+.moge-draw-trash-thumb {
+  background: var(--moge-surface-2);
+  color: var(--moge-ink-3);
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11px;
+  font-family: var(--moge-font-mono);
+}
+.moge-draw-trash-thumb svg {
+  width: 32px;
+  height: 32px;
+  opacity: 0.45;
+}
+.moge-draw-meta {
+  padding: 9px 4px 3px;
+}
+.moge-draw-name {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.moge-draw-sub {
+  font: 10px var(--moge-font-mono);
+  color: var(--moge-ink-3);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 骨架屏 · 与真实模块等高，避免数字入场抖动 */
+.moge-skel {
+  display: block;
+  border-radius: 5px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--muted-foreground) 9%, transparent) 0%,
+    color-mix(in srgb, var(--muted-foreground) 17%, transparent) 50%,
+    color-mix(in srgb, var(--muted-foreground) 9%, transparent) 100%
+  );
+  background-size: 200% 100%;
+  animation: moge-shimmer 1.5s ease-in-out infinite;
+}
+@keyframes moge-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+.moge-skel-inline {
+  display: inline-block;
+  vertical-align: -1px;
+}
+.moge-kpi-value {
+  animation: moge-value-in 0.18s ease-out;
+}
+@keyframes moge-value-in {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .moge-skel,
+  .moge-kpi-value {
+    animation: none;
+  }
+}
+
+/* ---------- 概览：KPI 主次分色 + 趋势柱 ---------- */
+.moge-kpi-grid > .moge-card:first-child {
+  background: var(--moge-tint-1);
+  border-color: var(--moge-tint-1-line);
+}
+.moge-kpi-grid > .moge-card:nth-child(2) {
+  background: var(--moge-tint-2);
+  border-color: var(--moge-tint-2-line);
+}
+.moge-kpi-grid > .moge-card:nth-child(4) {
+  background: var(--moge-tint-3);
+  border-color: var(--moge-tint-3-line);
+}
+.moge-kpi-grid .moge-card:first-child .text-3xl {
+  font: 600 44px / 1.2 var(--moge-font-mono);
+  letter-spacing: -0.03em;
+  color: var(--primary);
+}
+.moge-kpi-grid .text-3xl {
+  font: 600 28px / 1.2 var(--moge-font-mono);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.moge-trend-bar {
+  background: linear-gradient(180deg, #0f766e, #0b5f57);
+  border-radius: 6px 6px 0 0;
+}
+.dark .moge-trend-bar {
+  background: linear-gradient(180deg, #4fb3a2, #2e8c7e);
+}
+
+/* 快捷入口 Q1 · 主次便当卡组 */
+.moge-quick-pair {
+  margin-top: 10px;
+}
+.moge-quick-hero {
+  display: block;
+  text-decoration: none;
+  color: var(--foreground);
+  background: var(--moge-tint-1);
+  border: 1px solid var(--moge-tint-1-line);
+  border-radius: 10px;
+  padding: 13px 14px 12px;
+  transition: border-color 0.18s;
+}
+.moge-quick-hero:hover {
+  border-color: var(--primary);
+}
+.moge-quick-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--primary);
+  margin-bottom: 10px;
+}
+.moge-quick-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--primary);
+}
+.moge-quick-desc {
+  font-size: 11px;
+  color: var(--muted-foreground);
+  margin-top: 2px;
+}
+.moge-quick-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 12px;
+}
+.moge-quick-lines i {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--primary);
+  opacity: 0.18;
+}
+.moge-quick-lines i:nth-child(2) {
+  width: 86%;
+}
+.moge-quick-lines i:nth-child(3) {
+  width: 56%;
+  height: 2px;
+  opacity: 0.12;
+}
+.moge-quick-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.moge-quick-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-decoration: none;
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 12px;
+  background: var(--card);
+  transition:
+    background-color 0.18s,
+    border-color 0.18s;
+}
+.moge-quick-mini:hover {
+  background: var(--moge-surface-2);
+  border-color: var(--primary);
+}
+.moge-quick-mini svg {
+  width: 16px;
+  height: 16px;
+  color: var(--primary);
+  margin-bottom: 3px;
+}
+.moge-quick-mini b {
+  font-size: 12px;
+  font-weight: 600;
+}
+.moge-quick-mini small {
+  font-size: 10px;
+  color: var(--moge-ink-3);
+}
+.moge-quick-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-decoration: none;
+  color: var(--muted-foreground);
+  padding: 11px 5px 2px;
+  font-size: 12px;
+}
+.moge-quick-foot span:last-child {
+  font: 600 11px var(--moge-font-mono);
+  color: var(--primary);
+}
+
+/* 最近文章 R1 · 双行稿单条目 */
+.moge-recent {
+  padding: 0 6px 10px;
+}
+.moge-recent-item {
+  display: block;
+  padding: 11px 12px;
+  border-radius: 9px;
+  transition: background-color 0.15s;
+}
+.moge-recent-item:hover {
+  background: var(--moge-surface-2);
+}
+.moge-recent-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+.moge-recent-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--moge-ink-3);
+}
+.moge-recent-sep {
+  opacity: 0.45;
+}
+
+/* ---------- 卡片网格：模板 / 样式方案 / 公众号 ---------- */
+.moge-tpl-card {
+  border-radius: 12px;
+  border-color: var(--border);
+  box-shadow: var(--moge-shadow);
+  overflow: hidden;
+}
+.moge-tpl-title {
+  font: 600 16px / 1.4 var(--moge-font-serif);
+}
+.moge-preset-title {
+  font: 600 15px var(--moge-font-serif);
+}
+
+/* ---------- 编辑器：浮岛工作台 + 写实设备框（浅色风格一 / 暗色风格二） ---------- */
+.editor-workbench {
+  gap: 14px;
+  padding: 14px;
+  background: #eeeeea;
+}
+.moge-comp-panel,
+.moge-style-panel,
+.editor-center-island {
+  border-radius: 18px;
+  border-color: #e5e4de;
+  background: #ffffff;
+  box-shadow: 0 8px 28px rgba(24, 32, 28, 0.06);
+}
+.moge-comp-panel > div:first-child,
+.moge-style-panel > div:first-child {
+  height: 50px;
+  border-color: #f0efea;
+  padding: 0 14px;
+}
+.moge-comp-panel > div:first-child > span:first-child,
+.moge-style-panel > div:first-child > span:first-child {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: #eef4f1;
+  color: #0b5f57;
+}
+.moge-comp-panel > div:first-child > span:first-child svg,
+.moge-style-panel > div:first-child > span:first-child svg {
+  width: 13px;
+  height: 13px;
+}
+/* 组件筛选：靠左对齐无框文字条 + 独立短横指示 */
+.moge-scope {
+  gap: 20px;
+  padding: 2px 2px 10px;
+  margin: 0 2px;
+  background: transparent;
+  border-radius: 0;
+}
+.moge-scope button {
+  position: relative;
+  flex: none;
+  justify-content: flex-start;
+  padding: 3px 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 400;
+  opacity: 0.56;
+  box-shadow: none;
+}
+.moge-scope button[aria-pressed='true'] {
+  opacity: 1;
+  color: #0b5f57;
+  font-weight: 600;
+  background: transparent;
+  box-shadow: none;
+}
+.moge-scope button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 2px;
+  border-radius: 2px;
+  background: #0b5f57;
+}
+.moge-comp-panel input[aria-label='搜索组件或图表类型'] {
+  height: 31px;
+  border-color: #e9e8e2;
+  background: #f7f7f4;
+  font-size: 11px;
+}
+.moge-comp-card {
+  min-height: 52px;
+  border-color: transparent;
+  border-radius: 8px;
+  background: #ffffff;
+}
+.moge-comp-card:hover {
+  border-color: #dce8e2;
+  background: #f7f9f7;
+}
+.editor-center-island > div:first-child > div:first-child,
+.editor-center-island > div:last-child > div:first-child {
+  height: 40px;
+  border-color: #f0efea;
+  color: #1b211e;
+}
+.editor-center-island .editor-host {
+  background: #fffdf8;
+}
+.editor-center-island .cursor-col-resize {
+  background: #e7e6e0;
+  border-color: #e7e6e0;
+}
+.moge-device-notch {
+  height: 32px;
+  padding: 0 20px;
+  border-bottom: 1px solid #ede8dc;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font: 9px var(--moge-font-mono);
+  letter-spacing: 0.1em;
+  color: #a8aea5;
+  background: #fffdf8;
+}
+.dark .moge-device-notch {
+  border-bottom-color: #343c34;
+  background: #1f2520;
+}
+.moge-device-notch::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--moge-vermilion);
+}
+.moge-paper-device {
+  border: 1px solid #ded8c9;
+  border-radius: 2px;
+  background: #fffdf8;
+  box-shadow:
+    0 2px 4px rgba(28, 30, 24, 0.05),
+    0 22px 52px rgba(28, 30, 24, 0.15);
+}
+.dark .moge-paper-device {
+  border-color: #343c34;
+  background: #1f2520;
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.2),
+    0 22px 52px rgba(0, 0, 0, 0.45);
+}
+/* 香槟金属细边写实手机（对齐设计稿风格二浅） */
+.moge-phone-frame {
+  position: relative;
+  flex: none;
+  padding: 7px;
+  border-radius: 34px;
+  background: linear-gradient(145deg, #e8e1d2 0%, #b9ae99 38%, #dcd4c4 68%, #a79d88 100%);
+  box-shadow:
+    0 24px 56px rgba(28, 32, 26, 0.26),
+    0 4px 14px rgba(28, 32, 26, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px rgba(140, 130, 112, 0.4);
+}
+.moge-phone-btn {
+  position: absolute;
+  width: 3px;
+  border-radius: 2px;
+  background: #beb4a1;
+}
+.moge-phone-vol-up {
+  left: -3px;
+  top: 122px;
+  height: 30px;
+}
+.moge-phone-vol-down {
+  left: -3px;
+  top: 162px;
+  height: 30px;
+}
+.moge-phone-power {
+  right: -3px;
+  top: 142px;
+  height: 46px;
+}
+.moge-phone-screen {
+  border-radius: 27px;
+  overflow: hidden;
+  background: #fffdf8;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.65);
+}
+.moge-phone-status {
+  position: relative;
+  height: 34px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 600 10px var(--moge-font-mono);
+  color: #5a635e;
+  background: #fffdf8;
+}
+.moge-phone-island {
+  position: absolute;
+  left: 50%;
+  top: 15px;
+  transform: translateX(-50%);
+  width: 40px;
+  height: 3px;
+  border-radius: 999px;
+  background: #9ea59c;
+}
+.moge-phone-home {
+  height: 20px;
+  display: grid;
+  place-items: center;
+  background: #fffdf8;
+}
+.moge-phone-home i {
+  display: block;
+  width: 104px;
+  height: 4px;
+  border-radius: 999px;
+  background: #c2c3bc;
+}
+.moge-phone-sig {
+  letter-spacing: 1px;
+  font-size: 9px;
+}
+/* 编辑器分段切换（对齐设计稿 .ed-seg） */
+.moge-view-seg,
+.moge-style-seg {
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid #e9e8e2;
+  border-radius: 7px;
+  background: #f7f7f4;
+}
+.moge-view-seg {
+  flex: none;
+  width: 132px;
+}
+.moge-style-seg {
+  width: 100%;
+}
+.moge-seg-on {
+  background: #ffffff;
+  color: #0b5f57;
+  box-shadow: 0 1px 4px rgba(20, 30, 26, 0.08);
+}
+.moge-seg-off {
+  color: #8a938d;
+}
+.moge-seg-off:hover {
+  color: #1b211e;
+}
+.dark .moge-view-seg,
+.dark .moge-style-seg {
+  border-color: #343c34;
+  background: #2a332d;
+}
+.dark .moge-seg-on {
+  background: #1f2520;
+  color: #6fd0c0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+.dark .moge-seg-off {
+  color: #9aa59d;
+}
+.preview-canvas {
+  background-color: #e7e8e4;
+  background-image: radial-gradient(#d1d3cd 1px, transparent 1px);
+  background-size: 20px 20px;
+  padding: 26px 24px 34px;
+}
+.preview-paper {
+  color: #3f3f3f;
+  background: #fffdf8;
+  --el-text-color-regular: #3f3f3f;
+  --blockquote-background: #f7f7f7;
+}
+.preview-paper h3 {
+  font: 600 21px / 1.42 var(--moge-font-serif);
+  color: #16201c;
+}
+.preview-paper h4 {
+  font: 600 14.5px / 1.5 var(--moge-font-serif);
+  border-left: 2px solid var(--moge-vermilion);
+  padding-left: 9px;
+  color: #16201c;
+}
+.preview-paper blockquote {
+  background: #f3efe5;
+  border-left: 2px solid #0b5f57;
+  font-size: 12px;
+}
+/* 暗色映射风格二：暗色工具舱 + 香槟金属细边手机 + 亮屏稿纸 */
+.dark .editor-workbench {
+  gap: 10px;
+  padding: 10px;
+  background: #101412;
+}
+.dark .moge-comp-panel,
+.dark .moge-style-panel,
+.dark .editor-center-island {
+  border-radius: 12px;
+  border-color: #29322c;
+  background: #1a201c;
+  box-shadow: none;
+}
+.dark .moge-comp-panel > div:first-child,
+.dark .moge-style-panel > div:first-child {
+  border-color: #28312b;
+}
+.dark .moge-comp-panel > div:first-child > span:first-child,
+.dark .moge-style-panel > div:first-child > span:first-child {
+  background: #23332c;
+  color: #7cd3c3;
+}
+.dark .moge-scope button[aria-pressed='true'] {
+  color: #7cd3c3;
+}
+.dark .moge-scope button[aria-pressed='true']::after {
+  background: #7cd3c3;
+}
+.dark .moge-comp-panel input[aria-label='搜索组件或图表类型'] {
+  border-color: #2a332d;
+  background: #151a17;
+}
+.dark .moge-comp-card {
+  background: #1a201c;
+}
+.dark .moge-comp-card:hover {
+  border-color: #334039;
+  background: #222b25;
+}
+.dark .editor-center-island > div:first-child > div:first-child,
+.dark .editor-center-island > div:last-child > div:first-child {
+  border-color: #28312b;
+  color: #e8ede9;
+}
+.dark .editor-center-island .cursor-col-resize {
+  background: #2a332d;
+  border-color: #2a332d;
+}
+.dark .preview-canvas {
+  background-color: #171d19;
+  background-image: radial-gradient(#2b352e 1px, transparent 1px);
+}
+.dark .moge-paper-device {
+  border-color: #343c34;
+  background: #1f2520;
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.2),
+    0 22px 52px rgba(0, 0, 0, 0.45);
+}
+.dark .moge-phone-frame {
+  padding: 7px;
+  border-radius: 34px;
+  background: linear-gradient(145deg, #ece6d9 0%, #beb5a2 38%, #dfd8ca 68%, #afa691 100%);
+  box-shadow:
+    0 32px 72px rgba(0, 0, 0, 0.45),
+    0 4px 12px rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+.dark .moge-phone-btn {
+  background: #c8bfad;
+}
+.dark .moge-phone-screen {
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.16);
+}
+.dark .moge-phone-island {
+  top: 15px;
+  width: 40px;
+  height: 3px;
+  background: #aeb5ae;
+}
+.dark .moge-phone-home i {
+  background: #c2c3bc;
+}
+.moge-phone-screen .preview-paper,
+.dark .moge-phone-screen .preview-paper {
+  color: #37423d;
+  background: #fffdf8;
+  --el-text-color-regular: #37423d;
+  --blockquote-background: #f3efe5;
+}
+.moge-phone-screen .preview-paper h3,
+.dark .moge-phone-screen .preview-paper h3 {
+  color: #16201c;
+}
+.moge-phone-screen .preview-paper h4,
+.dark .moge-phone-screen .preview-paper h4 {
+  color: #16201c;
+}
+.dark .moge-phone-screen .preview-paper blockquote {
+  background: #f3efe5;
+}
+
+/* ---------- 登录页 ---------- */
+.moge-login-brand {
+  background: linear-gradient(155deg, #0b3f3a, #07231f);
+  border-right: 1px solid #0b5f57;
+  color: #fff;
+}
+.moge-login-title {
+  font: 600 40px / 1.3 var(--moge-font-serif);
+  letter-spacing: 0.04em;
+}
+.moge-login-spec {
+  border-radius: 8px;
+  background: #fffdf8;
+  color: #1c211e;
+  border-top: 3px solid #c15b3b;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
+}
+.moge-login-spec h4 {
+  font: 600 18px / 1.5 var(--moge-font-serif);
+}
+
+@media (max-width: 1200px) {
+  aside {
+    width: 220px;
+  }
+}

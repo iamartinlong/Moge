@@ -133,13 +133,13 @@ export default [
 
 ### 第 3 步：更新测试中的组件总数
 
-`web/scripts/test-editor-components.mjs` 断言了当前组件总数（目前为 `49`）：
+`web/scripts/test-editor-components.mjs` 断言了当前组件总数（目前为 `76`）：
 
 ```js
-await test('registry keys are unique and cover current 49 components', () => {
+await test('registry keys are unique and cover current 76 components', () => {
   const list = registry.packagesComponentList
-  assert.equal(list.length, 49)
-  assert.equal(registry.componentCount, 49)
+  assert.equal(list.length, 76)
+  assert.equal(registry.componentCount, 76)
   ...
 })
 ```

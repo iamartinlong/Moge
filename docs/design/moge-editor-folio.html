@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOGE · 文章编辑器对开稿纸重构版</title>
+<style>
+/* ============================================================
+   MOGE · Folio 对开稿纸工作台（文章编辑器独立重构）
+   暗色工具台包围暖白对开稿纸；琥珀仅作激活与状态点
+   ============================================================ */
+:root{
+  --shell:#E6E4DF;
+  --deck:#1E2227;
+  --deck-deep:#181B20;
+  --panel:#252A30;
+  --panel-2:#2C323A;
+  --line:#363D47;
+  --line-2:#2E343D;
+  --ink:#E8E6E1;
+  --ink-2:#A7AEB7;
+  --ink-3:#737B86;
+  --amber:#D2A45C;
+  --amber-soft:#3A3022;
+  --paper:#FCFBF8;
+  --paper-2:#F5F3EE;
+  --paper-ink:#23272C;
+  --paper-ink-2:#5D646D;
+  --paper-ink-3:#8B9199;
+  --paper-line:#E4E1D9;
+  --font:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+body.light-deck{
+  --shell:#DDDAD3;
+  --deck:#DDDAD3;
+  --deck-deep:#CFCBC3;
+  --panel:#ECEAE4;
+  --panel-2:#E2DFD8;
+  --line:#C9C5BC;
+  --line-2:#D8D5CD;
+  --ink:#23272C;
+  --ink-2:#555C65;
+  --ink-3:#828891;
+  --amber:#A87636;
+  --amber-soft:#F0E5D4;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--shell);color:#23272C;font:13px/1.5 var(--font);-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit;text-decoration:none}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- 展示壳 ---------- */
+.doc{max-width:1460px;margin:0 auto;padding:20px 24px 36px}
+.doc-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:14px}
+.doc-tag{font:10px var(--mono);letter-spacing:.14em;color:#6E747C}
+.doc-head h1{margin:3px 0 4px;font-size:19px;font-weight:650;letter-spacing:-.01em}
+.doc-head p{margin:0;font-size:12px;color:#5C636C}
+.doc-acts{display:flex;gap:8px}
+.doc-btn{height:30px;padding:0 11px;border:1px solid #C9C5BC;border-radius:5px;background:#fff;color:#23272C;font-size:11px}
+.doc-btn:hover{border-color:#23272C}
+
+/* ---------- 编辑器外框 ---------- */
+.ed{height:800px;display:flex;flex-direction:column;background:var(--deck);color:var(--ink);border:1px solid var(--line);border-radius:8px;overflow:hidden;box-shadow:0 12px 40px rgba(20,24,28,.14)}
+.ed-top{height:56px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+.ed-top-l,.ed-top-r{display:flex;align-items:center;gap:5px;min-width:0}
+.ti{width:28px;height:28px;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--ink-2);display:grid;place-items:center;font-size:13px;padding:0}
+.ti:hover{background:var(--panel-2);color:var(--ink)}
+.ti.on{background:var(--amber-soft);color:var(--amber)}
+.vsep{width:1px;height:18px;background:var(--line);margin:0 5px;flex:none}
+.ed-title{width:330px;max-width:28vw;height:30px;border:1px solid transparent;border-radius:5px;background:transparent;padding:0 8px;font-size:13.5px;font-weight:650;color:var(--ink);outline:0}
+.ed-title:hover,.ed-title:focus{border-color:var(--line);background:var(--deck-deep)}
+.ed-acct{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border:1px solid var(--line);border-radius:4px;font-size:10.5px;color:var(--ink-2);white-space:nowrap}
+.ed-acct i{width:5px;height:5px;border-radius:50%;background:#6FC097}
+.tx{height:28px;padding:0 9px;border:0;border-radius:5px;background:transparent;color:var(--ink-2);font-size:11.5px;white-space:nowrap}
+.tx:hover{background:var(--panel-2);color:var(--ink)}
+.ed-save{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;color:var(--ink-3);white-space:nowrap}
+.ed-save i{width:5px;height:5px;border-radius:50%;background:#6FC097}
+.pub{height:30px;padding:0 13px;border:1px solid #F1EDE4;border-radius:5px;background:#F1EDE4;color:#1F2328;font-size:11.5px;font-weight:650;white-space:nowrap}
+.pub:hover{background:#fff}
+.ed-body{flex:1;min-height:0;display:flex;overflow:hidden}
+
+/* ---------- 左右暗色工具面板 ---------- */
+.side-panel{flex:none;display:flex;flex-direction:column;min-height:0;background:var(--panel);overflow:hidden}
+.side-panel.left{width:252px;border-right:1px solid var(--line)}
+.side-panel.right{width:268px;border-left:1px solid var(--line)}
+.ed.hide-left .side-panel.left,.ed.hide-right .side-panel.right{display:none}
+.sp-h{height:46px;flex:none;display:flex;align-items:center;gap:8px;padding:0 13px;border-bottom:1px solid var(--line-2)}
+.sp-h b{font-size:12px;font-weight:650}
+.sp-h small{display:block;font-size:9.5px;color:var(--ink-3);line-height:1.2}
+.sp-h .cnt{font:10px var(--mono);color:var(--ink-3);background:var(--deck-deep);padding:1px 6px;border-radius:4px}
+.sp-mini{margin-left:auto;width:22px;height:22px;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--ink-3);font:10px var(--mono);display:grid;place-items:center;padding:0}
+.sp-search{margin:11px 12px 9px;height:29px;flex:none;display:flex;align-items:center;padding:0 9px;border:1px solid var(--line);border-radius:5px;background:var(--deck-deep);color:var(--ink-3);font-size:11px}
+.sp-scope{display:flex;align-items:center;gap:18px;padding:0 13px 10px;flex:none}
+.sp-scope span{position:relative;font-size:11px;color:var(--ink-3);padding:2px 0;cursor:pointer;white-space:nowrap}
+.sp-scope span.on{color:var(--ink);font-weight:650}
+.sp-scope span.on::after{content:"";position:absolute;left:0;right:0;bottom:-5px;height:2px;background:var(--amber);border-radius:2px}
+.sp-scope em{font:10px var(--mono);font-style:normal;margin-left:4px;opacity:.55}
+.sp-scroll{flex:1;min-height:0;overflow:auto;padding:2px 10px 16px}
+.sp-group{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:650;color:var(--ink-2);padding:10px 4px 6px}
+.sp-group span{margin-left:auto;font:10px var(--mono);color:var(--ink-3)}
+.clist{display:flex;flex-direction:column;gap:3px}
+.citem{display:flex;align-items:center;gap:8px;height:34px;padding:0 8px;border:1px solid transparent;border-radius:5px;cursor:pointer}
+.citem:hover{border-color:var(--line);background:var(--panel-2)}
+.cdot{width:6px;height:6px;border-radius:50%;background:var(--amber);flex:none}
+.citem b{font-size:11px;font-weight:600;white-space:nowrap}
+.citem small{margin-left:auto;font-size:9.5px;color:var(--ink-3);white-space:nowrap}
+.cstar{font-size:10px;color:var(--line);width:12px;text-align:center}
+.cstar.on{color:var(--amber)}
+.sp-tabs{display:flex;gap:2px;padding:2px;border:1px solid var(--line);border-radius:5px;background:var(--deck-deep)}
+.sp-tabs span{flex:1;text-align:center;padding:3px 0;border-radius:3px;font-size:10.5px;color:var(--ink-2);cursor:pointer}
+.sp-tabs span.on{background:var(--panel-2);color:var(--ink);font-weight:650}
+.st-sec{padding:13px 12px;border-bottom:1px solid var(--line-2)}
+.st-t{font-size:10.5px;font-weight:650;color:var(--ink-2);margin-bottom:8px}
+.sty-list{display:flex;flex-direction:column;gap:4px}
+.sty{display:flex;align-items:center;gap:9px;padding:7px 9px;border:1px solid var(--line-2);border-radius:5px;background:var(--deck-deep);cursor:pointer}
+.sty.on{border-color:var(--amber);background:var(--amber-soft)}
+.sty i{width:7px;height:7px;border-radius:50%;background:var(--amber);flex:none}
+.sty b{display:block;font-size:11px;font-weight:650}
+.sty small{display:block;font-size:9.5px;color:var(--ink-3)}
+.seg{display:flex;gap:2px;padding:2px;border:1px solid var(--line);border-radius:5px;background:var(--deck-deep)}
+.seg span{flex:1;text-align:center;padding:3px 0;border-radius:3px;font-size:10px;color:var(--ink-2);cursor:pointer;white-space:nowrap}
+.seg span.on{background:var(--panel-2);color:var(--ink);font-weight:650}
+.sw-row{display:flex;gap:6px;flex-wrap:wrap}
+.sw-row i{width:20px;height:20px;border-radius:4px;border:1px solid rgba(255,255,255,.2);cursor:pointer}
+.sw-row i.on{outline:2px solid var(--amber);outline-offset:2px}
+.st-box{padding:10px;border:1px solid var(--line-2);border-radius:5px;background:var(--deck-deep)}
+.frow{display:flex;align-items:center;justify-content:space-between;padding:6px 0;font-size:11px;color:var(--ink-2)}
+.frow b{color:var(--ink);font-weight:600}
+.toggle{width:28px;height:16px;border-radius:999px;background:var(--line);position:relative;cursor:pointer;flex:none}
+.toggle::after{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:var(--ink);transition:.16s}
+.toggle.on{background:var(--amber)}
+.toggle.on::after{left:14px;background:#1E2227}
+
+/* ---------- 中间对开稿纸 ---------- */
+.desk{flex:1;min-width:0;display:flex;background:var(--deck-deep);overflow:hidden}
+.folio{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--paper);color:var(--paper-ink)}
+.folio.source{border-right:1px solid var(--paper-line)}
+.folio.preview{background:var(--paper)}
+.f-head{height:44px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 16px;border-bottom:1px solid var(--paper-line)}
+.f-title{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:650}
+.f-title em{font:9.5px var(--mono);font-style:normal;letter-spacing:.1em;color:var(--amber);border:1px solid var(--paper-line);padding:1px 5px;border-radius:3px}
+.f-title small{font-size:10px;color:var(--paper-ink-3);font-weight:400}
+.f-tools{height:36px;flex:none;display:flex;align-items:center;gap:2px;padding:0 12px;border-bottom:1px solid var(--paper-line);background:var(--paper-2);overflow:auto}
+.tb{height:23px;min-width:23px;padding:0 5px;border:0;border-radius:4px;background:transparent;color:var(--paper-ink-2);font-size:10.5px;display:grid;place-items:center;white-space:nowrap}
+.tb:hover{background:var(--paper);color:var(--paper-ink)}
+.tb-sep{width:1px;height:13px;background:var(--paper-line);margin:0 4px;flex:none}
+.tb-flex{flex:1}
+.f-code{flex:1;min-height:0;overflow:auto;padding:12px 0 18px;font:11.5px/1.95 var(--mono);color:var(--paper-ink-2)}
+.f-code div{display:flex;padding-right:16px}
+.f-code div:hover,.f-code div.cur{background:var(--paper-2)}
+.f-code em{width:48px;flex:none;text-align:right;padding-right:14px;font-style:normal;color:var(--paper-ink-3);opacity:.7;user-select:none}
+.f-code span{white-space:pre-wrap}
+.f-code b{color:var(--paper-ink);font-weight:650}
+.caret{display:inline-block;width:1px;height:13px;background:var(--amber);vertical-align:-2px;margin-left:1px}
+.f-foot{height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-top:1px solid var(--paper-line);font:10px var(--mono);color:var(--paper-ink-3)}
+.f-sel{font:10px var(--mono);color:var(--paper-ink-2);border:1px solid var(--paper-line);border-radius:4px;padding:2px 6px;background:var(--paper)}
+.p-seg{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--paper-line);border-radius:5px;background:var(--paper-2)}
+.p-seg span{padding:2px 8px;border-radius:3px;font-size:10.5px;color:var(--paper-ink-2);cursor:pointer}
+.p-seg span.on{background:var(--paper);color:var(--paper-ink);font-weight:650;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.f-canvas{flex:1;min-height:0;overflow:auto;display:flex;justify-content:center;padding:0}
+.sheet{width:100%;max-width:677px;align-self:stretch;background:var(--paper);padding:26px 34px 40px;border-left:1px solid var(--paper-line);border-right:1px solid var(--paper-line)}
+.folio.preview.phone .sheet{width:375px;max-width:375px;padding:26px 24px 36px}
+.sheet-kicker{font-size:10px;color:var(--amber);font-weight:650;letter-spacing:.06em}
+.sheet h3{margin:9px 0 7px;font-size:19px;line-height:1.45;font-weight:700;letter-spacing:-.015em}
+.sheet-meta{font-size:10px;color:var(--paper-ink-3);padding-bottom:15px;border-bottom:1px solid var(--paper-line)}
+.sheet p{margin:14px 0;font-size:13px;line-height:1.9;color:var(--paper-ink)}
+.sheet h4{margin:22px 0 9px;font-size:14.5px;font-weight:650}
+.sheet blockquote{margin:15px 0;padding:9px 13px;border-left:2px solid var(--amber);background:var(--paper-2);font-size:12.5px;color:var(--paper-ink-2)}
+.sheet-card{margin:15px 0;padding:12px 14px;border:1px solid var(--paper-line);border-radius:5px;font-size:12.5px;color:var(--paper-ink-2)}
+.sheet-fig{margin:15px 0;height:72px;display:grid;place-items:center;border:1px solid var(--paper-line);border-radius:5px;background:var(--paper-2);font:10px var(--mono);color:var(--paper-ink-3)}
+.sheet-author{margin-top:22px;padding-top:13px;border-top:1px solid var(--paper-line);font-size:10px;color:var(--paper-ink-3)}
+.gutter{width:26px;flex:none;background:var(--deck-deep);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;color:var(--ink-3)}
+.gutter i{width:1px;height:64px;background:var(--line)}
+.gutter span{width:6px;height:6px;border-radius:50%;background:var(--amber)}
+.gutter small{writing-mode:vertical-rl;font:9px var(--mono);letter-spacing:.08em;opacity:.7}
+
+</style>
+</head>
+<body>
+<div class="doc">
+  <header class="doc-head">
+    <div>
+      <div class="doc-tag">MOGE · ARTICLE EDITOR · FULL REBUILD</div>
+      <h1>对开稿纸工作台 · 文章编辑器重构版</h1>
+      <p>暗色工具台包围暖白对开稿纸：左页 Markdown 源码、右页成稿预览，共享同一页眉与页脚基线，视线从左向右连续流动。顶栏、49 组件、格式化工具条、样式面板全部按真实 Editor.tsx 保留。</p>
+    </div>
+    <div class="doc-acts"><button class="doc-btn" id="deckBtn">切换浅色工具台</button></div>
+  </header>
+  <div class="ed" id="ed">
+  <header class="ed-top">
+    <div class="ed-top-l">
+      <button class="ti" title="返回文章库">←</button><span class="vsep"></span>
+      <input class="ed-title" value="年终复盘：把排版变成一门安静的手艺" aria-label="文章标题">
+      <span class="ed-acct"><i></i>墨格编辑部</span>
+      <button class="tx">ⓘ 元信息</button>
+      <button class="ed-save"><i></i>已自动保存 · 21:38</button>
+    </div>
+    <div class="ed-top-r">
+      <button class="tx">＋ 插入</button><button class="tx">↓ 导出</button><span class="vsep"></span>
+      <button class="ti" title="发布前检查">☑</button><button class="pub">复制到公众号</button><span class="vsep"></span>
+      <button class="ti" title="更多操作">···</button>
+      <button class="ti on" id="toggleLeft" title="显示/隐藏组件面板">◧</button>
+      <button class="ti on" id="toggleRight" title="显示/隐藏样式面板">◨</button>
+    </div>
+  </header>
+
+  <div class="ed-body">
+    <!-- 左：排版组件 -->
+    <aside class="side-panel left">
+      <div class="sp-h"><b>排版组件</b><span class="cnt">49</span><span class="sp-mini">↺</span></div>
+      <div class="sp-search">⌕ 搜索组件或图表类型</div>
+      <div class="sp-scope"><span class="on">全部 <em>49</em></span><span>收藏 <em>3</em></span><span>最近 <em>5</em></span></div>
+      <div class="sp-scroll">
+        <div class="sp-group">▾ 标题与分隔 <span>6</span></div>
+        <div class="clist">
+          <div class="citem"><i class="cdot"></i><b>主标题描边</b><small>标题 · 装饰</small><span class="cstar on">★</span></div>
+          <div class="citem"><i class="cdot" style="background:#A87636"></i><b>章节编号</b><small>标题 · 序号</small><span class="cstar">☆</span></div>
+          <div class="citem"><i class="cdot" style="background:#8B9199"></i><b>细线分隔</b><small>分隔 · 细线</small><span class="cstar">☆</span></div>
+          <div class="citem"><i class="cdot"></i><b>居中引导语</b><small>标题 · 居中</small><span class="cstar on">★</span></div>
+        </div>
+        <div class="sp-group">▾ 引用与强调 <span>8</span></div>
+        <div class="clist">
+          <div class="citem"><i class="cdot"></i><b>左侧竖线引用</b><small>引用 · 强调</small><span class="cstar">☆</span></div>
+          <div class="citem"><i class="cdot" style="background:#A87636"></i><b>重点提示框</b><small>提示 · 卡片</small><span class="cstar on">★</span></div>
+          <div class="citem"><i class="cdot" style="background:#6FC097"></i><b>金句签名块</b><small>引用 · 署名</small><span class="cstar">☆</span></div>
+          <div class="citem"><i class="cdot" style="background:#7FA8D4"></i><b>双栏要点</b><small>强调 · 分栏</small><span class="cstar">☆</span></div>
+        </div>
+        <div class="sp-group">▸ 图文与卡片 <span>11</span></div>
+        <div class="sp-group">▸ 列表与步骤 <span>9</span></div>
+        <div class="sp-group">▸ 图表与数据 <span>10</span></div>
+        <div class="sp-group">▸ 引导与结尾 <span>5</span></div>
+      </div>
+    </aside>
+
+    <!-- 中对开稿纸 -->
+    <div class="desk">
+      <section class="folio source">
+        <div class="f-head"><div class="f-title"><em>SOURCE</em> Markdown 源码 <small>支持 Markdown 与扩展组件语法</small></div><span class="f-sel">UTF-8 · MD</span></div>
+        <div class="f-tools">
+          <span class="tb">↶</span><span class="tb">↷</span><span class="tb-sep"></span>
+          <span class="tb"><b>B</b></span><span class="tb"><i>I</i></span><span class="tb"><s>S</s></span><span class="tb">&lt;/&gt;</span><span class="tb">🔗</span><span class="tb-sep"></span>
+          <span class="tb">H2</span><span class="tb">• 列表</span><span class="tb">1.</span><span class="tb">❝</span><span class="tb">居中</span><span class="tb">—</span><span class="tb-sep"></span>
+          <span class="tb">✦ 格式化</span><span class="tb-flex"></span><span class="tb">清空</span><span class="tb">保存</span>
+        </div>
+        <div class="f-code">
+          <div><em>1</em><span># 年终复盘：把排版变成一门安静的手艺</span></div>
+          <div><em>2</em><span></span></div>
+          <div><em>3</em><span>年初给自己定过一个很小的目标：<b>每篇文章发布前，都重新读一遍自己排的版。</b></span></div>
+          <div><em>4</em><span></span></div>
+          <div><em>5</em><span>起初我以为排版是最后一道工序，后来才发现，它其实决定了写作时的节奏。</span></div>
+          <div><em>6</em><span></span></div>
+          <div><em>7</em><span>## 一、版式不该抢戏</span></div>
+          <div><em>8</em><span></span></div>
+          <div><em>9</em><span>一篇好文章的版式，更像纸张的折痕：你不会特意夸它，<b>但少了它，读起来就不顺</b>。</span></div>
+          <div><em>10</em><span></span></div>
+          <div><em>11</em><span>&gt; 排版不是装饰，是替读者省下注意力的次序。</span></div>
+          <div><em>12</em><span></span></div>
+          <div><em>13</em><span>```quote-card</span></div>
+          <div><em>14</em><span>字号、行距与留白，都是替读者做的决定。</span></div>
+          <div><em>15</em><span>```</span></div>
+          <div><em>16</em><span></span></div>
+          <div class="cur"><em>17</em><span>## 二、把决定写进模板</span></div>
+          <div><em>18</em><span></span></div>
+          <div><em>19</em><span>一旦把字号、行距、引用块的留白固定进模板，写作时就能只管内容。<span class="caret"></span></span></div>
+        </div>
+        <div class="f-foot"><span>字数 3,420 · 行数 96 · 约 9 分钟阅读</span><span>Ctrl/⌘ + S 保存</span></div>
+      </section>
+
+      <div class="gutter" title="源码与预览同步滚动"><i></i><span></span><small>SYNC</small><i></i></div>
+
+      <section class="folio preview phone" id="previewFolio">
+        <div class="f-head"><div class="f-title"><em>PREVIEW</em> 实时预览 <span class="f-sel">375 · iPhone 14 ▾</span></div><div class="p-seg" id="viewSeg"><span class="on">▣ 手机</span><span>▢ PC</span></div></div>
+        <div class="f-canvas">
+          <article class="sheet">
+            <div class="sheet-kicker">编辑手记 · 01</div>
+            <h3>年终复盘：把排版变成一门安静的手艺</h3>
+            <div class="sheet-meta">墨格编辑部 · 林深 · 12-31</div>
+            <p>年初给自己定过一个很小的目标：每篇文章发布前，都重新读一遍自己排的版。</p>
+            <p>起初我以为排版是最后一道工序，后来才发现，它其实决定了写作时的节奏。</p>
+            <h4>一、版式不该抢戏</h4>
+            <p>一篇好文章的版式，更像纸张的折痕：你不会特意夸它，但少了它，读起来就不顺。</p>
+            <blockquote>排版不是装饰，是替读者省下注意力的次序。</blockquote>
+            <div class="sheet-card">字号、行距与留白，都是替读者做的决定。</div>
+            <div class="sheet-fig">FIG 01 · 排版网格示意</div>
+            <h4>二、把决定写进模板</h4>
+            <p>一旦把字号、行距、引用块的留白固定进模板，写作时就能只管内容。</p>
+            <div class="sheet-author">墨格编辑部 · 分享公众号排版与内容创作方法</div>
+          </article>
+        </div>
+        <div class="f-foot"><span>样式：刊物正文 · 15px · 系统衬线</span><span>实时同步</span></div>
+      </section>
+    </div>
+
+    <!-- 右：样式设置 -->
+    <aside class="side-panel right">
+      <div class="sp-h"><div style="min-width:0;flex:1"><b>样式设置</b><small>调整排版样式并实时预览</small></div><span class="sp-mini">&lt;/&gt;</span><span class="sp-mini">↺</span></div>
+      <div style="padding:10px 12px 2px"><div class="sp-tabs" id="styleTabs"><span class="on">排版</span><span>细节</span><span>页面</span></div></div>
+      <div class="sp-scroll">
+        <div class="st-sec"><div class="st-t">精选风格</div><div class="sty-list" id="styList">
+          <div class="sty on"><i></i><div><b>刊物正文</b><small>衬线 · 缩进</small></div></div>
+          <div class="sty"><i style="background:#A87636"></i><div><b>编辑手记</b><small>侧线 · 宽松</small></div></div>
+          <div class="sty"><i style="background:#6FC097"></i><div><b>暖纸读书</b><small>暖色 · 柔和</small></div></div>
+          <div class="sty"><i style="background:#7FA8D4"></i><div><b>清朗简报</b><small>无衬线 · 清爽</small></div></div>
+        </div></div>
+        <div class="st-sec"><div class="st-t">主题风格</div><div class="seg" id="themeSeg"><span class="on">默认</span><span>素雅</span><span>墨色</span><span>暖纸</span><span>现代</span></div></div>
+        <div class="st-sec"><div class="st-t">主题主色</div><div class="sw-row" id="swRow"><i class="on" style="background:#A87636"></i><i style="background:#23272C"></i><i style="background:#2E7D5B"></i><i style="background:#4F7FA8"></i><i style="background:#6B5B95"></i><i style="background:#B84A3E"></i><i style="background:#D2A45C"></i><i style="background:#8B9199"></i></div><div class="frow" style="margin-top:8px"><span>自定义主色</span><b class="num">#A87636</b></div></div>
+        <div class="st-sec"><div class="st-t">字体与字号</div><div class="st-box">
+          <div class="frow"><span>字体</span><span class="f-sel">系统衬线 ▾</span></div>
+          <div class="st-t" style="margin:10px 0 7px">字号</div>
+          <div class="seg" id="sizeSeg"><span>13</span><span class="on">14</span><span>15</span><span>16</span><span>17</span><span>18</span></div>
+          <div class="frow" style="margin-top:10px"><span>段落首行缩进<small style="display:block;font-size:9.5px;color:var(--ink-3)">正文段落首行缩进 2 个字符</small></span><i class="toggle on" id="indentToggle"></i></div>
+        </div></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+</div>
+<script>
+function single(nodes){
+  nodes.forEach(function(n){
+    n.addEventListener('click',function(){nodes.forEach(function(x){x.classList.remove('on')});n.classList.add('on')});
+  });
+}
+single(Array.from(document.querySelectorAll('.sp-scope span')));
+single(Array.from(document.querySelectorAll('#styList .sty')));
+single(Array.from(document.querySelectorAll('#themeSeg span')));
+single(Array.from(document.querySelectorAll('#swRow i')));
+single(Array.from(document.querySelectorAll('#sizeSeg span')));
+single(Array.from(document.querySelectorAll('#styleTabs span')));
+single(Array.from(document.querySelectorAll('#viewSeg span')));
+document.querySelectorAll('#viewSeg span').forEach(function(s,i){
+  s.addEventListener('click',function(){
+    document.getElementById('previewFolio').classList.toggle('phone',i===0);
+  });
+});
+var ed=document.getElementById('ed');
+var tl=document.getElementById('toggleLeft'),tr=document.getElementById('toggleRight');
+tl.addEventListener('click',function(){var h=ed.classList.toggle('hide-left');tl.classList.toggle('on',!h)});
+tr.addEventListener('click',function(){var h=ed.classList.toggle('hide-right');tr.classList.toggle('on',!h)});
+var it=document.getElementById('indentToggle');
+it.addEventListener('click',function(){it.classList.toggle('on')});
+var deckBtn=document.getElementById('deckBtn');
+deckBtn.addEventListener('click',function(){
+  var light=document.body.classList.toggle('light-deck');
+  deckBtn.textContent=light?'切回暗色工具台':'切换浅色工具台';
+});
+</script>
+</body>
+</html>

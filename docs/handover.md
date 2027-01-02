@@ -1,6 +1,6 @@
 # 项目交接文档
 
-> 交接日期：2026-12-28；最近更新：2026-12-30
+> 交接日期：2026-12-28；最近更新：2027-01-02
 > 仓库：`https://github.com/iamartinlong/Moge.git`（分支 `main`）
 > 本地独立目录：`F:\Chatty-Go\Development\Moge`
 
@@ -32,7 +32,7 @@
 - GitHub：`https://github.com/iamartinlong/Moge.git`（`main` 已推送）
 - 项目结构：单仓 `web/`（React 前端）+ `server/`（Go 后端）+ `docs/` + `AGENTS.md`
 - 历史说明：新仓库使用全新初始提交（`69b426b`），已移除旧项目历史以及旧 `.workflow/`、`.husky/`、迁移计划等遗留文件；原 `Super.Weditor.Web` 仓库仅作为历史对照保留，不再作为本版本主开发目录
-- 当前发布：`v1.2.1`（上线前最终审计修复、ESLint/Prettier 与核心/绘图 E2E 接入 CI、图片库组件拆分、编辑器组件渲染缓存与预览防抖；MCP 令牌列表补齐 image scopes、上传元数据删除错误处理）；`v1.2.0` 为 Excalidraw 绘图模块及二期（导出到图片库、文章内插入绘图、绘图回收站、历史版本、6 套内置模板）与编辑器组件注册表收敛；`v1.1.0` 为 MCP 图片库查询/上传/图片分组与 Skills 接入、Mermaid 主题跟随与 17 种图表组件等；`v1.0.1` 起产品命名统一为 **MOGE / moge**（可执行文件 `moge.exe`、`moge-*-amd64`，环境变量 `MOGE_*`，Cookie `moge_token`）；`v1.0.0` 为历史 `weditor` 命名版本
+- 当前发布：`v1.3.0`（方案 C「刊物便当」视觉体系与编辑器/文章/模板/绘图页布局对齐、文章库批量选中/移动分组/批量删除、模板市场、概览骨架屏；布局组件分类与 26 个信息/布局/日历/滚动卡片组件，组件总数 76；排版组件面板收藏/最近/搜索/预览与 Mermaid hover 实时预览；发布前检查、作者介绍、精选风格、图片画廊、富文本粘贴、命令面板、手动复制兜底等增强）；`v1.2.1` 为上线前最终审计修复、ESLint/Prettier 与核心/绘图 E2E 接入 CI、图片库组件拆分、编辑器组件渲染缓存与预览防抖；`v1.2.0` 为 Excalidraw 绘图模块及二期（导出到图片库、文章内插入绘图、绘图回收站、历史版本、6 套内置模板）与编辑器组件注册表收敛；`v1.1.0` 为 MCP 图片库查询/上传/图片分组与 Skills 接入、Mermaid 主题跟随与 17 种图表组件等；`v1.0.1` 起产品命名统一为 **MOGE / moge**（可执行文件 `moge.exe`、`moge-*-amd64`，环境变量 `MOGE_*`，Cookie `moge_token`）；`v1.0.0` 为历史 `weditor` 命名版本
 - 当前功能可用，`go test ./...`、`go vet ./...`、`pnpm typecheck`、`pnpm build` 均通过
 - 生产构建、CSP、编辑器 XSS 净化、公众号切换保存、备份导入配置隔离等关键路径已用 Playwright 实测验证
 
@@ -42,15 +42,16 @@
 
 - **认证**：首次启动设置管理员密码；bcrypt + JWT（HS256，7 天）+ HttpOnly Cookie；改密后旧会话失效；登录/初始化限流
 - **多公众号工作区**：侧边栏左上角切换器（头像、新建、编辑、上传头像、归档删除、公众号管理页）；文章/回收站/图片库/概览按公众号隔离；全局样式方案与设置共享
-- **文章库**：FTS5 搜索（1-2 字 LIKE 含正文回退）、状态筛选、分页、Markdown 导入、发布/草稿切换、移入回收站
+- **文章库**：FTS5 搜索（1-2 字 LIKE 含正文回退）、状态筛选、分组管理、分页、Markdown 导入、发布/草稿切换、移入回收站；支持复选框批量选中、全选本页、批量移动分组与批量移入回收站
 - **回收站**：恢复、彻底删除
-- **排版工作台**：Markdown 编辑 + 实时预览、（手机尺寸下拉 320-480 / PC 预览）、主题/主色/字体、自定义 CSS 样式方案（全局）、49 个排版组件（含 17 种跟随文章主题的 Mermaid 图表）、KaTeX/MathJax、Mermaid、highlight.js、文章模板、表格/推荐阅读、导出 Markdown/HTML、一键复制到公众号（图片自动内嵌）
+- **排版工作台**：Markdown 编辑 + 实时预览、（手机尺寸下拉 320-480 / PC 预览）、主题/主色/字体、自定义 CSS 样式方案（全局）、76 个排版组件（含 17 种跟随文章主题的 Mermaid 图表）、KaTeX/MathJax、Mermaid、highlight.js、文章模板、表格/推荐阅读、导出 Markdown/HTML、一键复制到公众号（图片自动内嵌）
+- **模板市场**：6 套内置场景模板（编辑手记、实战教程、活动预告、人物专访、周报盘点、节日散文），支持分类筛选、搜索、预览与推荐主色
 - **图片库**：第一格上传卡片、拖拽/多选上传、分组新建/重命名/删除、关键字与名称搜索（搜索图标原地宽度动画展开）、图片预览弹窗、名称内联编辑、编辑名称/关键字/分组、timeago 时间、三点悬浮/点击操作按钮、批量选择/移动/删除、顶部居中选中浮动条（从上到下淡入动画）
 - **绘图（Excalidraw）**：按公众号管理绘图；管理页支持从空白或 6 套内置模板新建、搜索、重命名、复制、移入回收站（恢复/彻底删除/清空）、导入 `.excalidraw`；独立全屏编辑器支持自动保存、`Ctrl/Cmd+S`、PNG/SVG/`.excalidraw` 导出、保存到图片库、版本冲突保护、历史版本（最近 20 版，预览/下载/恢复）、缩略图与浏览器后退保存；文章编辑器「插入 → 插入绘图」可上传 PNG 快照并插入 Markdown；字体自托管、生产 CSP 离线可用；备份包含活动绘图（`moge/2`，不含回收站/历史版本/缩略图）
 - **样式方案**：全局共享，新建/编辑/删除，内置方案不可删除
 - **备份与导入**：下载/导入当前公众号备份（zip，含文章与绘图场景 `*.excalidraw`），导入前自动安全快照；全局样式方案/设置默认不覆盖，勾选恢复配置时才替换；导出不包含图片库/回收站/令牌/缩略图（缩略图恢复后自动重建）
 - **MCP 接入**：访问令牌（`mg_pat_...`，只存哈希）、多公众号授权（默认仅 `default`，显式 `*` 才全部）、过期时间、吊销；Streamable HTTP MCP 工具：`list_accounts`、`create_article`、`list_articles`、`get_article`、`list_presets`、`list_images`、`list_image_groups`、`upload_image`（base64，≤10MB，PNG/JPG/GIF/WEBP）、`create_image_group`（9 个工具，`image:read` / `image:write` 独立权限）；MCP 接入页面分「访问令牌 / MCP 接入 / Skills / 编辑器组件」标签，内置 `moge-wechat-publisher` Skill，并提供编辑器组件 `llms.txt` 查看、复制与下载
-- **其他**：概览 Dashboard、浅色/深色主题、shadcn/Radix UI 组件（下拉统一 Radix Select）
+- **其他**：概览 Dashboard（含加载骨架屏）、浅色/深色主题、方案 C「刊物便当」视觉体系（`web/src/theme-editorial.css`）、shadcn/Radix UI 组件（下拉统一 Radix Select）；视觉设计稿与源码在 `docs/design/`
 
 ## 3. 安全与审计整改摘要
 
@@ -83,6 +84,7 @@
 | 绘图存储/接口 | `server/internal/store/drawings.go`、`server/internal/httpapi/drawings.go` |
 | 绘图页面 | `web/src/pages/Drawings.tsx`、`web/src/pages/DrawingEditor.tsx`、`web/src/lib/excalidrawScene.ts` |
 | 绘图回归 | `scripts/e2e/drawings_mvp.py` |
+| 视觉设计稿 | `docs/design/`（方案 C 刊物便当高保真稿、设计变量与生成/校验脚本） |
 | 项目规范 | `AGENTS.md` |
 | 开发设计文档 | `docs/README.md` |
 

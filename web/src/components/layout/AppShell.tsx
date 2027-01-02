@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   ArchiveRestore,
@@ -49,7 +49,7 @@ const NAV_GROUPS = [
     items: [
       { to: '/dashboard', label: '概览', icon: LayoutDashboard },
       { to: '/articles', label: '文章库', icon: FileText },
-      { to: '/templates', label: '文章模板', icon: LayoutTemplate },
+      { to: '/templates', label: '模板市场', icon: LayoutTemplate },
       { to: '/images', label: '图片库', icon: Images },
       { to: '/drawings', label: '绘图', icon: Shapes },
       { to: '/presets', label: '样式方案', icon: Palette },
@@ -72,7 +72,7 @@ const NAV_GROUPS = [
 const ROUTE_TITLES: Record<string, string> = {
   '/dashboard': '概览',
   '/articles': '文章库',
-  '/templates': '文章模板',
+  '/templates': '模板市场',
   '/images': '图片库',
   '/drawings': '绘图',
   '/presets': '样式方案',
@@ -81,6 +81,20 @@ const ROUTE_TITLES: Record<string, string> = {
   '/mcp-access': 'MCP 接入',
   '/settings': '设置',
   '/accounts': '公众号管理',
+}
+
+const PAGE_EYEBROWS: Record<string, string> = {
+  '/dashboard': '01 / OVERVIEW',
+  '/articles': '02 / LIBRARY',
+  '/templates': '03 / TEMPLATES',
+  '/images': '04 / IMAGES',
+  '/drawings': '05 / DRAWINGS',
+  '/presets': '06 / PRESETS',
+  '/trash': '07 / TRASH',
+  '/backup': '08 / BACKUP',
+  '/mcp-access': '09 / MCP ACCESS',
+  '/settings': '10 / SETTINGS',
+  '/accounts': '11 / ACCOUNTS',
 }
 
 const COLLAPSE_KEY = 'moge-sidebar-collapsed'
@@ -107,12 +121,15 @@ export function AppShell() {
     setMobileOpen(false)
   }, [location.pathname])
 
-  const pageTitle = useMemo(() => {
-    for (const [path, title] of Object.entries(ROUTE_TITLES)) {
-      if (location.pathname === path || location.pathname.startsWith(path + '/')) return title
-    }
-    return '工作台'
-  }, [location.pathname])
+  const matchedPath =
+    Object.keys(ROUTE_TITLES).find(
+      (path) => location.pathname === path || location.pathname.startsWith(path + '/')
+    ) ?? ''
+  const pageMeta = {
+    page: matchedPath ? matchedPath.slice(1) : 'workspace',
+    title: ROUTE_TITLES[matchedPath] ?? '工作台',
+    eyebrow: PAGE_EYEBROWS[matchedPath] ?? '',
+  }
 
   const handleLogout = async () => {
     await logout()
@@ -358,7 +375,7 @@ export function AppShell() {
                 {activeAccount?.name || '公众号'}
               </span>
               <span className="hidden text-muted-foreground md:inline">/</span>
-              <span className="truncate font-medium">{pageTitle}</span>
+              <span className="truncate font-medium">{pageMeta.title}</span>
             </div>
           </div>
 
@@ -388,7 +405,11 @@ export function AppShell() {
           </div>
         </header>
 
-        <main className="app-main flex-1 overflow-y-auto">
+        <main
+          data-page={pageMeta.page}
+          data-eyebrow={pageMeta.eyebrow}
+          className="app-main flex-1 overflow-y-auto"
+        >
           <div className="mx-auto w-full max-w-[1440px] px-4 py-5 md:px-6 md:py-6">
             <Outlet key={activeAccountId} />
           </div>

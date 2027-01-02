@@ -26,7 +26,7 @@
 - 卡片、边框、时间轴、自定义标题等组件的文本字段支持常规 Markdown（如加粗、链接、行内代码），但不要写 `<script>`、`<iframe>`、表单等不安全 HTML。
 - 创建文章后默认保存为草稿，请在回复中给出文章 ID、标题和排版链接 `/design/<文章ID>`。
 
-## 组件目录（共 49 个组件）
+## 组件目录（共 76 个组件）
 
 ### 排版组件 / 标题（Headings）
 
@@ -238,6 +238,414 @@ thusday
 ```
 ````
 
+### 布局组件（Layout）
+
+#### 空白间隔（Key: `Spacer01`）
+
+- 分类：间距
+
+示例：
+
+````markdown
+```Spacer01
+height: 24
+```
+````
+
+#### 分割线（Key: `Divider01`）
+
+- 分类：间距
+
+示例：
+
+````markdown
+```Divider01
+style: solid
+text: 下一章
+```
+````
+
+#### 左右布局（Key: `Columns01`）
+
+- 分类：分栏
+
+示例：
+
+````markdown
+```Columns01
+ratio: 1:1
+left:
+左侧要点一
+
+左侧要点二
+right:
+右侧要点一
+
+右侧要点二
+```
+````
+
+#### 图文混排（Key: `ImageText01`）
+
+- 分类：分栏
+
+示例：
+
+````markdown
+```ImageText01
+image: /uploads/example/image-text.jpg
+alt: 产品截图
+position: left
+ratio: 35
+title: 标题或要点
+这里写说明文字，支持 Markdown。
+```
+````
+
+#### 通用容器（Key: `LayoutBox01`）
+
+- 分类：容器
+
+示例：
+
+````markdown
+```LayoutBox01
+variant: card
+padding: 16
+radius: 8
+这里是容器内容，支持 Markdown。
+```
+````
+
+#### 提示框（Key: `Callout01`）
+
+- 分类：内容
+
+示例：
+
+````markdown
+```Callout01
+type: tip
+title: 小提示
+这里是提示内容，支持 Markdown。
+```
+````
+
+#### 步骤条（Key: `Steps01`）
+
+- 分类：内容
+
+示例：
+
+````markdown
+```Steps01
+1. 准备素材
+先把需要的图片和文字准备好。
+2. 开始排版
+按步骤完成排版并预览。
+```
+````
+
+#### 对比卡片（Key: `Compare01`）
+
+- 分类：分栏
+
+示例：
+
+````markdown
+```Compare01
+left_title: 优点
+right_title: 缺点
+left:
+- 优点一
+- 优点二
+right:
+- 缺点一
+- 缺点二
+```
+````
+
+#### 数据指标组（Key: `StatGrid01`）
+
+- 分类：内容
+
+示例：
+
+````markdown
+```StatGrid01
+columns: 2
+42 | 篇文章
+98% | 满意度
+```
+````
+
+#### 模块卡片（Key: `Cards01`）
+
+- 分类：内容
+
+示例：
+
+````markdown
+```Cards01
+title: 核心模块
+columns: 2
+PART 01 | 开场模块 | 先交代判断和阅读入口 | accent
+PART 02 | 信息卡模块 | 先把一句判断放大成视觉摘要 | default
+PART 03 | 证据模块 | 用数据、对比、步骤支撑结论 | default
+```
+````
+
+#### 关键指标（Key: `Metrics01`）
+
+- 分类：内容
+
+示例：
+
+````markdown
+```Metrics01
+title: 关键结果
+columns: 2
+结构复用 | 56 个主要模块 | 同一篇内容可切到不同主题 | accent
+制作负担 | -42% | 固定骨架后，不再反复重搭版式 | default
+```
+````
+
+#### 观点信息卡（Key: `Thesis01`）
+
+- 分类：内容
+
+示例：
+
+````markdown
+```Thesis01
+eyebrow: 信息卡
+title: 让一句判断先被读者看到
+subtitle: 把最重要的判断排成一张文字视觉摘要
+note: 一张信息卡只讲一个判断，适合教程、发布和中段转场
+```
+````
+
+#### 适合人群（Key: `Audience01`）
+
+- 分类：内容
+
+示例：
+
+````markdown
+```Audience01
+title: 这篇适合谁
+fit: 正在写长文的人 | 想建立个人品牌的人 | 需要稳定交付内容的人
+```
+````
+
+#### 最终判断（Key: `Verdict01`）
+
+- 分类：内容
+
+示例：
+
+````markdown
+```Verdict01
+eyebrow: 最终判断
+title: 真正的护城河来自品牌表达系统
+body: 模块必须解决新的阅读任务，否则只是换皮。
+```
+````
+
+#### 核心角色（Key: `People01`）
+
+- 分类：内容
+
+示例：
+
+````markdown
+```People01
+title: 核心角色
+内容负责人 | 内容策略 | 负责把文章重点和节奏定下来 | accent
+设计负责人 | 视觉把关 | 负责保证气质和细节不掉价 | default
+```
+````
+
+#### 案例精选（Key: `Cases01`）
+
+- 分类：内容
+
+示例：
+
+````markdown
+```Cases01
+title: 案例精选
+品牌发布稿 | 阅读完成率 +38% | 用封面卡和数据卡更容易把重点讲清楚 | accent
+销售方案稿 | 理解效率更高 | 用对比卡和步骤流减少解释成本 | default
+```
+````
+
+#### 方案组合（Key: `Pricing01`）
+
+- 分类：内容
+
+示例：
+
+````markdown
+```Pricing01
+title: 方案组合
+轻量版 | ¥199 | 主题排版 / 基础模块 / 日常内容 | default
+专业版 | ¥599 | 高级模块 / 商业稿结构 / 更强展示力 | accent
+```
+````
+
+#### 常见问题（Key: `Faq01`）
+
+- 分类：内容
+
+示例：
+
+````markdown
+```Faq01
+title: 常见问题
+可以自定义组件吗？ | 可以，通过围栏代码块使用内置组件。
+支持导出吗？ | 支持导出 Markdown 与 HTML。
+```
+````
+
+#### 操作步骤卡片（Key: `Steps02`）
+
+- 分类：内容
+
+示例：
+
+````markdown
+```Steps02
+title: 操作步骤
+01 | 打开编辑器 | 先确定主题和文章结构，再开始写内容。 | 适合放后台、编辑器或操作截图
+02 | 插入图片模块 | 用图文双栏、对比图或标注图，把截图和解释放在一起。 | 适合教程、产品介绍、案例拆解
+03 | 检查手机阅读 | 最后确认在窄屏里仍然清楚、稳定、不拥挤。 | 适合做发布前核对
+```
+````
+
+#### 对话记录（Key: `Chat01`）
+
+- 分类：内容
+
+示例：
+
+````markdown
+```Chat01
+title: AI助手与用户的对话
+border: true
+user | 你好！这个 Markdown 编辑器看起来很不错，能介绍一下主要功能吗？
+assistant | 您好！很高兴为您介绍。这是一款专为微信公众号设计的 Markdown 编辑器。
+user | 那这个对话功能是新增的吗？支持哪些使用场景？
+assistant | 是的！对话功能适合展示访谈、教程问答与产品演示。
+```
+````
+
+#### 作者名片（Key: `Profile01`）
+
+- 分类：内容
+
+示例：
+
+````markdown
+```Profile01
+name: 极客旅程
+avatar: 极客
+role: 独立开发者 / 内容产品
+bio: 长期写 AI 工具、内容系统和产品增长，关注怎么把复杂工作流做成可复用资产。
+tags: AI 工具 | 内容系统 | 独立产品
+note: 关注我，持续看产品和内容系统的真实打磨过程
+link: md2wechat.com
+```
+````
+
+#### 关注引导（Key: `Cta01`）
+
+- 分类：内容
+
+示例：
+
+````markdown
+```Cta01
+eyebrow: 持续更新
+title: 如果这篇对你有帮助，可以把这个系列收藏起来
+body: 我会持续更新公众号排版、AI 内容工作流和产品化复盘。
+primary: 关注公众号
+secondary: 转发给正在写长文的人
+footer: 下一篇继续拆个人品牌模块
+```
+````
+
+#### 提示条（Key: `Alert01`）
+
+- 分类：内容
+
+示例：
+
+````markdown
+```Alert01
+type: info
+title: Info 类型
+Gee it's good to be back home
+```
+````
+
+#### 数据卡片（Key: `MetricCards01`）
+
+- 分类：内容
+
+示例：
+
+````markdown
+```MetricCards01
+title: 数据概览
+columns: 2
+Total Revenue | $1,250.00 | +12.5% | Trending up this month | Visitors for the last 6 months | up
+New Customers | 1,234 | -20% | Down 20% this period | Acquisition needs attention | down
+Active Accounts | 45,678 | +12.5% | Strong user retention | Engagement exceed targets | up
+Growth Rate | 4.5% | +4.5% | Steady performance increase | Meets growth projections | up
+```
+````
+
+#### 日历（Key: `Calendar01`）
+
+- 分类：内容
+
+示例：
+
+````markdown
+```Calendar01
+month: 2027-01
+week_start: sunday
+locale: zh
+highlight: 1
+range: 10-12
+show_terms: true
+show_festivals: true
+show_holidays: true
+mark: 15 | 发薪日
+note: 高亮日期与标记可在组件中修改
+```
+````
+
+#### 滚动内容卡片（Key: `ScrollCard01`）
+
+- 分类：内容
+
+示例：
+
+````markdown
+```ScrollCard01
+title: 服务条款
+subtitle: 接受前请阅读以下条款
+height: 180
+tags: 协议 | 条款 | 说明
+footer: 更新于 2027-01-01
+这些条款适用于你对工作区的使用，包括对共享文档、项目文件和协作工具的访问。
+
+你需要对上传的内容负责，并确保团队拥有查看或编辑这些内容的相应权限。
+```
+````
+
 ### 装饰组件（Decorates）
 
 #### 滚动条-100（Key: `scroll`）
@@ -419,6 +827,20 @@ thusday
 ````markdown
 ```Timeline01
 墨格是一款专为微信公众号文章打造的高效排版工具。无论您者。
+```
+````
+
+#### 图片画廊（Key: `Gallery01`）
+
+- 分类：画廊
+
+示例：
+
+````markdown
+```Gallery01
+mode: swipe
+![示例图片 1](/uploads/example/gallery-1.jpg)
+![示例图片 2](/uploads/example/gallery-2.jpg)
 ```
 ````
 

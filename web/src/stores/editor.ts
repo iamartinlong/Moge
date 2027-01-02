@@ -18,6 +18,9 @@ import { cm } from '@/lib/cm'
 import { renderMarkdown } from '@/lib/markdownEngine'
 import { type ArticleTemplate } from '@/lib/articleTemplates'
 import { getStyleString } from '@/utils/markdown'
+import { buildAuthorIntroHtml } from '@/utils/markdown/authorIntro'
+import { backgroundPatternStyle } from '@/lib/backgroundPatterns'
+import type { CuratedStylePreset } from '@/settings/markdown/stylePresets'
 import { themeMap } from '@/settings/markdown/theme'
 import {
   codeBlockThemeOptions,
@@ -37,6 +40,7 @@ export interface CssTab {
 export interface BackgroundConfig {
   backgroundImage: string
   background: string
+  pattern?: string
   selectColor: boolean
   babckgroundTexture: any
   previewScaleType: string
@@ -55,6 +59,7 @@ export type ThemeKey = keyof typeof themeMap
 const defaultBackground = (): BackgroundConfig => ({
   backgroundImage: '',
   background: '',
+  pattern: 'none',
   selectColor: false,
   babckgroundTexture: null,
   previewScaleType: '',
@@ -79,6 +84,7 @@ const blankDraft = (): ArticleDetail => ({
   summary: '',
   author: '',
   status: 'draft',
+  group: '',
   preset_id: '',
   style: {},
   word_count: 0,
@@ -140,6 +146,8 @@ interface EditorState {
   codeBlockTheme: string
   background: BackgroundConfig
   readmore: ReadmoreData
+  authorIntro: string
+  authorIntroEnabled: boolean
 
   presets: Preset[]
   activePresetId: string
@@ -174,6 +182,9 @@ interface EditorState {
   codeBlockThemeChanged: (value: string) => void
   updateBackground: (patch: Partial<BackgroundConfig>) => void
   updateReadmore: (value: ReadmoreData) => void
+  setAuthorIntro: (value: string) => void
+  setAuthorIntroEnabled: (value: boolean) => void
+  applyCuratedStyle: (preset: CuratedStylePreset) => void
   resetStyle: () => void
 
   selectPreset: (id: string) => void
@@ -241,6 +252,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   codeBlockTheme: defaultCodeTheme,
   background: defaultBackground(),
   readmore: defaultReadmore(),
+  authorIntro: '',
+  authorIntroEnabled: false,
 
   presets: [],
   activePresetId: '',
@@ -264,6 +277,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     if (s.background.background) editorStyle.push(`background-color:${s.background.background}`)
     if (s.background.backgroundImage)
       editorStyle.push(`background-image:url(${s.background.backgroundImage})`)
+    const patternStyle = backgroundPatternStyle(s.background.pattern)
+    if (patternStyle) editorStyle.push(patternStyle.replace(/;$/, ''))
     const wrapperStyle = s.background.padding > 0 ? `padding:${s.background.padding}px` : ''
 
     let output = html
@@ -271,6 +286,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       output += `<style>.hljs.code__pre > .mac-sign { display: flex; }</style>`
     }
     output += `<style>.code__pre { padding: 0 !important; } .hljs.code__pre code { display: -webkit-box; padding: 0.5em 1em 1em; overflow-x: auto; text-indent: 0; }</style>`
+    if (s.authorIntroEnabled) {
+      output += buildAuthorIntroHtml(s.authorIntro, s.primaryColor)
+    }
 
     const finalHtml = `<section data-tools="stylelish-editor" style="${editorStyle.join(';')}"><section data-tools-wrapper="stylelish-editor-wrapper" style="${wrapperStyle}">${output}</section></section>`
     applyCodeTheme(s.codeBlockTheme)
@@ -340,6 +358,10 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     if (style.code_block_theme) patch.codeBlockTheme = style.code_block_theme
     if (style.background) patch.background = { ...defaultBackground(), ...style.background }
     if (style.readmore) patch.readmore = style.readmore
+    if (typeof style.author_intro === 'string') patch.authorIntro = style.author_intro
+    if (style.author_intro_enabled !== undefined) {
+      patch.authorIntroEnabled = !!style.author_intro_enabled
+    }
     set(patch)
     get().refreshPreview()
   },
@@ -358,6 +380,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       code_block_theme: s.codeBlockTheme,
       background: { ...s.background },
       readmore: JSON.parse(JSON.stringify(s.readmore)),
+      author_intro: s.authorIntro,
+      author_intro_enabled: s.authorIntroEnabled,
     }
   },
 
@@ -576,6 +600,28 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
   updateReadmore: (value) => {
     set({ readmore: value })
+    get().scheduleSave()
+  },
+  setAuthorIntro: (value) => {
+    set({ authorIntro: value })
+    get().refreshPreview()
+    get().scheduleSave()
+  },
+  setAuthorIntroEnabled: (value) => {
+    set({ authorIntroEnabled: value })
+    get().refreshPreview()
+    get().scheduleSave()
+  },
+  applyCuratedStyle: (preset) => {
+    set({
+      theme: preset.theme,
+      primaryColor: preset.color,
+      fontSize: preset.fontSize,
+      fontFamily: preset.fontFamily,
+      isUseIndent: preset.isUseIndent,
+      legend: preset.legend,
+    })
+    get().refreshPreview()
     get().scheduleSave()
   },
   resetStyle: () => {

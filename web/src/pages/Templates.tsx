@@ -67,25 +67,22 @@ export function TemplatesPage() {
     <div className="space-y-5">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">文章模板</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">模板市场</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             精选场景模板，套用推荐主色后可直接开始创作，正文里的【】替换成你的内容即可。
           </p>
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-xl border bg-card p-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="moge-toolbar flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap gap-1.5">
           {categories.map((cat) => (
             <button
               key={cat}
               type="button"
               onClick={() => setCategory(cat)}
-              className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
-                category === cat
-                  ? 'bg-primary text-primary-foreground'
-                  : 'bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground'
-              }`}
+              data-active={category === cat}
+              className="moge-tpl-chip transition-colors"
             >
               {cat}
             </button>
@@ -107,30 +104,27 @@ export function TemplatesPage() {
           没有找到匹配的模板
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((tpl) => (
+        <div className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
+          {filtered.map((tpl, idx) => (
             <div
               key={tpl.id}
-              className="flex flex-col overflow-hidden rounded-xl border bg-card shadow-xs transition-shadow hover:shadow-md"
-              style={{ borderTopColor: tpl.accent, borderTopWidth: 3 }}
+              className="moge-tpl-card moge-card flex flex-col rounded-xl border bg-card"
+              style={{ ['--tpl-accent' as string]: tpl.accent }}
             >
-              <div className="flex items-start gap-3 p-5 pb-3">
-                <span
-                  className="mt-1 size-2.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: tpl.accent }}
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-base font-semibold">{tpl.name}</h2>
-                    <Badge variant="secondary">{tpl.category}</Badge>
-                  </div>
-                  <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{tpl.summary}</p>
-                </div>
+              <div className="moge-tpl-no">
+                {String(idx + 1).padStart(2, '0')} · {tpl.category}
               </div>
-              <div className="mt-auto flex items-center justify-between gap-2 border-t bg-muted/20 px-5 py-3">
-                <div className="flex flex-wrap gap-1.5 text-[11px] text-muted-foreground">
+              <h2 className="moge-tpl-title">{tpl.name}</h2>
+              <p className="moge-tpl-desc">{tpl.summary}</p>
+              <div className="moge-tpl-swatch" aria-hidden="true">
+                <i style={{ width: '62%' }} />
+                <i />
+                <i />
+              </div>
+              <div className="moge-tpl-f">
+                <div className="flex flex-wrap gap-1.5">
                   {tpl.tags.map((tag) => (
-                    <span key={tag} className="rounded bg-muted px-1.5 py-0.5">
+                    <span key={tag} className="moge-group-tag">
                       {tag}
                     </span>
                   ))}

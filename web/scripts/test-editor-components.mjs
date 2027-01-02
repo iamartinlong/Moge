@@ -73,11 +73,15 @@ try {
   const registry = await server.ssrLoadModule('/src/packages/registry.ts')
   const llmsExport = await server.ssrLoadModule('/src/packages/llmsExport.ts')
   const engine = await server.ssrLoadModule('/src/lib/markdownEngine.ts')
+  const panelState = await server.ssrLoadModule('/src/components/editor/componentPanelState.ts')
+  const mermaidCache = await server.ssrLoadModule('/src/lib/mermaidPreviewCache.ts')
+  const preflight = await server.ssrLoadModule('/src/lib/preflight.ts')
+  const pasteMarkdown = await server.ssrLoadModule('/src/lib/pasteMarkdown.ts')
 
-  await test('registry keys are unique and cover current 49 components', () => {
+  await test('registry keys are unique and cover current 76 components', () => {
     const list = registry.packagesComponentList
-    assert.equal(list.length, 49)
-    assert.equal(registry.componentCount, 49)
+    assert.equal(list.length, 76)
+    assert.equal(registry.componentCount, 76)
     assert.equal(new Set(list.map((item) => item.key)).size, list.length)
   })
 
@@ -185,6 +189,253 @@ try {
     } finally {
       component.render = originalRender
     }
+  })
+
+  await test('component panel prefs normalize invalid values and unknown keys', () => {
+    const knownKeys = new Set(registry.packagesComponentList.map((item) => item.key))
+    const knownCategories = new Set(registry.PANEL_CATEGORIES.map((item) => item.key))
+    const isKnownKey = (key) => knownKeys.has(key)
+    const isKnownCategory = (key) => knownCategories.has(key)
+    const keys = registry.packagesComponentList.map((item) => item.key)
+
+    const fallback = panelState.parseComponentPanelPrefs('{broken', isKnownKey, isKnownCategory)
+    assert.deepEqual(fallback, {
+      version: 1,
+      favorites: [],
+      recent: [],
+      scope: 'all',
+      collapsed: {},
+    })
+
+    const parsed = panelState.parseComponentPanelPrefs(
+      JSON.stringify({
+        favorites: ['Card01', 'Card01', 'Nope', 42, 'Timeline01'],
+        recent: [...keys.slice(0, 14), 'Unknown'],
+        scope: 'recent',
+        collapsed: { Headings: true, Decorates: 'yes', Unknown: true },
+      }),
+      isKnownKey,
+      isKnownCategory
+    )
+    assert.deepEqual(parsed.favorites, ['Card01', 'Timeline01'])
+    assert.equal(parsed.recent.length, panelState.COMPONENT_PANEL_RECENT_LIMIT)
+    assert.equal(parsed.recent[0], keys[0])
+    assert.equal(parsed.scope, 'recent')
+    assert.deepEqual(parsed.collapsed, { Headings: true })
+
+    const invalidScope = panelState.parseComponentPanelPrefs(
+      JSON.stringify({ scope: 'unknown', favorites: [], recent: [], collapsed: [] }),
+      isKnownKey,
+      isKnownCategory
+    )
+    assert.equal(invalidScope.scope, 'all')
+    assert.deepEqual(invalidScope.collapsed, {})
+  })
+
+  await test('component panel favorites / recent / collapsed helpers', () => {
+    assert.deepEqual(panelState.toggleFavorite([], 'Card01'), ['Card01'])
+    assert.deepEqual(panelState.toggleFavorite(['Card01', 'Card02'], 'Card01'), ['Card02'])
+
+    assert.deepEqual(panelState.recordRecent(['Card01', 'Card02'], 'Card03'), [
+      'Card03',
+      'Card01',
+      'Card02',
+    ])
+    assert.deepEqual(panelState.recordRecent(['Card01', 'Card02'], 'Card02'), ['Card02', 'Card01'])
+    const capped = panelState.recordRecent(
+      Array.from({ length: 12 }, (_, index) => `key-${index}`),
+      'new-key'
+    )
+    assert.equal(capped.length, 12)
+    assert.equal(capped[0], 'new-key')
+    assert.ok(!capped.includes('key-11'))
+
+    assert.deepEqual(panelState.toggleCollapsed({ Headings: true }, 'Headings'), {
+      Headings: false,
+    })
+    assert.deepEqual(
+      panelState.setAllCollapsed({ Headings: true }, ['Headings', 'Decorates'], true),
+      { Headings: true, Decorates: true }
+    )
+  })
+
+  await test('mermaid preview cache keys include theme options and evict LRU', () => {
+    const base = {
+      theme: 'default',
+      primaryColor: '#0f766e',
+      fontFamily: 'sans-serif',
+      fontSize: '15px',
+    }
+    const source = 'graph LR\nA-->B'
+    const key1 = mermaidCache.buildMermaidPreviewCacheKey(source, base)
+    const key2 = mermaidCache.buildMermaidPreviewCacheKey(source, { ...base, theme: 'grace' })
+    const key3 = mermaidCache.buildMermaidPreviewCacheKey(source, { ...base, fontSize: '17px' })
+    assert.notEqual(key1, key2)
+    assert.notEqual(key1, key3)
+    assert.notEqual(key2, key3)
+
+    mermaidCache.clearMermaidPreviewCache()
+    for (let index = 0; index < 31; index++) {
+      mermaidCache.setMermaidPreviewCache(`k${index}`, `v${index}`)
+    }
+    assert.equal(mermaidCache.getMermaidPreviewCache('k0'), undefined)
+    assert.equal(mermaidCache.getMermaidPreviewCache('k1'), 'v1')
+    mermaidCache.setMermaidPreviewCache('k31', 'v31')
+    assert.equal(mermaidCache.getMermaidPreviewCache('k1'), 'v1')
+    assert.equal(mermaidCache.getMermaidPreviewCache('k2'), undefined)
+    mermaidCache.clearMermaidPreviewCache()
+  })
+
+  await test('preflight detects image/table/link risks', () => {
+    const result = preflight.analyzeArticle(
+      [
+        '# 标题',
+        '',
+        '![本地](/uploads/default/a.png)',
+        '![飞书](https://feishu.cn/a.png)',
+        '![内联](data:image/png;base64,AAAA)',
+        '',
+        '| A | B | C | D |',
+        '| --- | --- | --- | --- |',
+        '| 1 | 2 | 3 | 4 |',
+        '',
+        '[外链](https://example.com)',
+      ].join('\n'),
+      { backgroundImage: 'https://example.com/bg.png' }
+    )
+    const keys = new Set(result.issues.map((item) => item.key))
+    assert.ok(keys.has('local-images'))
+    assert.ok(keys.has('hotlink-images'))
+    assert.ok(keys.has('wide-table'))
+    assert.ok(keys.has('external-links'))
+    assert.ok(keys.has('background-image'))
+    assert.ok(result.externalImageUrls.includes('https://feishu.cn/a.png'))
+
+    const clean = preflight.analyzeArticle('![本地](/uploads/default/a.png)\n\n正文')
+    assert.equal(clean.issues.length, 0)
+  })
+
+  await test('rich text paste converts HTML to Markdown and keeps Markdown plain text', () => {
+    const html = [
+      '<h2>章节标题</h2>',
+      '<p><strong>加粗</strong> 与 <a href="https://example.com">链接</a></p>',
+      '<ul><li>第一项</li><li>第二项</li></ul>',
+      '<table><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table>',
+      '<p><img src="https://example.com/a.png" alt="示例"></p>',
+    ].join('')
+    const md = pasteMarkdown.htmlToMarkdown(html)
+    assert.ok(md.includes('## 章节标题'))
+    assert.ok(md.includes('**加粗**'))
+    assert.ok(md.includes('[链接](https://example.com)'))
+    assert.ok(md.includes('- 第一项'))
+    assert.ok(md.includes('| A | B |'))
+    assert.ok(md.includes('![示例](https://example.com/a.png)'))
+
+    const plain = '## 已经是 Markdown\n\n正文'
+    const chosen = pasteMarkdown.choosePaste(plain, html)
+    assert.equal(chosen.converted, false)
+    assert.equal(chosen.text, plain)
+  })
+
+  await test('Chat01 border option toggles outer wrapper border', () => {
+    const withBorder = engine.renderMarkdown(
+      '```Chat01\nborder: true\nuser | 你好\nassistant | 你好\n```',
+      opts
+    )
+    const withoutBorder = engine.renderMarkdown(
+      '```Chat01\nuser | 你好\nassistant | 你好\n```',
+      opts
+    )
+    assert.ok(withBorder.includes('border-radius:12px'))
+    assert.ok(!withoutBorder.includes('border-radius:12px'))
+    assert.ok(withBorder.includes('data-name="Chat01"'))
+    assert.ok(withoutBorder.includes('data-name="Chat01"'))
+  })
+
+  await test('Calendar01 builds month grid with week start, highlight and locale', () => {
+    const zh = engine.renderMarkdown(
+      '```Calendar01\nmonth: 2024-02\nweek_start: monday\nlocale: zh\nhighlight: 29\nshow_adjacent: false\n```',
+      opts
+    )
+    assert.ok(zh.includes('2024年2月'))
+    assert.ok(zh.includes('>29<'))
+    const en = engine.renderMarkdown('```Calendar01\nmonth: 2027-01\nlocale: en\n```', opts)
+    assert.ok(en.includes('January 2027'))
+    assert.ok(en.includes('Su'))
+    const no29 = engine.renderMarkdown(
+      '```Calendar01\nmonth: 2023-02\nshow_adjacent: false\n```',
+      opts
+    )
+    assert.ok(!no29.includes('>29<'))
+    const invalid = engine.renderMarkdown('```Calendar01\nmonth: bad\n```', opts)
+    assert.ok(invalid.includes('请填写 month'))
+  })
+
+  await test('Calendar01 supports terms, festivals, holidays, custom marks and legend', () => {
+    const html = engine.renderMarkdown(
+      [
+        '```Calendar01',
+        'month: 2024-02',
+        'show_terms: true',
+        'show_festivals: true',
+        'show_holidays: true',
+        'mark: 15 | 发薪日',
+        'legend: true',
+        '```',
+      ].join('\n'),
+      opts
+    )
+    assert.ok(html.includes('立春'))
+    assert.ok(html.includes('除夕'))
+    assert.ok(html.includes('春节'))
+    assert.ok(html.includes('发薪日'))
+    assert.ok(html.includes('休'))
+    assert.ok(html.includes('班'))
+    assert.ok(html.includes('节气：'))
+    assert.ok(html.includes('节日：'))
+    assert.ok(html.includes('标记：'))
+
+    const customPriority = engine.renderMarkdown(
+      '```Calendar01\nmonth: 2024-02\nshow_festivals: true\nmark: 10 | 自定义春节活动\n```',
+      opts
+    )
+    assert.ok(customPriority.includes('自定义春节活动'))
+    assert.ok(!customPriority.includes('>春节<'))
+
+    const plain = engine.renderMarkdown('```Calendar01\nmonth: 2024-02\n```', opts)
+    assert.ok(!plain.includes('立春'))
+    assert.ok(!plain.includes('春节'))
+    assert.ok(!plain.includes('发薪日'))
+  })
+
+  await test('ScrollCard01 renders scrollable card with optional tags/footer and no buttons', () => {
+    const html = engine.renderMarkdown(
+      [
+        '```ScrollCard01',
+        'title: 服务条款',
+        'subtitle: 接受前请阅读以下条款',
+        'height: 160',
+        'tags: 协议 | 条款',
+        'footer: 更新于 2027-01-01',
+        '**正文**内容',
+        '```',
+      ].join('\n'),
+      opts
+    )
+    assert.ok(html.includes('服务条款'))
+    assert.ok(html.includes('接受前请阅读以下条款'))
+    assert.ok(html.includes('max-height:160px'))
+    assert.ok(html.includes('协议'))
+    assert.ok(html.includes('条款'))
+    assert.ok(html.includes('更新于 2027-01-01'))
+    assert.match(html, /<strong[^>]*>正文<\/strong>/)
+    assert.ok(!html.includes('<button'))
+
+    const clamped = engine.renderMarkdown(
+      '```ScrollCard01\nheight: 9999\ntitle: 高度上限\n正文\n```',
+      opts
+    )
+    assert.ok(clamped.includes('max-height:480px'))
   })
 
   await test('llms.txt is generated from the registry', () => {

@@ -16,10 +16,9 @@ import {
   Trash2,
   Undo2,
 } from 'lucide-react'
-import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { ConfirmDialog } from '@/components/common/ConfirmDialog'
+import { Popconfirm } from '@/components/ui/popconfirm'
 import { formatDoc } from '@/utils/markdown'
 import { cm } from '@/lib/cm'
 import { useEditorStore } from '@/stores/editor'
@@ -64,7 +63,6 @@ export function EditorToolbar() {
   const saveState = useEditorStore((s) => s.saveState)
   const setEditorContent = useEditorStore((s) => s.setEditorContent)
   const saving = saveState === 'saving'
-  const [clearOpen, setClearOpen] = useState(false)
 
   const handleClear = () => {
     const editor = cm.getEditor()
@@ -81,7 +79,6 @@ export function EditorToolbar() {
     } else {
       setEditorContent('')
     }
-    setClearOpen(false)
     toast.success('已清空编辑内容')
   }
 
@@ -147,17 +144,24 @@ export function EditorToolbar() {
         <Sparkles className="!size-3.5" />
       </ToolButton>
       <div className="flex-1" />
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-        onClick={() => setClearOpen(true)}
+      <Popconfirm
         title="清空编辑内容"
+        description="将清空当前 Markdown 正文，标题、元信息与样式不受影响。清空后会自动保存，确定继续？"
+        confirmText="清空内容"
+        destructive
+        onConfirm={handleClear}
       >
-        <Trash2 className="!size-3.5" />
-        清空
-      </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+          title="清空编辑内容"
+        >
+          <Trash2 className="!size-3.5" />
+          清空
+        </Button>
+      </Popconfirm>
       <Button
         type="button"
         variant="ghost"
@@ -170,15 +174,6 @@ export function EditorToolbar() {
         <Save className="!size-3.5" />
         {saving ? '保存中…' : '保存'}
       </Button>
-      <ConfirmDialog
-        open={clearOpen}
-        onOpenChange={setClearOpen}
-        title="清空编辑内容"
-        description="将清空当前 Markdown 正文，标题、元信息与样式不受影响。清空后会自动保存，确定继续？"
-        confirmText="清空内容"
-        destructive
-        onConfirm={handleClear}
-      />
     </div>
   )
 }

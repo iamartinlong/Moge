@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS articles (
 	summary     TEXT NOT NULL DEFAULT '',
 	author      TEXT NOT NULL DEFAULT '',
 	status      TEXT NOT NULL DEFAULT 'draft',
+	group_name  TEXT NOT NULL DEFAULT '',
 	preset_id   TEXT NOT NULL DEFAULT '',
 	style_json  TEXT NOT NULL DEFAULT '{}',
 	body        TEXT NOT NULL DEFAULT '',
@@ -33,6 +34,11 @@ CREATE TABLE IF NOT EXISTS articles (
 	updated_at  TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_articles_updated ON articles(updated_at DESC);
+CREATE TABLE IF NOT EXISTS article_groups (
+	id          TEXT PRIMARY KEY,
+	name        TEXT NOT NULL UNIQUE,
+	created_at  TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS presets (
 	id          TEXT PRIMARY KEY,
 	name        TEXT NOT NULL,
@@ -132,6 +138,15 @@ func Open(dataDir string) (*Store, error) {
 	}
 	if _, err := db.Exec(`ALTER TABLE articles ADD COLUMN body TEXT NOT NULL DEFAULT ''`); err != nil &&
 		!strings.Contains(err.Error(), "duplicate column name") {
+		db.Close()
+		return nil, fmt.Errorf("升级索引库失败: %w", err)
+	}
+	if _, err := db.Exec(`ALTER TABLE articles ADD COLUMN group_name TEXT NOT NULL DEFAULT ''`); err != nil &&
+		!strings.Contains(err.Error(), "duplicate column name") {
+		db.Close()
+		return nil, fmt.Errorf("升级索引库失败: %w", err)
+	}
+	if _, err := db.Exec(`CREATE INDEX IF NOT EXISTS idx_articles_group ON articles(group_name)`); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("升级索引库失败: %w", err)
 	}

@@ -24,6 +24,7 @@ function renderSection(title: string, items: ComponentConfig[]): string {
 
 export function buildLlmsTxt(): string {
   const headings = packagesList[PackagesCategoryEnum.HEADINGS]
+  const layout = packagesList[PackagesCategoryEnum.LAYOUT]
   const decorates = packagesList[PackagesCategoryEnum.DECORATES]
   const charts = packagesList[PackagesCategoryEnum.CHARTS]
   const mermaidCount = charts.length
@@ -55,6 +56,7 @@ ${CODE_FENCE}
 - 创建文章后默认保存为草稿，请在回复中给出文章 ID、标题和排版链接 \`/design/<文章ID>\`。`,
     `## 组件目录（共 ${componentCount} 个组件）`,
     renderSection(`排版组件 / 标题（Headings）`, headings),
+    renderSection(`布局组件（Layout）`, layout),
     renderSection(`装饰组件（Decorates）`, decorates),
     renderSection(`图表组件（Charts / Mermaid）`, charts),
     `## 示例：组合一篇文章

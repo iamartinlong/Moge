@@ -1,0 +1,489 @@
+<div class="stage" id="stage">
+  <!-- ============ 主框架：侧栏 260 + 顶栏 56 ============ -->
+  <div class="app" id="shellApp">
+    <aside class="side">
+      <div class="side-top">
+        <span class="brand">墨</span>
+        <div style="min-width:0"><div class="brand-name">墨格编辑部</div><div class="brand-sub">公众号工作区 · v1.2.1</div></div>
+      </div>
+      <div class="side-cta">
+        <button class="btn pri" data-go="editor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>新建文章</button>
+      </div>
+      <nav class="nav">
+        <div class="nav-group"><div class="nav-cap">工作区</div>
+          <a class="on" data-nav="dashboard" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>概览</a>
+          <a data-nav="articles" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg>文章库<span class="nv-n">128</span></a>
+          <a data-nav="templates" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18"/><path d="M3 9h18M9 9v12"/></svg>文章模板</a>
+          <a data-nav="images" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>图片库</a>
+          <a data-nav="drawings" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 2 9 5-9 5-9-5 9-5z"/></svg>绘图</a>
+          <a data-nav="presets" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r="2.5"/><path d="M12 2a10 10 0 1 0 0 20h1a2 2 0 0 0 1.6-3.2A2 2 0 0 1 16 16h2a4 4 0 0 0 4-4 10 10 0 0 0-10-10z"/></svg>样式方案</a>
+        </div>
+        <div class="nav-group"><div class="nav-cap">数据与集成</div>
+          <a data-nav="trash" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>回收站</a>
+          <a data-nav="backup" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>导入与备份</a>
+          <a data-nav="mcp" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4"/></svg>MCP 接入</a>
+        </div>
+        <div class="nav-group"><div class="nav-cap">系统</div>
+          <a data-nav="settings" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L14.5 3h-4l-.3 2a7 7 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.3 2h4l.3-2a7 7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6c.1-.3.1-.7.1-1z"/></svg>设置</a>
+          <a data-nav="accounts" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M17 11h5M19.5 8.5v5"/></svg>公众号管理</a>
+        </div>
+      </nav>
+      <div class="side-foot"><span class="avatar">A</span><div><b>admin</b><small>管理员账号</small></div></div>
+    </aside>
+    <div class="right">
+      <div class="topbar">
+        <div class="crumb"><span>墨格 MOGE</span><span>/</span><span>墨格编辑部</span><span>/</span><b id="crumbNow">概览</b></div>
+        <div class="cmd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>搜索文章、模板与操作<span class="kbd">⌘ K</span></div>
+      </div>
+      <main class="main">
+
+        <!-- 01 概览 -->
+        <div class="view on" id="dashboard">
+          <div class="ph"><div><h1 class="ph-h">概览</h1><p class="ph-d">墨格编辑部 · 内容生产与排版状态 · 更新于 12-31 21:40</p></div><div class="ph-a"><button class="btn" data-go="templates">从模板创建</button><button class="btn pri" data-go="editor">新建文章</button></div></div>
+          <div class="metrics">
+            <div class="metric"><div class="k">全部文章</div><div class="v">128</div><div class="d">↑ 18% 较上月</div><div class="m">文章库中的全部内容</div></div>
+            <div class="metric"><div class="k">草稿</div><div class="v">34</div><div class="d">↑ 4 本周</div><div class="m">仍在打磨中的文章</div></div>
+            <div class="metric"><div class="k">已发布</div><div class="v">94</div><div class="d">↑ 12 本月</div><div class="m">已完成发布的文章</div></div>
+            <div class="metric"><div class="k">近 7 天更新</div><div class="v">12</div><div class="d">峰值 12-28</div><div class="m">最近一周有改动的文章</div></div>
+          </div>
+          <div class="split2">
+            <div class="box"><div class="box-h"><h2>近 7 天更新趋势</h2><span class="sub">LAST 7 DAYS · 篇</span></div><div class="box-b">
+              <div class="bars">
+                <div class="bar"><span>2</span><i style="height:34%"></i></div>
+                <div class="bar"><span>4</span><i style="height:62%"></i></div>
+                <div class="bar"><span>1</span><i style="height:18%"></i></div>
+                <div class="bar hi"><span>6</span><i style="height:95%"></i></div>
+                <div class="bar"><span>3</span><i style="height:48%"></i></div>
+                <div class="bar"><span>5</span><i style="height:78%"></i></div>
+                <div class="bar"><span>2</span><i style="height:34%"></i></div>
+              </div>
+              <div class="days"><span>12-25</span><span>12-26</span><span>12-27</span><span>12-28</span><span>12-29</span><span>12-30</span><span>12-31</span></div>
+            </div></div>
+            <div class="box"><div class="box-h"><h2>快捷入口</h2><span class="sub">SHORTCUTS</span></div>
+              <div class="quick-list">
+                <a class="ql" href="#" data-go="templates"><span class="ql-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg></span><span><span class="ql-t">浏览文章模板</span></span><span class="ql-d">从写好的骨架开始</span><span class="ql-go">→</span></a>
+                <a class="ql" href="#" data-go="backup"><span class="ql-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span><span><span class="ql-t">备份与导入</span></span><span class="ql-d">本地数据归档</span><span class="ql-go">→</span></a>
+                <a class="ql" href="#" data-go="mcp"><span class="ql-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8 7.5 11 16M16 7.5 13 16M8.5 6h7"/></svg></span><span><span class="ql-t">MCP 接入</span></span><span class="ql-d">外部客户端联动</span><span class="ql-go">→</span></a>
+                <a class="ql-foot" href="#" data-go="presets"><span>样式方案</span><span>12 套 <em>→</em></span></a>
+              </div>
+            </div>
+          </div>
+          <div class="box" style="margin-top:14px"><div class="box-h"><h2>最近文章</h2><button class="lnk main" data-go="articles">查看全部 →</button></div>
+            <div class="recent-list">
+              <a class="rl" href="#" data-go="editor"><div><div class="rl-t">年终复盘：把排版变成一门安静的手艺</div><div class="rl-meta"><span class="st"><i></i>已发布</span><span>林深</span></div></div><div class="rl-cols"><span>3,420 字</span><span>12-31 18:20</span><span class="rl-act">排版 →</span></div></a>
+              <a class="rl" href="#" data-go="editor"><div><div class="rl-t">为什么我不再给文章加渐变背景</div><div class="rl-meta"><span class="st draft"><i></i>草稿</span><span>林深</span></div></div><div class="rl-cols"><span>1,860 字</span><span>12-30 21:05</span><span class="rl-act">排版 →</span></div></a>
+              <a class="rl" href="#" data-go="editor"><div><div class="rl-t">一份给编辑部的 Markdown 排版清单</div><div class="rl-meta"><span class="st"><i></i>已发布</span><span>阿宁</span></div></div><div class="rl-cols"><span>2,710 字</span><span>12-29 09:44</span><span class="rl-act">排版 →</span></div></a>
+            </div>
+          </div>
+        </div>
+
+        <!-- 02 文章库 -->
+        <div class="view" id="articles">
+          <div class="ph"><div><h1 class="ph-h">文章库</h1><p class="ph-d">按分组、状态与更新时间管理全部稿件</p></div><div class="ph-a"><button class="btn">管理分组</button><button class="btn pri" data-go="editor">新建文章</button></div></div>
+          <div class="toolbar"><div class="chips"><button class="chip on">全部 128</button><button class="chip">草稿 34</button><button class="chip">已发布 94</button><button class="chip">全部分组</button></div><div class="field w">⌕ 搜索标题 / 摘要 / 作者</div></div>
+          <div class="box" style="overflow:hidden">
+            <div class="tw"><table>
+              <thead><tr><th>标题</th><th>分组</th><th>作者</th><th>状态</th><th>字数</th><th>更新时间</th><th>操作</th></tr></thead>
+              <tbody>
+                <tr><td><div class="ct">年终复盘：把排版变成一门安静的手艺</div><div class="cs">从一份草稿到公众号成稿，中间到底需要多少个小决定</div></td><td><span class="tag">编辑手记</span></td><td>林深</td><td><span class="st"><i></i>已发布</span></td><td class="num">3,420</td><td class="num">12-31 18:20</td><td><div class="row-a"><button class="lnk main" data-go="editor">排版</button><button class="lnk">转草稿</button><button class="lnk">删除</button></div></td></tr>
+                <tr><td><div class="ct">为什么我不再给文章加渐变背景</div></td><td><span class="tag">设计随笔</span></td><td>林深</td><td><span class="st draft"><i></i>草稿</span></td><td class="num">1,860</td><td class="num">12-30 21:05</td><td><div class="row-a"><button class="lnk main" data-go="editor">排版</button><button class="lnk">发布</button><button class="lnk">删除</button></div></td></tr>
+                <tr><td><div class="ct">一份给编辑部的 Markdown 排版清单</div></td><td><span class="tag">工作流</span></td><td>阿宁</td><td><span class="st"><i></i>已发布</span></td><td class="num">2,710</td><td class="num">12-29 09:44</td><td><div class="row-a"><button class="lnk main" data-go="editor">排版</button><button class="lnk">转草稿</button><button class="lnk">删除</button></div></td></tr>
+                <tr><td><div class="ct">把图片库搬进本地之后，我少操了哪些心</div></td><td><span class="tag">工作流</span></td><td>阿宁</td><td><span class="st draft"><i></i>草稿</span></td><td class="num">1,230</td><td class="num">12-28 16:12</td><td><div class="row-a"><button class="lnk main" data-go="editor">排版</button><button class="lnk">发布</button><button class="lnk">删除</button></div></td></tr>
+              </tbody>
+            </table></div>
+            <div class="tf"><button class="ps">20 条/页 ⌄</button><span>第 1 / 7 页 · 共 128 条</span><div class="pg"><button class="btn sm">上一页</button><button class="btn sm">下一页</button></div></div>
+          </div>
+        </div>
+
+        <!-- 04 文章模板 -->
+        <div class="view" id="templates">
+          <div class="ph"><div><h1 class="ph-h">文章模板</h1><p class="ph-d">从写好的骨架开始，把时间留给内容本身</p></div><div class="ph-a"><button class="btn pri">新建模板</button></div></div>
+          <div class="toolbar"><div class="chips"><button class="chip on">全部 8</button><button class="chip">深度长文</button><button class="chip">行业观察</button><button class="chip">人物专访</button><button class="chip">教程清单</button></div><div class="field w">⌕ 搜索模板 / 场景 / 标签</div></div>
+          <div class="tpl-grid">
+            <div class="box tpl"><div class="box-b"><div class="tpl-cat">01 · 深度长文</div><h3>长篇叙事 · 刊物版式</h3><p>导语 + 章节编号 + 重点引用，适合 3000 字以上的复盘与方法论文章。</p><div class="tpl-pv"><i></i><i></i><i></i></div><div class="tpl-f"><span class="tag">叙事</span><div style="display:flex;gap:6px"><button class="btn sm">预览</button><button class="btn pri sm" data-go="editor">套用</button></div></div></div></div>
+            <div class="box tpl"><div class="box-b"><div class="tpl-cat">02 · 行业观察</div><h3>观点评述 · 侧栏索引</h3><p>先给判断，再列证据；用侧签切分论点，适合快评与趋势解读。</p><div class="tpl-pv"><i></i><i></i><i></i></div><div class="tpl-f"><span class="tag">观点</span><div style="display:flex;gap:6px"><button class="btn sm">预览</button><button class="btn pri sm" data-go="editor">套用</button></div></div></div></div>
+            <div class="box tpl"><div class="box-b"><div class="tpl-cat">03 · 教程清单</div><h3>操作手册 · 编号步骤</h3><p>步骤编号 + 提示框 + 检查清单，适合工具教程与流程说明。</p><div class="tpl-pv"><i></i><i></i><i></i></div><div class="tpl-f"><span class="tag">教程</span><div style="display:flex;gap:6px"><button class="btn sm">预览</button><button class="btn pri sm" data-go="editor">套用</button></div></div></div></div>
+          </div>
+        </div>
+
+        <!-- 05 图片库 -->
+        <div class="view" id="images">
+          <div class="ph"><div><h1 class="ph-h">图片库</h1><p class="ph-d">本机保存，按分组检索；重命名只改展示名，URL 保持稳定</p></div></div>
+          <div class="img-bar">
+            <div class="chips"><button class="chip on">全部 46</button><button class="chip">封面</button><button class="chip">正文插图</button><button class="chip">绘图导出</button><button class="chip">未分组</button></div>
+            <div class="img-bar-a">
+              <div class="isearch"><button class="isearch-btn" type="button" title="搜索图片" aria-label="搜索图片" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button><input class="isearch-input" type="text" placeholder="搜索文件名 / 分组" maxlength="100" tabindex="-1"><button class="isearch-clear" type="button" title="清除搜索" aria-label="清除搜索">×</button></div>
+              <button class="ibtn">新建分组</button><button class="ibtn">管理分组</button>
+            </div>
+          </div>
+          <div class="img-grid">
+            <div class="up" title="上传图片"><span class="up-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span><b>上传图片</b><small>点击选择，或拖拽图片到此<br>PNG / JPG / GIF / WEBP · ≤ 10MB</small></div>
+            <div class="box icard"><div class="ithumb" style="background:linear-gradient(135deg,#E7ECEF,#F3F5F6)"><span>PNG · 1200×630</span></div><div class="imeta"><div class="iname">年终复盘-封面.png</div><div class="isub">封面 · 214 KB</div></div></div>
+            <div class="box icard"><div class="ithumb" style="background:linear-gradient(135deg,#E9E6E1,#F4F2EE)"><span>JPG · 1080×720</span></div><div class="imeta"><div class="iname">排版网格示意.jpg</div><div class="isub">正文插图 · 386 KB</div></div></div>
+            <div class="box icard"><div class="ithumb" style="background:linear-gradient(135deg,#E4E9EE,#F0F3F6)"><span>WEBP · 960×540</span></div><div class="imeta"><div class="iname">章节分隔-01.webp</div><div class="isub">正文插图 · 92 KB</div></div></div>
+            <div class="box icard"><div class="ithumb" style="background:linear-gradient(135deg,#E5EBE8,#F2F5F3)"><span>PNG · 1600×900</span></div><div class="imeta"><div class="iname">流程草图-导出.png</div><div class="isub">绘图导出 · 178 KB</div></div></div>
+            <div class="box icard"><div class="ithumb" style="background:linear-gradient(135deg,#EAE8E4,#F5F4F1)"><span>PNG · 1080×1080</span></div><div class="imeta"><div class="iname">编辑部徽标.png</div><div class="isub">封面 · 64 KB</div></div></div>
+            <div class="box icard"><div class="ithumb" style="background:linear-gradient(135deg,#E3E7EC,#EFF2F5)"><span>JPG · 1200×800</span></div><div class="imeta"><div class="iname">书桌实拍-02.jpg</div><div class="isub">未分组 · 512 KB</div></div></div>
+            <div class="box icard"><div class="ithumb" style="background:linear-gradient(135deg,#E9E5E9,#F4F1F4)"><span>PNG · 800×600</span></div><div class="imeta"><div class="iname">引文卡片底图.png</div><div class="isub">正文插图 · 128 KB</div></div></div>
+          </div>
+        </div>
+
+        <!-- 06 绘图 -->
+        <div class="view" id="drawings">
+          <div class="ph"><div><h1 class="ph-h">绘图</h1><p class="ph-d">Excalidraw 场景文件为本机真相源，可插入文章或导出 PNG / SVG</p></div><div class="ph-a"><button class="btn">从模板新建</button><button class="btn pri" data-go="drawing-editor">新建绘图</button></div></div>
+          <div class="img-bar"><div class="chips"><button class="chip on">全部 12</button><button class="chip">流程图</button><button class="chip">版式草图</button><button class="chip">已插入文章</button></div><div class="field w">⌕ 搜索绘图名称</div></div>
+          <div class="img-grid">
+            <div class="box icard"><div class="ithumb"><svg viewBox="0 0 220 100" fill="none" stroke="currentColor" stroke-width="2"><rect x="12" y="34" width="46" height="28" rx="4"/><path d="M58 48h30m0 0-6-5m6 5-6 5"/><rect x="88" y="34" width="46" height="28" rx="4"/><path d="M134 48h30m0 0-6-5m6 5-6 5"/><rect x="164" y="34" width="44" height="28" rx="4"/></svg></div><div class="imeta"><div class="iname">排版工作流.png</div><div class="isub">流程图 · 12-30 更新</div></div></div>
+            <div class="box icard"><div class="ithumb"><svg viewBox="0 0 220 100" fill="none" stroke="currentColor" stroke-width="2"><rect x="48" y="12" width="124" height="76" rx="4"/><path d="M48 36h124M60 48h60M60 60h92M60 72h44" stroke-dasharray="4 4"/></svg></div><div class="imeta"><div class="iname">文章版式网格.excalidraw</div><div class="isub">版式草图 · 12-28 更新</div></div></div>
+            <div class="box icard"><div class="ithumb"><svg viewBox="0 0 220 100" fill="none" stroke="currentColor" stroke-width="2"><circle cx="110" cy="50" r="28"/><path d="M110 22v28l20 12"/><path d="M40 50h42m96 0h42" stroke-dasharray="4 4"/></svg></div><div class="imeta"><div class="iname">发布前检查环图.excalidraw</div><div class="isub">流程图 · 12-25 更新</div></div></div>
+            <div class="box icard"><div class="ithumb"><svg viewBox="0 0 220 100" fill="none" stroke="currentColor" stroke-width="2"><path d="M30 74h160M44 74V42h26v32M78 74V26h26v48M112 74V52h26v22M146 74V34h26v40"/></svg></div><div class="imeta"><div class="iname">月度产能示意.excalidraw</div><div class="isub">数据草图 · 12-20 更新</div></div></div>
+          </div>
+        </div>
+
+        <!-- 08 样式方案 -->
+        <div class="view" id="presets">
+          <div class="ph"><div><h1 class="ph-h">样式方案</h1><p class="ph-d">全局保存的排版主题；文章编辑器中可实时套用并微调</p></div><div class="ph-a"><button class="btn pri">新建样式方案</button></div></div>
+          <div class="card-grid">
+            <div class="box acard"><div class="box-b"><div class="a-top"><span class="a-av" style="background:#24476E">刊</span><b>刊物正文</b><span class="tag">内置</span></div><p>衬线标题 + 15px 正文 + 首行缩进，适合深度长文。</p><div class="a-meta"><span>15px · 系统衬线</span><span>12-20 保存</span></div><div class="a-act"><button class="btn sm">编辑</button><button class="btn pri sm" data-go="editor">套用</button></div></div></div>
+            <div class="box acard"><div class="box-b"><div class="a-top"><span class="a-av" style="background:#A06E1F">记</span><b>编辑手记</b><span class="tag">内置</span></div><p>侧线 + 宽松行距 + 引用块留白，适合随笔与评论。</p><div class="a-meta"><span>16px · 无衬线</span><span>12-18 保存</span></div><div class="a-act"><button class="btn sm">编辑</button><button class="btn pri sm" data-go="editor">套用</button></div></div></div>
+            <div class="box acard"><div class="box-b"><div class="a-top"><span class="a-av" style="background:#2E7D5B">册</span><b>简明手册</b><span class="tag soft">自定义</span></div><p>紧凑标题层级 + 编号步骤样式，适合工具教程。</p><div class="a-meta"><span>14px · 无衬线</span><span>12-12 保存</span></div><div class="a-act"><button class="btn sm">编辑</button><button class="btn pri sm" data-go="editor">套用</button></div></div></div>
+          </div>
+        </div>
+
+        <!-- 09 回收站 -->
+        <div class="view" id="trash">
+          <div class="ph"><div><h1 class="ph-h">回收站</h1><p class="ph-d">删除的文章先移入此处，可按公众号隔离恢复；彻底删除不可撤销</p></div><div class="ph-a"><button class="btn">清空回收站</button></div></div>
+          <div class="box" style="overflow:hidden"><div class="tw"><table>
+            <thead><tr><th>标题</th><th>作者</th><th>字数</th><th>删除时间</th><th>操作</th></tr></thead>
+            <tbody>
+              <tr><td><div class="ct">旧版年度选题表（已合并）</div><div class="cs">2025 年 Q4 选题汇总，内容已并入新版</div></td><td>林深</td><td class="num">980</td><td class="num">12-29 11:32</td><td><div class="row-a"><button class="btn sm">恢复</button><button class="lnk">彻底删除</button></div></td></tr>
+              <tr><td><div class="ct">未完成的工具测评草稿</div></td><td>阿宁</td><td class="num">420</td><td class="num">12-26 17:08</td><td><div class="row-a"><button class="btn sm">恢复</button><button class="lnk">彻底删除</button></div></td></tr>
+              <tr><td><div class="ct">测试排版用空白样稿</div></td><td>admin</td><td class="num">86</td><td class="num">12-21 09:15</td><td><div class="row-a"><button class="btn sm">恢复</button><button class="lnk">彻底删除</button></div></td></tr>
+            </tbody>
+          </table></div></div>
+        </div>
+
+        <!-- 10 导入与备份 -->
+        <div class="view" id="backup">
+          <div class="ph"><div><h1 class="ph-h">导入与备份</h1><p class="ph-d">备份只包含当前公众号的文章与绘图；默认不覆盖全局样式方案与设置</p></div></div>
+          <div class="two">
+            <div class="box"><div class="box-h"><h2>下载当前公众号备份</h2><span class="sub">EXPORT ZIP</span></div><div class="box-b"><p class="ph-d" style="margin-bottom:14px">打包文章 Markdown、图片与绘图场景文件，可用于迁移或本地留档。</p><button class="btn pri">下载备份包</button></div></div>
+            <div class="box"><div class="box-h"><h2>导入到当前公众号</h2><span class="sub">IMPORT ZIP</span></div><div class="box-b"><div class="dz"><b>拖拽备份 zip 到此处</b><span>或点击选择文件 · 单包上限 512MB</span></div><label class="check"><input type="checkbox"> 同时恢复全局样式方案与系统设置（restore_config）</label></div></div>
+          </div>
+          <div class="box" style="margin-top:14px"><div class="box-h"><h2>系统状态与索引</h2><span class="sub">LOCAL STORAGE</span></div><div class="box-b"><div class="kv"><div><span>文章文件</span><b>128 篇</b></div><div><span>绘图场景</span><b>12 个</b></div><div><span>图片文件</span><b>46 张</b></div><div><span>索引状态</span><b>已同步</b></div></div><button class="btn" style="margin-top:14px">重建索引</button></div></div>
+        </div>
+
+        <!-- 11 MCP 接入 -->
+        <div class="view" id="mcp">
+          <div class="ph"><div><h1 class="ph-h">MCP 接入</h1><p class="ph-d">管理 MCP 访问令牌、客户端接入配置与 Agent Skills，让 AI 客户端安全地创建带配图的公众号文章</p></div></div>
+          <div class="mtabs">
+            <button class="mtab on" data-mcp-tab="tokens">访问令牌</button>
+            <button class="mtab" data-mcp-tab="mcp">MCP 接入</button>
+            <button class="mtab" data-mcp-tab="skills">Skills</button>
+            <button class="mtab" data-mcp-tab="components">编辑器组件</button>
+          </div>
+
+          <div class="mpane on" data-mcp-pane="tokens">
+            <div class="box flat" style="overflow:hidden"><div class="box-h" style="border-bottom:0"><div><h2>访问令牌</h2><div class="sub" style="margin-top:2px">令牌只在创建时显示一次完整内容；当前公众号：墨格编辑部</div></div><button class="btn pri">创建访问令牌</button></div>
+              <div class="tw"><table>
+                <thead><tr><th>名称</th><th>公众号</th><th>令牌前缀</th><th>权限</th><th>过期时间</th><th>最近使用</th><th>操作</th></tr></thead>
+                <tbody>
+                  <tr><td class="ct">Claude Desktop</td><td>墨格编辑部</td><td class="num">mg_pat_7a2f…</td><td><span class="tag">创建文章</span> <span class="tag">读取文章</span> <span class="tag">查询图片</span> <span class="tag">上传图片/分组</span></td><td class="num">永不过期</td><td class="num">12-31 20:14</td><td><button class="lnk">吊销</button></td></tr>
+                  <tr><td class="ct">自动化草稿脚本</td><td>墨格编辑部</td><td class="num">mg_pat_3c91…</td><td><span class="tag">读取文章</span></td><td class="num">2027-03-31</td><td class="num">12-30 08:40</td><td><button class="lnk">吊销</button></td></tr>
+                </tbody>
+              </table></div>
+            </div>
+          </div>
+
+          <div class="mpane" data-mcp-pane="mcp">
+            <div class="split-mcp">
+              <div class="box"><div class="box-h"><h2>MCP 服务地址</h2><span class="sub">STREAMABLE HTTP</span></div><div class="box-b">
+                <p class="sub" style="margin:0 0 10px">使用 Streamable HTTP，兼容 MCP 2026-07-28 及旧版客户端的无状态接口</p>
+                <div class="urlbar"><code>http://127.0.0.1:8199/mcp</code><button class="btn sm">复制</button></div>
+                <div class="mcp-sub"><span>客户端配置示例</span><button class="btn sm">复制配置</button></div>
+                <pre class="code">{
+  "mcpServers": {
+    "moge": {
+      "url": "http://127.0.0.1:8199/mcp",
+      "headers": {
+        "Authorization": "Bearer mg_pat_你的访问令牌"
+      }
+    }
+  }
+}</pre>
+                <div class="warn"><b>!</b><span>访问令牌拥有创建文章、上传图片等权限，等同于账号敏感凭据。请只在可信设备上配置；通过公网访问时务必配合 HTTPS 反向代理。</span></div>
+              </div></div>
+              <div class="box"><div class="box-h"><h2>可用工具</h2><span class="sub">9 TOOLS</span></div><div class="box-b">
+                <div class="tool-list">
+                  <div class="tool"><div class="tool-h"><b>list_accounts</b><code>article:read</code></div><p>列出令牌可操作的公众号（ID、名称、简介），用于在工具中指定 account_id。</p></div>
+                  <div class="tool"><div class="tool-h"><b>create_article</b><code>article:write</code></div><p>在指定公众号创建文章（Markdown 正文），返回文章 ID、字数和排版链接。</p></div>
+                  <div class="tool"><div class="tool-h"><b>list_articles</b><code>article:read</code></div><p>按关键词、状态分页查询指定公众号的文章列表，获取标题、作者、字数与更新时间。</p></div>
+                  <div class="tool"><div class="tool-h"><b>get_article</b><code>article:read</code></div><p>按文章 ID 读取指定公众号文章的完整元信息与 Markdown 正文。</p></div>
+                  <div class="tool"><div class="tool-h"><b>list_presets</b><code>article:read</code></div><p>列出可用样式方案，可在创建文章时指定 preset_id。</p></div>
+                  <div class="tool"><div class="tool-h"><b>list_images</b><code>image:read</code></div><p>按名称/关键字搜索或按分组分页查询图片库，返回图片 URL 与可直接插入 Markdown 的图片语法。</p></div>
+                  <div class="tool"><div class="tool-h"><b>list_image_groups</b><code>image:read</code></div><p>列出图片分组（ID、名称、图片数量），用于 list_images 或 upload_image 的 group_id。</p></div>
+                  <div class="tool"><div class="tool-h"><b>create_image_group</b><code>image:write</code></div><p>创建图片分组（名称 1-24 字），用于上传配图时归类。</p></div>
+                  <div class="tool"><div class="tool-h"><b>upload_image</b><code>image:write</code></div><p>上传图片（PNG/JPG/GIF/WEBP，≤10MB，base64）到图片库，返回 URL 与 Markdown 图片语法。</p></div>
+                </div>
+                <p class="hint-note">AI 创建的文章会出现在对应公众号的「文章库」中，默认保存为草稿，可随时进入排版工作台继续修改。</p>
+              </div></div>
+            </div>
+          </div>
+
+          <div class="mpane" data-mcp-pane="skills">
+            <div class="split-mcp">
+              <div class="box"><div class="box-h"><div class="skill-h"><span class="skill-ico">✦</span><div><h2>墨格公众号文章创作</h2><div class="sub">moge-wechat-publisher</div></div></div><span class="tag">内置</span></div><div class="box-b">
+                <p class="hint-note" style="margin:0 0 12px">告诉 Agent 如何确认公众号、查询样式与图片库、上传配图，并通过 MCP 创建适合公众号排版的 Markdown 文章。</p>
+                <div class="chips"><span class="chip">文章创作</span><span class="chip">图片库</span><span class="chip">MCP 工具</span><span class="chip">草稿优先</span></div>
+                <div class="acts"><button class="btn pri sm">复制 SKILL.md</button><button class="btn sm">下载 SKILL.md</button></div>
+                <div class="usage"><b>使用方式</b><p>将下载的 <code>SKILL.md</code> 放入 Agent 的 skills 目录（例如 Claude Code：<code>.claude/skills/moge-wechat-publisher/SKILL.md</code>），或添加到项目规则/自定义指令。</p><p>也可以让 Agent 直接读取当前 Skill 地址：</p><div class="urlbar"><code>http://127.0.0.1:8199/skills/moge-wechat-publisher/SKILL.md</code><button class="btn sm">复制</button></div><p>使用前请确认 MCP 客户端已配置服务地址与访问令牌，且令牌包含 <code>article:read</code>、<code>article:write</code>、<code>image:read</code>、<code>image:write</code> 权限。</p></div>
+              </div></div>
+              <div class="box"><div class="box-h"><div><h2>SKILL.md 预览</h2><div class="sub">Agent 可直接读取的完整技能内容</div></div><span class="sub">SKILL.md</span></div><div class="box-b"><pre class="doc-pv">---
+name: moge-wechat-publisher
+description: 通过墨格 MOGE MCP 创建带配图的公众号文章
+---
+
+# 墨格公众号文章创作
+
+## 工作流
+1. list_accounts 确认目标公众号 account_id
+2. list_presets 选择样式方案 preset_id
+3. list_image_groups / list_images 检索配图，或 upload_image 上传 base64 图片
+4. create_article 创建 Markdown 文章（默认保存草稿）
+
+## 排版约定
+- 图片统一使用图片库返回的 Markdown 语法插入
+- 标题层级不超过三级，段落保持短句
+- 创建后返回文章 ID 与排版链接</pre></div></div>
+            </div>
+          </div>
+
+          <div class="mpane" data-mcp-pane="components">
+            <div class="split-mcp">
+              <div class="box"><div class="box-h"><div class="skill-h"><span class="skill-ico">▤</span><div><h2>编辑器组件 llms.txt</h2><div class="sub">/llms.txt</div></div></div><span class="tag soft">Agent 指南</span></div><div class="box-b">
+                <p class="hint-note" style="margin:0 0 12px">汇总 49 个编辑器组件的 Key、语法与完整示例，以及图片、Mermaid、标题层级等排版规范，方便 Agent 通过 MCP 创建带自定义组件排版的文章。</p>
+                <div class="chips"><span class="chip">49 个组件</span><span class="chip">Markdown 语法</span><span class="chip">Agent 可读</span></div>
+                <div class="acts"><button class="btn pri sm">复制 llms.txt</button><button class="btn sm">下载 llms.txt</button><button class="btn sm">打开原始文件</button></div>
+                <div class="usage"><b>使用方式</b><p>让 Agent 读取当前文件地址，作为编写自定义排版组件的规范；或下载后放入项目上下文/自定义指令。</p><div class="urlbar"><code>http://127.0.0.1:8199/llms.txt</code><button class="btn sm">复制</button></div><p>组件使用 Markdown 围栏代码块书写，例如 <code>```Card01</code>；每个组件的字段顺序可参考文件中的完整示例。</p></div>
+              </div></div>
+              <div class="box"><div class="box-h"><div><h2>llms.txt 预览</h2><div class="sub">Agent 可直接读取的编辑器组件说明</div></div><span class="sub">llms.txt</span></div><div class="box-b"><pre class="doc-pv"># 墨格编辑器组件指南（49 个）
+
+组件使用 Markdown 围栏代码块书写：
+```Card01
+title: 深度长文 · 刊物版式
+items:
+  - 导语与章节编号
+  - 重点引用与提示卡
+```
+
+## 通用规范
+- 图片使用图片库返回的 Markdown 语法
+- Mermaid 使用 ```mermaid 围栏
+- 标题层级不超过三级，避免破坏公众号排版
+- 字段顺序以本文件完整示例为准</pre></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 12 设置 -->
+        <div class="view" id="settings">
+          <div class="ph"><div><h1 class="ph-h">设置</h1><p class="ph-d">管理员账号、界面主题与本机存储状态</p></div></div>
+          <div class="two">
+            <div class="box"><div class="box-h"><h2>管理员账号</h2><span class="sub">ACCOUNT</span></div><div class="box-b"><div class="frow"><span>用户名</span><b>admin</b></div><div class="frow"><span>角色</span><span class="tag soft">唯一管理员</span></div></div></div>
+            <div class="box"><div class="box-h"><h2>修改密码</h2><span class="sub">SECURITY</span></div><div class="box-b"><label class="flab">当前密码</label><div class="fin" style="margin-bottom:10px">••••••••</div><label class="flab">新密码（8–128 位）</label><div class="fin" style="margin-bottom:12px">输入新密码</div><button class="btn pri">更新密码</button></div></div>
+          </div>
+          <div class="two" style="margin-top:14px">
+            <div class="box"><div class="box-h"><h2>界面主题</h2><span class="sub">APPEARANCE</span></div><div class="box-b"><div class="theme-choices"><div class="theme-opt on"><span class="ts light"></span><b>浅色</b></div><div class="theme-opt"><span class="ts dark"></span><b>深色</b></div></div></div></div>
+            <div class="box"><div class="box-h"><h2>系统状态</h2><span class="sub">SYSTEM</span></div><div class="box-b"><div class="kv" style="grid-template-columns:repeat(2,1fr)"><div><span>版本</span><b>v1.2.1</b></div><div><span>文章数量</span><b>128</b></div><div><span>数据目录</span><b>data/</b></div><div><span>运行状态</span><b>正常</b></div></div></div></div>
+          </div>
+        </div>
+
+        <!-- 13 公众号管理 -->
+        <div class="view" id="accounts">
+          <div class="ph"><div><h1 class="ph-h">公众号管理</h1><p class="ph-d">文章、回收站、图片库与绘图按公众号隔离；样式方案与设置为全局共享</p></div><div class="ph-a"><button class="btn pri">新建公众号</button></div></div>
+          <div class="card-grid">
+            <div class="box acard on"><div class="box-b"><div class="a-top"><span class="a-av">墨</span><b>墨格编辑部</b><span class="tag soft">当前工作区</span></div><p>官方主号，用于发布深度长文、专栏与编辑部手记。</p><div class="a-meta"><span>128 篇文章 · 46 图 · 12 绘图</span><span>2025-06-12</span></div><div class="a-act"><button class="btn sm">编辑</button><button class="lnk">归档</button></div></div></div>
+            <div class="box acard"><div class="box-b"><div class="a-top"><span class="a-av" style="background:#A06E1F">读</span><b>读书与排版</b><span class="tag">已启用</span></div><p>书评、版式拆解与阅读笔记，独立选题与图片库。</p><div class="a-meta"><span>42 篇文章 · 18 图 · 3 绘图</span><span>2025-09-03</span></div><div class="a-act"><button class="btn pri sm">切换</button><button class="btn sm">编辑</button></div></div></div>
+            <div class="box acard"><div class="box-b"><div class="a-top"><span class="a-av" style="background:#7C838B">周</span><b>周末信箱（已归档）</b><span class="tag">已归档</span></div><p>周末来信与短篇随笔，已归档保留，只读留档。</p><div class="a-meta"><span>16 篇文章 · 只读留档</span><span>2025-03-18</span></div><div class="a-act"><button class="btn sm">恢复</button></div></div></div>
+          </div>
+          <div class="note">删除公众号不会物理清除数据：文章、图片与回收站会归档到数据目录的 <code>archived-accounts/</code> 下，原有 MCP 令牌对该公众号的授权会自动移除。</div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ============ 03 文章编辑器：四区工作台 ============ -->
+  <div class="view full" id="editor">
+    <div class="ed">
+      <header class="ed-top">
+        <div class="ed-top-l">
+          <button class="ed-icon" title="返回文章库">←</button><span class="vsep"></span>
+          <input class="ed-title" value="年终复盘：把排版变成一门安静的手艺" aria-label="文章标题">
+          <span class="ed-acct"><i></i>墨格编辑部</span>
+          <button class="ed-ghost">ⓘ 元信息</button>
+          <button class="ed-status"><i></i>已自动保存 · 21:38</button>
+        </div>
+        <div class="ed-top-r">
+          <button class="ed-ghost">＋ 插入</button><button class="ed-ghost">↓ 导出</button><span class="vsep"></span>
+          <button class="ed-icon" title="发布前检查">☑</button><button class="btn pri sm">复制到公众号</button><span class="vsep"></span>
+          <button class="ed-icon" title="更多操作">···</button><button class="ed-icon on" title="显示/隐藏组件面板">◧</button><button class="ed-icon on" title="显示/隐藏样式面板">◨</button>
+        </div>
+      </header>
+      <div class="ed-body">
+        <aside class="ed-left">
+          <div class="ed-h"><b>排版组件</b><span class="ed-cnt">49</span><span class="ed-mini">↺</span></div>
+          <div class="ed-search">⌕ 搜索组件或图表类型</div>
+          <div class="ed-scope"><span class="on">全部 <em>49</em></span><span>收藏 <em>3</em></span><span>最近 <em>5</em></span></div>
+          <div class="ed-scroll">
+            <div class="ed-group">▾ 标题与分隔 <span>6</span></div>
+            <div class="cg">
+              <div class="cc"><b><i></i>主标题描边</b><small>标题 · 装饰</small><span class="star on">★</span></div>
+              <div class="cc"><b><i style="background:var(--warn)"></i>章节编号</b><small>标题 · 序号</small><span class="star">☆</span></div>
+              <div class="cc"><b><i style="background:var(--ink3)"></i>细线分隔</b><small>分隔 · 细线</small><span class="star">☆</span></div>
+              <div class="cc"><b><i></i>居中引导语</b><small>标题 · 居中</small><span class="star on">★</span></div>
+            </div>
+            <div class="ed-group">▾ 引用与强调 <span>8</span></div>
+            <div class="cg">
+              <div class="cc"><b><i></i>左侧竖线引用</b><small>引用 · 强调</small><span class="star">☆</span></div>
+              <div class="cc"><b><i style="background:var(--warn)"></i>重点提示框</b><small>提示 · 卡片</small><span class="star on">★</span></div>
+              <div class="cc"><b><i style="background:var(--ink2)"></i>金句签名块</b><small>引用 · 署名</small><span class="star">☆</span></div>
+              <div class="cc"><b><i style="background:var(--ok)"></i>双栏要点</b><small>强调 · 分栏</small><span class="star">☆</span></div>
+            </div>
+            <div class="ed-group">▸ 图文与卡片 <span>11</span></div>
+            <div class="ed-group">▸ 列表与步骤 <span>9</span></div>
+            <div class="ed-group">▸ 图表与数据 <span>10</span></div>
+            <div class="ed-group">▸ 引导与结尾 <span>5</span></div>
+          </div>
+        </aside>
+
+        <div class="ed-mid">
+          <div class="ed-src">
+            <div class="ed-colh"><span>⌘ Markdown 源码</span><small>支持 Markdown 与扩展组件语法</small></div>
+            <div class="ed-tools">
+              <span class="tb">↶</span><span class="tb">↷</span><span class="tsep"></span>
+              <span class="tb"><b>B</b></span><span class="tb"><i>I</i></span><span class="tb"><s>S</s></span><span class="tb">&lt;/&gt;</span><span class="tb">🔗</span><span class="tsep"></span>
+              <span class="tb">H2</span><span class="tb">• 列表</span><span class="tb">1.</span><span class="tb">❝</span><span class="tb">居中</span><span class="tb">—</span><span class="tsep"></span>
+              <span class="tb">✦ 格式化</span><span class="tflex"></span><span class="tb">清空</span><span class="tb">保存</span>
+            </div>
+            <div class="ed-code">
+              <div><em>1</em><span># 年终复盘：把排版变成一门安静的手艺</span></div>
+              <div><em>2</em><span></span></div>
+              <div><em>3</em><span>年初给自己定过一个很小的目标：<b>每篇文章发布前，都重新读一遍自己排的版。</b></span></div>
+              <div><em>4</em><span></span></div>
+              <div><em>5</em><span>起初我以为排版是最后一道工序，后来才发现，它其实决定了写作时的节奏。</span></div>
+              <div><em>6</em><span></span></div>
+              <div><em>7</em><span>## 一、版式不该抢戏</span></div>
+              <div><em>8</em><span></span></div>
+              <div><em>9</em><span>一篇好文章的版式，更像纸张的折痕：你不会特意夸它，<b>但少了它，读起来就不顺</b>。</span></div>
+              <div><em>10</em><span></span></div>
+              <div><em>11</em><span>&gt; 排版不是装饰，是替读者省下注意力的次序。</span></div>
+              <div><em>12</em><span></span></div>
+              <div><em>13</em><span>```quote-card</span></div>
+              <div><em>14</em><span>字号、行距与留白，都是替读者做的决定。</span></div>
+              <div><em>15</em><span>```</span></div>
+              <div><em>16</em><span></span></div>
+              <div class="cur"><em>17</em><span>## 二、把决定写进模板</span></div>
+              <div><em>18</em><span></span></div>
+              <div><em>19</em><span>一旦把字号、行距、引用块的留白固定进模板，写作时就能只管内容。<span class="caret"></span></span></div>
+            </div>
+            <div class="ed-foot"><span>字数 3,420 · 行数 96 · 约 9 分钟阅读</span><span>Ctrl/⌘ + S 保存</span></div>
+          </div>
+          <div class="ed-split" title="拖动调整编辑区与预览区宽度"><i>⋮</i></div>
+          <div class="ed-pv">
+            <div class="ed-colh"><span>◉ 实时预览 <span class="ed-cnt">375 · iPhone 14 ▾</span></span><span class="seg"><span class="on">▣ 手机</span><span>▢ PC</span></span></div>
+            <div class="ed-stage">
+              <div class="pdevice">
+                <div class="pdevice-bar"><span>9:41</span><i></i><span>●●●</span></div>
+                <div class="ppaper">
+                  <div class="pp-kicker">编辑手记 · 01</div>
+                  <h3>年终复盘：把排版变成一门安静的手艺</h3>
+                  <div class="pp-meta">墨格编辑部 · 林深 · 12-31</div>
+                  <p>年初给自己定过一个很小的目标：每篇文章发布前，都重新读一遍自己排的版。</p>
+                  <p>起初我以为排版是最后一道工序，后来才发现，它其实决定了写作时的节奏。</p>
+                  <h4>一、版式不该抢戏</h4>
+                  <p>一篇好文章的版式，更像纸张的折痕：你不会特意夸它，但少了它，读起来就不顺。</p>
+                  <blockquote>排版不是装饰，是替读者省下注意力的次序。</blockquote>
+                  <div class="pp-card">字号、行距与留白，都是替读者做的决定。</div>
+                  <div class="pp-figure">FIG 01 · 排版网格示意</div>
+                  <h4>二、把决定写进模板</h4>
+                  <p>一旦把字号、行距、引用块的留白固定进模板，写作时就能只管内容。</p>
+                  <div class="pp-author">墨格编辑部 · 分享公众号排版与内容创作方法</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="ed-right">
+          <div class="ed-h"><div style="min-width:0;flex:1"><b>样式设置</b><small>调整排版样式并实时预览</small></div><span class="ed-mini">&lt;/&gt;</span><span class="ed-mini">↺</span></div>
+          <div style="padding:10px 12px 2px"><div class="seg" style="display:flex"><span class="on" style="flex:1;text-align:center">排版</span><span style="flex:1;text-align:center">细节</span><span style="flex:1;text-align:center">页面</span></div></div>
+          <div class="ed-scroll">
+            <div class="st-sec"><div class="st-t">精选风格</div><div class="sk-list">
+              <div class="sk on"><i></i><div><b>刊物正文</b><small>衬线 · 缩进</small></div></div>
+              <div class="sk"><i style="background:var(--warn)"></i><div><b>编辑手记</b><small>侧线 · 宽松</small></div></div>
+              <div class="sk"><i style="background:var(--ok)"></i><div><b>暖纸读书</b><small>暖色 · 柔和</small></div></div>
+              <div class="sk"><i style="background:var(--ink3)"></i><div><b>清朗简报</b><small>无衬线 · 清爽</small></div></div>
+            </div></div>
+            <div class="st-sec"><div class="st-t">主题风格</div><div class="seg" style="display:flex"><span class="on" style="flex:1;text-align:center">默认</span><span style="flex:1;text-align:center">素雅</span><span style="flex:1;text-align:center">墨色</span><span style="flex:1;text-align:center">暖纸</span><span style="flex:1;text-align:center">现代</span></div></div>
+            <div class="st-sec"><div class="st-t">主题主色</div><div class="sw-row"><i class="on" style="background:#24476E"></i><i style="background:#A06E1F"></i><i style="background:#2E7D5B"></i><i style="background:#4F7FA8"></i><i style="background:#6B5B95"></i><i style="background:#1D2126"></i><i style="background:#B84A3E"></i><i style="background:#7C838B"></i></div><div class="frow" style="margin-top:8px"><span>自定义主色</span><b class="num">#24476E</b></div></div>
+            <div class="st-sec"><div class="st-t">字体与字号</div><div class="st-box">
+              <div class="frow"><span>字体</span><span class="tag">系统衬线 ▾</span></div>
+              <div class="st-t" style="margin:10px 0 7px">字号</div>
+              <div class="seg" style="display:flex"><span style="flex:1;text-align:center">13</span><span class="on" style="flex:1;text-align:center">14</span><span style="flex:1;text-align:center">15</span><span style="flex:1;text-align:center">16</span><span style="flex:1;text-align:center">17</span><span style="flex:1;text-align:center">18</span></div>
+              <div class="switch-row" style="margin-top:11px"><span>段落首行缩进<small>正文段落首行缩进 2 个字符</small></span><i class="toggle on"></i></div>
+            </div></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 07 绘图编辑器 ============ -->
+  <div class="view full" id="drawing-editor">
+    <div class="de">
+      <header class="ed-top">
+        <div class="ed-top-l"><button class="ed-icon" title="返回绘图库">←</button><span class="vsep"></span><input class="ed-title" value="排版工作流.excalidraw"><button class="ed-status"><i></i>已保存 · 21:12</button></div>
+        <div class="ed-top-r"><button class="ed-ghost">历史版本</button><button class="ed-ghost">导出 SVG</button><button class="btn pri sm">插入到文章</button></div>
+      </header>
+      <div class="ed-body">
+        <aside class="de-tools"><span class="de-tool on">↖</span><span class="de-tool">✋</span><span class="de-tool">▭</span><span class="de-tool">◇</span><span class="de-tool">◯</span><span class="de-tool">→</span><span class="de-tool">✎</span><span class="de-tool">T</span><span class="de-tool">▣</span><span class="de-tool">⊞</span></aside>
+        <div class="de-canvas"><div class="de-grid">
+          <div class="dnode" style="left:6%;top:44%">Markdown 草稿</div>
+          <div class="darrow" style="left:24%;top:44%">→</div>
+          <div class="dnode hi" style="left:30%;top:44%">组件套用</div>
+          <div class="darrow" style="left:48%;top:44%">→</div>
+          <div class="dnode" style="left:54%;top:44%">实时预览</div>
+          <div class="darrow" style="left:72%;top:44%">→</div>
+          <div class="dnode" style="left:78%;top:44%">复制到公众号</div>
+          <div class="de-zoom">100% · 网格吸附</div>
+        </div></div>
+        <aside class="de-right"><div class="st-t">图层</div><div class="layer on">▭ Markdown 草稿</div><div class="layer on">▭ 组件套用</div><div class="layer">→ 连接线 01</div><div class="layer">▭ 实时预览</div><div class="layer">▭ 复制到公众号</div><div class="st-t" style="margin-top:18px">属性</div><div class="st-box"><div class="frow"><span>描边</span><b>#24476E</b></div><div class="frow"><span>填充</span><b>#E8EEF5</b></div><div class="frow"><span>线宽</span><b>2 px</b></div><div class="frow"><span>圆角</span><b>6 px</b></div></div></aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 00 登录页 ============ -->
+  <div class="view full" id="login">
+    <div class="login">
+      <div class="login-l">
+        <div class="login-brand"><span class="brand">墨</span><b style="font-size:15px">墨格</b><span style="font:10px var(--mono);letter-spacing:.18em;opacity:.7">MOGE</span></div>
+        <div>
+          <h2 class="login-h">落笔有章，<br>排版有格。</h2>
+          <p class="login-lead">把 Markdown 写作、模板套用与一键复制到公众号收进同一张书桌，让每一篇推送都值得被认真排版。</p>
+          <div class="login-spec"><div style="font:10px var(--mono);letter-spacing:.1em;color:#8AB3DF">排版样张</div><h4>把排版变成一门安静的手艺</h4><p>一篇好文章的版式，不该抢走读者的注意力。它更像纸张的折痕：你不会特意夸它，但少了它，读起来就不顺。</p><div class="sig">墨格 MOGE · 预览样张</div></div>
+        </div>
+        <div class="login-foot">© 2026 墨格 MOGE · 数据保存在本机</div>
+      </div>
+      <div class="login-r"><div class="login-form">
+        <div style="font:10px var(--mono);letter-spacing:.12em;color:var(--ink3)">SIGN IN</div>
+        <h3>登录你的账号</h3>
+        <p class="ph-d" style="margin-bottom:22px">输入管理员账号和密码，继续管理文章与样式。</p>
+        <label class="flab">用户名</label><div class="fin" style="margin-bottom:14px">admin</div>
+        <label class="flab">密码</label><div class="fin" style="margin-bottom:4px">请输入密码</div>
+        <button class="btn pri">登录</button>
+        <p class="login-tip">会话使用 JWT + HttpOnly Cookie 保存，退出后需要重新登录。</p>
+      </div></div>
+    </div>
+  </div>
+</div>

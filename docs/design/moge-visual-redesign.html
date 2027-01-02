@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>墨格 MOGE · 视觉重构稿 v2</title>
+<style>
+:root{
+  --paper:#F5F3EE; --side:#EDEAE2; --surface:#FCFBF8; --surface-2:#F1EEE7;
+  --line:#DCD7CC; --line-strong:#C9C2B5; --ink:#1C211E; --ink-2:#5E665F; --ink-3:#8A918A;
+  --brand:#0B5F57; --brand-hover:#094E48; --brand-soft:#E4EFEB; --brand-ink:#0B5F57;
+  --accent:#C15B3B; --ok:#2F7A52; --warn:#B47A2B; --danger:#B9433E;
+  --r:6px; --r-sm:4px; --r-lg:8px;
+  --pop-shadow:0 10px 30px rgba(24,28,24,.12);
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --serif:"Songti SC","Noto Serif SC","Source Han Serif SC","STSong",serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+[data-theme="dark"]{
+  --paper:#131614; --side:#0F1210; --surface:#1B1F1C; --surface-2:#222824;
+  --line:#2D342F; --line-strong:#3D4640; --ink:#E8E6DE; --ink-2:#A1A89F; --ink-3:#757E76;
+  --brand:#4FB3A2; --brand-hover:#63C4B3; --brand-soft:#17332E; --brand-ink:#7CCDBE;
+  --accent:#E08A63; --ok:#5FBF8A; --warn:#DCA24E; --danger:#E2746E;
+  --pop-shadow:0 12px 32px rgba(0,0,0,.42);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font:14px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.serif{font-family:var(--serif)}
+
+/* 文档外壳 */
+.doc{max-width:1360px;margin:0 auto;padding:36px 28px 72px}
+.doc-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;padding-bottom:22px;border-bottom:1px solid var(--line-strong)}
+.eyebrow{font:600 10px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--accent)}
+.doc-head h1{margin:10px 0 6px;font:600 30px/1.25 var(--serif);letter-spacing:.02em}
+.doc-head p{margin:0;color:var(--ink-2);max-width:720px;font-size:13px}
+.head-tools{display:flex;gap:8px;flex-shrink:0}
+.sec{margin-top:38px}
+.sec-title{display:flex;align-items:baseline;gap:12px;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.sec-title h2{margin:0;font:600 18px/1.3 var(--serif)}
+.sec-title span{font:500 11px var(--mono);color:var(--ink-3);letter-spacing:.08em}
+.note{margin:0 0 16px;font-size:13px;color:var(--ink-2)}
+
+/* 通用按钮 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:32px;padding:0 13px;border-radius:var(--r);font-size:13px;font-weight:500;border:1px solid transparent;white-space:nowrap;transition:background .14s,border-color .14s,color .14s}
+.btn-primary{background:var(--brand);color:#fff}
+[data-theme="dark"] .btn-primary{color:#0F1A17}
+.btn-primary:hover{background:var(--brand-hover)}
+.btn-outline{border-color:var(--line-strong);background:var(--surface)}
+.btn-outline:hover{border-color:var(--brand);color:var(--brand-ink)}
+.btn-ghost{background:transparent;color:var(--ink-2)}
+.btn-ghost:hover{background:var(--surface-2);color:var(--ink)}
+.btn-sm{height:28px;padding:0 10px;font-size:12px}
+.btn svg{width:14px;height:14px;flex:none}
+.switch{border:1px solid var(--line-strong);background:var(--surface);border-radius:var(--r);padding:5px 10px;font:500 11px var(--mono);color:var(--ink-2)}
+.switch:hover,.switch.on{background:var(--brand);border-color:var(--brand);color:#fff}
+[data-theme="dark"] .switch.on{color:#0F1A17}
+
+/* 设计令牌 */
+.token-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.swatches{grid-column:span 4;display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
+.sw{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--surface)}
+.sw i{display:block;height:52px}
+.sw div{padding:7px 8px;font:500 10px var(--mono);color:var(--ink-2);line-height:1.45}
+.sw b{display:block;color:var(--ink);font-weight:600;font-size:10px}
+.rule-card{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:14px 16px}
+.rule-card h3{margin:0 0 8px;font:600 13px var(--sans);display:flex;align-items:center;gap:7px}
+.rule-card h3 em{font:600 10px var(--mono);color:var(--accent);font-style:normal}
+.rule-card p{margin:0;font-size:12px;color:var(--ink-2);line-height:1.75}
+.rule-card code{font:11px var(--mono);background:var(--surface-2);padding:1px 4px;border-radius:3px;color:var(--ink)}
+.before-after{display:grid;grid-template-columns:1fr 40px 1fr;gap:10px;align-items:stretch;margin-top:14px}
+.ba-label{font:600 10px var(--mono);letter-spacing:.1em;color:var(--ink-3);margin-bottom:6px}
+.ba-card{border:1px solid var(--line);border-radius:var(--r);padding:12px;background:var(--surface);min-height:88px}
+.ba-old{background:#fff;border:1px solid #dfe8e4;border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.ba-arrow{display:flex;align-items:center;justify-content:center;color:var(--accent);font:600 16px var(--mono)}
+
+/* 屏幕切换 */
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.tab{border:1px solid transparent;background:transparent;border-radius:var(--r);padding:6px 12px;font-size:12px;color:var(--ink-2)}
+.tab:hover{background:var(--surface-2)}
+.tab.on{background:var(--brand);color:#fff;font-weight:500}
+[data-theme="dark"] .tab.on{color:#0F1A17}
+.screen{display:none}
+.screen.on{display:block}
+
+/* 应用框架（与 AppShell 一致：260 侧栏 + 56 顶栏 + 内容区） */
+.app-frame{border:1px solid var(--line-strong);border-radius:var(--r-lg);overflow:hidden;background:var(--paper);box-shadow:var(--pop-shadow)}
+.app{display:flex;min-height:700px}
+.side{width:240px;flex:none;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column}
+.side-top{display:flex;align-items:center;gap:9px;height:56px;padding:0 12px;border-bottom:1px solid transparent}
+.mark{width:28px;height:28px;flex:none;border-radius:5px;background:var(--brand);display:grid;grid-template-columns:repeat(2,1fr);gap:3px;padding:6px;position:relative}
+.mark b{background:#fff;opacity:.92;border-radius:2px}
+.mark b:nth-child(2){opacity:.5}
+.mark b:nth-child(3){grid-column:span 2;height:4px;border-radius:2px;opacity:.8}
+.mark::after{content:"";position:absolute;right:5px;bottom:5px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.acct-name{font-size:13px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acct-sub{font:10px var(--mono);color:var(--ink-3);letter-spacing:.05em}
+.side-cta{padding:6px 12px 14px}
+.side-cta .btn{width:100%;justify-content:flex-start}
+.nav{flex:1;padding:0 8px 16px}
+.nav-group{margin-bottom:18px}
+.nav-label{font:600 10px/1 var(--mono);letter-spacing:.12em;color:var(--ink-3);padding:0 10px 8px}
+.nav a{display:flex;align-items:center;gap:9px;height:32px;padding:0 10px;border-radius:var(--r);color:var(--ink-2);text-decoration:none;font-size:13px;margin-bottom:2px}
+.nav a:hover{background:var(--surface-2);color:var(--ink)}
+.nav a.active{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:inset 2px 0 0 var(--accent)}
+.nav a svg{width:15px;height:15px;opacity:.75}
+.side-foot{border-top:1px solid var(--line);padding:10px 12px;display:flex;align-items:center;gap:9px}
+.avatar{width:26px;height:26px;border-radius:50%;background:var(--brand-soft);color:var(--brand-ink);display:grid;place-items:center;font:600 11px var(--mono)}
+.right{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{height:56px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid var(--line);background:var(--paper)}
+.crumb{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-3)}
+.crumb b{color:var(--ink);font-weight:600}
+.crumb .sep{opacity:.45}
+.main{padding:24px 26px 30px;flex:1}
+
+/* 页面抬头 */
+.page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:22px}
+.page-head .eyebrow{margin-bottom:7px}
+.page-head h1{margin:0;font:600 24px/1.25 var(--serif);letter-spacing:.01em}
+.page-head .desc{margin:5px 0 0;font-size:12px;color:var(--ink-2)}
+.page-head .desc em{font-style:normal;color:var(--ink);font-weight:600}
+.page-actions{display:flex;gap:8px;flex:none}
+
+/* 读数条（替代 4 张图标 KPI 卡） */
+.readout{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:var(--r);background:var(--surface);margin-bottom:18px}
+.readout .cell{padding:15px 18px;border-right:1px solid var(--line);position:relative}
+.readout .cell:last-child{border-right:0}
+.readout .cell .k{font-size:11px;color:var(--ink-3);letter-spacing:.04em}
+.readout .cell .v{font:600 27px/1.25 var(--mono);letter-spacing:-.02em;margin:4px 0 2px}
+.readout .cell .v small{font-size:12px;font-weight:400;color:var(--ink-3);margin-left:4px}
+.readout .cell .m{font-size:11px;color:var(--ink-2)}
+.panel-grid{display:grid;grid-template-columns:1fr 300px;gap:16px;margin-bottom:18px}
+.panel{border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.panel-h{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
+.panel-h h2{margin:0;font:600 14px var(--sans)}
+.panel-h .hint{font:10px var(--mono);color:var(--ink-3);letter-spacing:.08em}
+.panel-b{padding:16px}
+.bars{display:flex;align-items:flex-end;gap:10px;height:132px;border-bottom:1px solid var(--line-strong);padding:0 4px}
+.bars .bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative}
+.bars .bar i{display:block;background:var(--brand);opacity:.82;border-radius:2px 2px 0 0;min-height:4px}
+.bars .bar.hi i{background:var(--accent);opacity:1}
+.bars .bar span{position:absolute;top:-18px;left:0;right:0;text-align:center;font:10px var(--mono);color:var(--ink-3)}
+.days{display:flex;gap:10px;padding:7px 4px 0}
+.days span{flex:1;text-align:center;font:10px var(--mono);color:var(--ink-3)}
+.quick{list-style:none;margin:0;padding:0}
+.quick li{border-bottom:1px solid var(--line)}
+.quick li:last-child{border-bottom:0}
+.quick a{display:flex;align-items:center;gap:11px;padding:11px 16px;text-decoration:none;color:var(--ink);font-size:13px}
+.quick a:hover{background:var(--surface-2)}
+.quick .no{font:600 10px var(--mono);color:var(--accent);width:20px}
+.quick .arrow{margin-left:auto;color:var(--ink-3)}
+.stat-line{display:flex;align-items:baseline;gap:8px;padding:14px 16px}
+.stat-line strong{font:600 30px/1 var(--mono)}
+.stat-line span{font-size:12px;color:var(--ink-2)}
+
+/* 表格 */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{text-align:left;font:600 11px var(--sans);color:var(--ink-3);padding:10px 14px;border-bottom:1px solid var(--line-strong);letter-spacing:.04em;white-space:nowrap}
+tbody td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:var(--surface-2)}
+.cell-title{font-weight:600;color:var(--ink)}
+.cell-sum{font-size:11px;color:var(--ink-3);margin-top:2px;max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.muted{color:var(--ink-2)}
+.state{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2)}
+.state i{width:6px;height:6px;border-radius:50%;background:var(--ink-3)}
+.state.pub i{background:var(--ok)}
+.state.draft i{background:var(--warn)}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:var(--r-sm);padding:2px 7px;font-size:11px;color:var(--ink-2);background:var(--paper)}
+.row-actions{display:flex;justify-content:flex-end;gap:4px}
+.tx-btn{border:0;background:transparent;padding:4px 7px;border-radius:var(--r-sm);font-size:12px;color:var(--ink-2)}
+.tx-btn:hover{background:var(--surface);color:var(--ink)}
+.tx-btn.danger:hover{color:var(--danger)}
+.tfoot{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--ink-3)}
+
+/* 工具栏 */
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.chips{display:flex;gap:5px;flex-wrap:wrap}
+.chip{border:1px solid transparent;background:transparent;border-radius:var(--r-sm);padding:5px 10px;font-size:12px;color:var(--ink-2)}
+.chip.on{border-color:var(--line-strong);background:var(--surface);color:var(--ink);font-weight:600}
+.field{height:32px;border:1px solid var(--line-strong);border-radius:var(--r);background:var(--surface);padding:0 10px;font-size:12px;color:var(--ink-2);display:flex;align-items:center;min-width:180px}
+
+/* 模板卡 */
+.tpl-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.tpl{border:1px solid var(--line);border-top:2px solid var(--accent);border-radius:var(--r);background:var(--surface);display:flex;flex-direction:column;overflow:hidden}
+.tpl:hover{border-color:var(--line-strong);border-top-color:var(--accent)}
+.tpl-b{padding:15px 16px;flex:1}
+.tpl-no{font:600 10px var(--mono);color:var(--ink-3);letter-spacing:.1em;margin-bottom:8px}
+.tpl h3{margin:0 0 6px;font:600 15px var(--serif)}
+.tpl p{margin:0;font-size:12px;color:var(--ink-2);line-height:1.7}
+.tpl-f{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--line);background:var(--surface-2)}
+.tpl-tags{display:flex;gap:5px;font-size:10px;color:var(--ink-3)}
+
+/* 登录页 */
+.login{display:grid;grid-template-columns:1fr 1fr;min-height:700px}
+.login-l{background:#0B2F2A;color:#F2F0E8;padding:40px 44px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.login-l::before{content:"";position:absolute;inset:0;background-image:linear-gradient(to right,rgba(255,255,255,.055) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,.055) 1px,transparent 1px);background-size:32px 32px;pointer-events:none}
+.login-l>*{position:relative}
+.login-brand{display:flex;align-items:center;gap:10px}
+.login-brand .mark{background:#14A394}
+.login-brand b{font:600 15px var(--serif)}
+.login-brand span{font:600 10px var(--mono);letter-spacing:.18em;opacity:.6}
+.login-l h2{margin:0 0 14px;font:600 38px/1.3 var(--serif);letter-spacing:.04em}
+.login-l .lead{font-size:13px;line-height:1.9;color:rgba(242,240,232,.68);max-width:380px}
+.specimen{margin-top:28px;background:#FAF8F3;color:#252A26;border-radius:var(--r);padding:22px 24px;max-width:400px;border-top:3px solid var(--accent)}
+.specimen .eyebrow{color:var(--accent)}
+.specimen h4{margin:10px 0 8px;font:600 19px/1.4 var(--serif)}
+.specimen p{margin:0 0 10px;font-size:12px;line-height:1.9;color:#4B524C}
+.specimen .sig{border-top:1px solid #E2DDD2;padding-top:9px;font:10px var(--mono);color:#8A918A;letter-spacing:.08em}
+.login-foot{font:11px var(--mono);color:rgba(242,240,232,.4)}
+.login-r{display:flex;align-items:center;justify-content:center;padding:40px;background:var(--surface)}
+.form-box{width:100%;max-width:310px}
+.form-box h3{margin:10px 0 6px;font:600 24px var(--serif)}
+.form-box .sub{margin:0 0 26px;font-size:12px;color:var(--ink-2)}
+.f-label{display:block;font-size:12px;font-weight:600;margin:0 0 6px}
+.f-input{width:100%;height:36px;border:1px solid var(--line-strong);border-radius:var(--r);background:var(--paper);padding:0 11px;font-size:13px;margin-bottom:16px;display:flex;align-items:center;color:var(--ink-3)}
+.f-input.fill{color:var(--ink)}
+.f-tip{margin-top:24px;padding-top:14px;border-top:1px solid var(--line);font-size:11px;color:var(--ink-3);line-height:1.8}
+
+/* 编辑器壳 */
+.ed-head{height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-bottom:1px solid var(--line);gap:12px}
+.ed-title{font-size:14px;font-weight:600;border-bottom:1px dashed transparent;padding:3px 6px}
+.ed-cols{display:grid;grid-template-columns:170px 1fr 1fr;min-height:650px}
+.ed-col{border-right:1px solid var(--line);display:flex;flex-direction:column}
+.ed-col:last-child{border-right:0}
+.ed-col-h{height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid var(--line);font:600 10px var(--mono);letter-spacing:.1em;color:var(--ink-3);background:var(--surface-2)}
+.ed-code{padding:14px 16px;font:12px/2 var(--mono);color:var(--ink-2);white-space:pre-wrap}
+.ed-code em{font-style:normal;color:var(--brand-ink)}
+.ed-paper-bg{padding:20px;background:var(--surface-2);flex:1}
+.ed-paper{max-width:420px;margin:0 auto;background:#fff;color:#2B2F2C;border:1px solid #DED9CE;border-radius:var(--r);padding:26px 28px;box-shadow:0 2px 8px rgba(20,24,20,.05)}
+.ed-paper h3{margin:0 0 12px;font:600 20px var(--serif);color:#1C211E}
+.ed-paper p{font-size:12px;line-height:2;color:#444B45;margin:0 0 12px}
+.ed-paper blockquote{margin:14px 0;padding:8px 12px;border-left:2px solid var(--accent);background:#F7F4EE;font-size:12px;color:#5E665F}
+.ed-tools{padding:10px;display:flex;flex-direction:column;gap:5px}
+.ed-tools span{display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:var(--r-sm);font-size:12px;color:var(--ink-2)}
+.ed-tools span.on{background:var(--brand-soft);color:var(--brand-ink);font-weight:600}
+
+/* 组件规范 */
+.comp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.comp{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:16px}
+.comp h3{margin:0 0 12px;font:600 13px var(--sans)}
+.comp h3 em{font:600 10px var(--mono);color:var(--accent);font-style:normal;margin-right:7px}
+.comp-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.plan-table{width:100%;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--surface)}
+.plan-table td{padding:9px 14px;border-bottom:1px solid var(--line);font-size:12px}
+.plan-table tr:last-child td{border-bottom:0}
+.plan-table td:first-child{font:11px var(--mono);color:var(--ink-2);width:38%}
+.plan-table td:nth-child(2){color:var(--ink-3);width:32%}
+.plan-table td:last-child{color:var(--ink);font-weight:500}
+@media(max-width:960px){
+  .token-grid{grid-template-columns:repeat(2,1fr)} .swatches{grid-template-columns:repeat(4,1fr);grid-column:span 2}
+  .panel-grid,.tpl-grid,.comp-grid{grid-template-columns:1fr} .side{width:180px}
+  .login{grid-template-columns:1fr} .login-l{display:none} .ed-cols{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="doc">
+  <header class="doc-head">
+    <div>
+      <div class="eyebrow">MOGE · VISUAL SYSTEM REVISION 02</div>
+      <h1>墨格 MOGE 视觉重构稿</h1>
+      <p>结论：现有界面不是「难看」，而是标准的 shadcn + SaaS 后台模板语汇——冷薄荷底色、全站同款白卡阴影、图标 KPI 四联、登录页模糊光晕与 Sparkles 装饰。本次<strong>不改主框架布局、不动路由与交互</strong>，只重建样式层，把产品气质从「通用控制台」收回到「编辑部工作台」。</p>
+    </div>
+    <div class="head-tools">
+      <button class="switch on" data-set="light">浅色</button>
+      <button class="switch" data-set="dark">深色</button>
+    </div>
+  </header>
+
+  <!-- 1. 设计系统 -->
+  <section class="sec">
+    <div class="sec-title"><h2>一、统一设计系统</h2><span>DESIGN TOKENS</span></div>
+    <p class="note">以「纸面 / 细线 / 墨青 / 朱砂」四要素取代「白卡 / 阴影 / 薄荷蓝 / 渐变」。保留原品牌 Mark 的墨青与朱砂点，将其提炼为全站视觉母题。</p>
+    <div class="token-grid">
+      <div class="swatches">
+        <div class="sw"><i style="background:#F5F3EE"></i><div><b>纸底</b>#F5F3EE</div></div>
+        <div class="sw"><i style="background:#FCFBF8"></i><div><b>纸面</b>#FCFBF8</div></div>
+        <div class="sw"><i style="background:#EDEAE2"></i><div><b>侧栏</b>#EDEAE2</div></div>
+        <div class="sw"><i style="background:#DCD7CC"></i><div><b>细线</b>#DCD7CC</div></div>
+        <div class="sw"><i style="background:#1C211E"></i><div><b>墨字</b>#1C211E</div></div>
+        <div class="sw"><i style="background:#0B5F57"></i><div><b>墨青（主）</b>#0B5F57</div></div>
+        <div class="sw"><i style="background:#C15B3B"></i><div><b>朱砂（点）</b>#C15B3B</div></div>
+        <div class="sw"><i style="background:#2F7A52"></i><div><b>状态·成</b>#2F7A52</div></div>
+      </div>
+      <div class="rule-card"><h3><em>01</em>色彩收敛</h3><p>背景从 <code>#f6f8f7</code> 冷薄荷改温纸白；主色墨青压深一档；朱砂色只用于「当前 / 强调 / 编号」，全局占比 &lt; 5%；删除登录页 3 个 <code>blur-[110px]</code> 光晕球与所有渐变。</p></div>
+      <div class="rule-card"><h3><em>02</em>材质去阴影</h3><p>常规卡片<strong>零阴影</strong>，仅 1px 细线 + 纸面；浮层（Dialog / Dropdown / 浮动条）才允许投影。取消全站同一句的 <code>hover:shadow-md</code>，改为边框色 / 底色微变。</p></div>
+      <div class="rule-card"><h3><em>03</em>圆角统一</h3><p>统一 <code>--radius: 6px</code>：卡片与控件 6px、徽章与输入框内元素 4px、弹窗 8px、头像圆形。消除现有 md / lg / xl / 2xl / 3xl 混用与编辑器手机壳 <code>rounded-[30px] border-[7px]</code>。</p></div>
+      <div class="rule-card"><h3><em>04</em>排版层级</h3><p>页面标题用衬线体建立「编辑部」气质，配等宽小号 eyebrow 与章节编号；数字 / 时间 / 元数据统一 <code>tabular-nums</code> 等宽；删除「欢迎回来…这里是你今天的内容工作台」类填充文案。</p></div>
+    </div>
+    <div class="before-after">
+      <div>
+        <div class="ba-label">BEFORE · 典型 AI dashboard 卡片</div>
+        <div class="ba-card ba-old">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:12px;color:#5f746e">全部文章</span>
+            <span style="width:28px;height:28px;border-radius:8px;background:#eef4f2;display:grid;place-items:center;color:#5f746e;font-size:12px">▤</span>
+          </div>
+          <div style="font-size:26px;font-weight:600;color:#13221f;margin:6px 0 2px">128</div>
+          <div style="font-size:11px;color:#5f746e">文章库中的全部内容</div>
+        </div>
+      </div>
+      <div class="ba-arrow">→</div>
+      <div>
+        <div class="ba-label">AFTER · 读数条单元（去图标 / 去小卡 / 去阴影）</div>
+        <div class="ba-card" style="padding:0;border:0">
+          <div class="cell" style="padding:6px 12px;border-left:2px solid var(--accent)">
+            <div class="k">全部文章</div>
+            <div class="v">128<small>篇</small></div>
+            <div class="m">文章库中的全部内容</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 高保真页面稿 -->
+  <section class="sec">
+    <div class="sec-title"><h2>二、页面视觉稿（框架布局不变）</h2><span>SCREEN MOCKUPS</span></div>
+    <p class="note">侧栏 260px（展开）/ 64px（收起）、顶栏 56px、主区最大宽度 1440px 与全部导航结构、操作按钮位置均与原实现一致，仅替换颜色、边框、圆角、字重与装饰。</p>
+    <div class="tabs">
+      <button class="tab on" data-screen="dashboard">概览</button>
+      <button class="tab" data-screen="articles">文章库</button>
+      <button class="tab" data-screen="templates">文章模板</button>
+      <button class="tab" data-screen="login">登录页</button>
+      <button class="tab" data-screen="editor">排版工作台</button>
+    </div>
+
+    <div class="app-frame">
+      <!-- 概览 -->
+      <div class="screen on" id="dashboard">
+        <div class="app">
+          <aside class="side">
+            <div class="side-top"><span class="mark"><b></b><b></b><b></b></span><div style="min-width:0"><div class="acct-name">墨格编辑部</div><div class="acct-sub">公众号工作区 · v1.2.1</div></div></div>
+            <div class="side-cta"><button class="btn btn-primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>新建文章</button></div>
+            <nav class="nav">
+              <div class="nav-group"><div class="nav-label">工作区</div>
+                <a class="active" href="#dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>概览</a>
+                <a href="#articles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg>文章库</a>
+                <a href="#templates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18"/><path d="M3 9h18M9 9v12"/></svg>文章模板</a>
+                <a href="#images"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>图片库</a>
+                <a href="#drawings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 2 9 5-9 5-9-5 9-5z"/></svg>绘图</a>
+                <a href="#presets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r="2.5"/><path d="M12 2a10 10 0 1 0 0 20h1a2 2 0 0 0 1.6-3.2A2 2 0 0 1 16 16h2a4 4 0 0 0 4-4 10 10 0 0 0-10-10z"/></svg>样式方案</a>
+              </div>
+              <div class="nav-group"><div class="nav-label">数据与集成</div>
+                <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>回收站</a>
+                <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>导入与备份</a>
+                <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4"/></svg>MCP 接入</a>
+              </div>
+              <div class="nav-group"><div class="nav-label">系统</div>
+                <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>设置</a>
+              </div>
+            </nav>
+            <div class="side-foot"><span class="avatar">A</span><div><div style="font-size:12px;font-weight:600">admin</div><div style="font:10px var(--mono);color:var(--ink-3)">管理员</div></div></div>
+          </aside>
+          <div class="right">
+            <div class="topbar"><div class="crumb"><span>墨格 MOGE</span><span class="sep">/</span><span>墨格编辑部</span><span class="sep">/</span><b>概览</b></div><div class="muted" style="font:11px var(--mono)">◐ 浅色</div></div>
+            <div class="main">
+              <div class="page-head">
+                <div><div class="eyebrow">01 / OVERVIEW</div><h1>概览</h1><p class="desc">当前公众号 <em>墨格编辑部</em> · 内容生产与排版状态</p></div>
+                <div class="page-actions"><button class="btn btn-outline">从模板创建</button><button class="btn btn-primary">新建文章</button></div>
+              </div>
+              <div class="readout">
+                <div class="cell"><div class="k">全部文章</div><div class="v">128<small>篇</small></div><div class="m">文章库中的全部内容</div></div>
+                <div class="cell"><div class="k">草稿</div><div class="v">34<small>篇</small></div><div class="m">仍在打磨中的文章</div></div>
+                <div class="cell"><div class="k">已发布</div><div class="v">94<small>篇</small></div><div class="m">已完成发布的文章</div></div>
+                <div class="cell"><div class="k">近 7 天更新</div><div class="v">12<small>篇</small></div><div class="m">最近一周有改动的文章</div></div>
+              </div>
+              <div class="panel-grid">
+                <div class="panel">
+                  <div class="panel-h"><h2>近 7 天更新趋势</h2><span class="hint">LAST 7 DAYS</span></div>
+                  <div class="panel-b">
+                    <div class="bars">
+                      <div class="bar"><span>2</span><i style="height:34%"></i></div>
+                      <div class="bar"><span>4</span><i style="height:62%"></i></div>
+                      <div class="bar"><span>1</span><i style="height:18%"></i></div>
+                      <div class="bar hi"><span>6</span><i style="height:95%"></i></div>
+                      <div class="bar"><span>3</span><i style="height:48%"></i></div>
+                      <div class="bar"><span>5</span><i style="height:78%"></i></div>
+                      <div class="bar"><span>2</span><i style="height:34%"></i></div>
+                    </div>
+                    <div class="days"><span>12-25</span><span>12-26</span><span>12-27</span><span>12-28</span><span>12-29</span><span>12-30</span><span>12-31</span></div>
+                  </div>
+                </div>
+                <div class="panel">
+                  <div class="panel-h"><h2>快捷入口</h2><span class="hint">SHORTCUTS</span></div>
+                  <ul class="quick">
+                    <li><a href="#templates"><span class="no">01</span>浏览文章模板<span class="arrow">→</span></a></li>
+                    <li><a href="#"><span class="no">02</span>备份与导入<span class="arrow">→</span></a></li>
+                    <li><a href="#"><span class="no">03</span>MCP 接入<span class="arrow">→</span></a></li>
+                  </ul>
+                  <div class="stat-line" style="border-top:1px solid var(--line)"><strong>12</strong><span>套样式方案可用 · 管理 →</span></div>
+                </div>
+              </div>
+              <div class="panel">
+                <div class="panel-h"><h2>最近文章</h2><button class="tx-btn">查看全部 →</button></div>
+                <div class="table-wrap"><table>
+                  <thead><tr><th>标题</th><th>状态</th><th>作者</th><th>字数</th><th>更新时间</th><th style="text-align:right">操作</th></tr></thead>
+                  <tbody>
+                    <tr><td><div class="cell-title">年终复盘：把排版变成一门安静的手艺</div><div class="cell-sum">从一份草稿到公众号成稿，中间到底需要多少个小决定</div></td><td><span class="state pub"><i></i>已发布</span></td><td class="muted">林深</td><td class="num">3,420</td><td class="num muted">12-31 18:20</td><td><div class="row-actions"><button class="tx-btn">排版</button></div></td></tr>
+                    <tr><td><div class="cell-title">为什么我不再给文章加渐变背景</div><div class="cell-sum">关于可读性、公众号编辑器兼容性与克制</div></td><td><span class="state draft"><i></i>草稿</span></td><td class="muted">林深</td><td class="num">1,860</td><td class="num muted">12-30 21:05</td><td><div class="row-actions"><button class="tx-btn">排版</button></div></td></tr>
+                    <tr><td><div class="cell-title">一份给编辑部的 Markdown 排版清单</div><div class="cell-sum">标题层级、引用、图注与手机端断行检查</div></td><td><span class="state pub"><i></i>已发布</span></td><td class="muted">阿宁</td><td class="num">2,710</td><td class="num muted">12-29 09:44</td><td><div class="row-actions"><button class="tx-btn">排版</button></div></td></tr>
+                  </tbody>
+                </table></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 文章库 -->
+      <div class="screen" id="articles">
+        <div class="app">
+          <aside class="side">
+            <div class="side-top"><span class="mark"><b></b><b></b><b></b></span><div><div class="acct-name">墨格编辑部</div><div class="acct-sub">公众号工作区 · v1.2.1</div></div></div>
+            <div class="side-cta"><button class="btn btn-primary">新建文章</button></div>
+            <nav class="nav"><div class="nav-group"><div class="nav-label">工作区</div>
+              <a href="#dashboard">概览</a><a class="active" href="#articles">文章库</a><a href="#templates">文章模板</a><a href="#">图片库</a><a href="#">绘图</a><a href="#">样式方案</a></div>
+              <div class="nav-group"><div class="nav-label">数据与集成</div><a href="#">回收站</a><a href="#">导入与备份</a><a href="#">MCP 接入</a></div>
+              <div class="nav-group"><div class="nav-label">系统</div><a href="#">设置</a></div></nav>
+            <div class="side-foot"><span class="avatar">A</span><div style="font-size:12px;font-weight:600">admin</div></div>
+          </aside>
+          <div class="right">
+            <div class="topbar"><div class="crumb"><span>墨格 MOGE</span><span class="sep">/</span><span>墨格编辑部</span><span class="sep">/</span><b>文章库</b></div></div>
+            <div class="main">
+              <div class="page-head"><div><div class="eyebrow">02 / LIBRARY</div><h1>文章库</h1><p class="desc">按分组、状态与更新时间管理 <em>墨格编辑部</em> 的全部稿件</p></div><div class="page-actions"><button class="btn btn-outline">管理分组</button><button class="btn btn-primary">新建文章</button></div></div>
+              <div class="toolbar">
+                <div class="chips"><button class="chip on">全部 128</button><button class="chip">草稿 34</button><button class="chip">已发布 94</button><span style="width:1px;height:18px;background:var(--line);margin:0 4px"></span><button class="chip">全部分组</button></div>
+                <div class="field">⌕ 搜索标题 / 摘要 / 作者</div>
+              </div>
+              <div class="panel" style="overflow:hidden">
+                <div class="table-wrap"><table>
+                  <thead><tr><th>标题</th><th>分组</th><th>作者</th><th>状态</th><th>字数</th><th>更新时间</th><th style="text-align:right">操作</th></tr></thead>
+                  <tbody>
+                    <tr><td><div class="cell-title">年终复盘：把排版变成一门安静的手艺</div><div class="cell-sum">从一份草稿到公众号成稿，中间到底需要多少个小决定</div></td><td><span class="tag">编辑手记</span></td><td class="muted">林深</td><td><span class="state pub"><i></i>已发布</span></td><td class="num">3,420</td><td class="num muted">12-31 18:20</td><td><div class="row-actions"><button class="tx-btn">排版</button><button class="tx-btn">转草稿</button><button class="tx-btn danger">删除</button></div></td></tr>
+                    <tr><td><div class="cell-title">为什么我不再给文章加渐变背景</div></td><td><span class="tag">设计随笔</span></td><td class="muted">林深</td><td><span class="state draft"><i></i>草稿</span></td><td class="num">1,860</td><td class="num muted">12-30 21:05</td><td><div class="row-actions"><button class="tx-btn">排版</button><button class="tx-btn">发布</button><button class="tx-btn danger">删除</button></div></td></tr>
+                    <tr><td><div class="cell-title">一份给编辑部的 Markdown 排版清单</div></td><td><span class="tag">工作流</span></td><td class="muted">阿宁</td><td><span class="state pub"><i></i>已发布</span></td><td class="num">2,710</td><td class="num muted">12-29 09:44</td><td><div class="row-actions"><button class="tx-btn">排版</button><button class="tx-btn">转草稿</button><button class="tx-btn danger">删除</button></div></td></tr>
+                    <tr><td><div class="cell-title">把图片库搬进本地之后，我少操了哪些心</div></td><td><span class="tag">工作流</span></td><td class="muted">阿宁</td><td><span class="state draft"><i></i>草稿</span></td><td class="num">1,230</td><td class="num muted">12-28 16:12</td><td><div class="row-actions"><button class="tx-btn">排版</button><button class="tx-btn">发布</button><button class="tx-btn danger">删除</button></div></td></tr>
+                  </tbody>
+                </table></div>
+                <div class="tfoot"><span>第 1 / 7 页 · 共 128 条</span><div style="display:flex;gap:6px"><button class="btn btn-outline btn-sm">上一页</button><button class="btn btn-outline btn-sm">下一页</button></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 模板 -->
+      <div class="screen" id="templates">
+        <div class="app">
+          <aside class="side">
+            <div class="side-top"><span class="mark"><b></b><b></b><b></b></span><div><div class="acct-name">墨格编辑部</div><div class="acct-sub">公众号工作区 · v1.2.1</div></div></div>
+            <div class="side-cta"><button class="btn btn-primary">新建文章</button></div>
+            <nav class="nav"><div class="nav-group"><div class="nav-label">工作区</div>
+              <a href="#dashboard">概览</a><a href="#articles">文章库</a><a class="active" href="#templates">文章模板</a><a href="#">图片库</a><a href="#">绘图</a><a href="#">样式方案</a></div>
+              <div class="nav-group"><div class="nav-label">数据与集成</div><a href="#">回收站</a><a href="#">导入与备份</a><a href="#">MCP 接入</a></div>
+              <div class="nav-group"><div class="nav-label">系统</div><a href="#">设置</a></div></nav>
+            <div class="side-foot"><span class="avatar">A</span><div style="font-size:12px;font-weight:600">admin</div></div>
+          </aside>
+          <div class="right">
+            <div class="topbar"><div class="crumb"><span>墨格 MOGE</span><span class="sep">/</span><span>墨格编辑部</span><span class="sep">/</span><b>文章模板</b></div></div>
+            <div class="main">
+              <div class="page-head"><div><div class="eyebrow">03 / TEMPLATES</div><h1>文章模板</h1><p class="desc">从写好的骨架开始，把时间留给内容本身</p></div></div>
+              <div class="toolbar"><div class="chips"><button class="chip on">全部</button><button class="chip">深度长文</button><button class="chip">行业观察</button><button class="chip">人物专访</button><button class="chip">教程清单</button></div><div class="field">⌕ 搜索模板 / 场景 / 标签</div></div>
+              <div class="tpl-grid">
+                <div class="tpl" style="border-top-color:#0B5F57">
+                  <div class="tpl-b"><div class="tpl-no">01 · 深度长文</div><h3>长篇叙事 · 刊物版式</h3><p>导语 + 章节编号 + 重点引用，适合 3000 字以上的复盘与方法论文章。</p></div>
+                  <div class="tpl-f"><div class="tpl-tags"><span>叙事</span><span>章节</span></div><div style="display:flex;gap:6px"><button class="btn btn-outline btn-sm">预览</button><button class="btn btn-primary btn-sm">套用</button></div></div>
+                </div>
+                <div class="tpl" style="border-top-color:#C15B3B">
+                  <div class="tpl-b"><div class="tpl-no">02 · 行业观察</div><h3>观点评述 · 侧栏索引</h3><p>先给判断，再列证据；用侧签切分论点，适合快评与趋势解读。</p></div>
+                  <div class="tpl-f"><div class="tpl-tags"><span>观点</span><span>数据</span></div><div style="display:flex;gap:6px"><button class="btn btn-outline btn-sm">预览</button><button class="btn btn-primary btn-sm">套用</button></div></div>
+                </div>
+                <div class="tpl" style="border-top-color:#B47A2B">
+                  <div class="tpl-b"><div class="tpl-no">03 · 教程清单</div><h3>操作手册 · 编号步骤</h3><p>步骤编号 + 提示框 + 检查清单，适合工具教程与流程说明。</p></div>
+                  <div class="tpl-f"><div class="tpl-tags"><span>教程</span><span>清单</span></div><div style="display:flex;gap:6px"><button class="btn btn-outline btn-sm">预览</button><button class="btn btn-primary btn-sm">套用</button></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 登录 -->
+      <div class="screen" id="login">
+        <div class="login">
+          <div class="login-l">
+            <div class="login-brand"><span class="mark"><b></b><b></b><b></b></span><b>墨格</b><span>MOGE</span></div>
+            <div>
+              <div class="eyebrow" style="color:#E6A77D">EDITORIAL STUDIO · 本机部署</div>
+              <h2>落笔有章，<br>排版有格。</h2>
+              <p class="lead">把 Markdown 写作、模板套用与一键复制到公众号收进同一张书桌。没有光晕，没有多余装饰，让文字自己站住。</p>
+              <div class="specimen">
+                <div class="eyebrow">01 / 样张</div>
+                <h4>把排版变成一门安静的手艺</h4>
+                <p>一篇好文章的版式，不该抢走读者的注意力。它更像纸张的折痕：你不会特意夸它，但少了它，读起来就不顺。</p>
+                <blockquote style="margin:0;padding-left:12px;border-left:2px solid var(--accent);color:#5E665F">「落笔有章」是结构，「排版有格」是分寸。</blockquote>
+                <div class="sig">墨格 MOGE · 排版预览样张</div>
+              </div>
+            </div>
+            <div class="login-foot">© 2026 墨格 MOGE · 数据保存在本机</div>
+          </div>
+          <div class="login-r">
+            <div class="form-box">
+              <div class="eyebrow">SIGN IN</div>
+              <h3>登录你的账号</h3>
+              <p class="sub">输入管理员账号和密码，继续管理文章与样式。</p>
+              <label class="f-label" for="u">用户名</label><div class="f-input fill" id="u">admin</div>
+              <label class="f-label" for="p">密码</label><div class="f-input" id="p">请输入密码</div>
+              <button class="btn btn-primary" style="width:100%;height:38px">登录</button>
+              <div class="f-tip">会话使用 JWT + HttpOnly Cookie 保存，退出后需要重新登录。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 编辑器 -->
+      <div class="screen" id="editor">
+        <div class="app" style="flex-direction:column;min-height:700px">
+          <div class="ed-head">
+            <div style="display:flex;align-items:center;gap:10px"><span class="mark" style="width:24px;height:24px;padding:5px"><b></b><b></b><b></b></span><span class="ed-title">年终复盘：把排版变成一门安静的手艺</span><span class="tag">已保存</span></div>
+            <div style="display:flex;gap:7px"><button class="btn btn-outline btn-sm">预览设置</button><button class="btn btn-primary btn-sm">复制到公众号</button></div>
+          </div>
+          <div class="ed-cols">
+            <div class="ed-col"><div class="ed-col-h">组件</div><div class="ed-tools">
+              <span class="on">▤ 标题样式</span><span>▥ 围栏组件</span><span>▦ 引用与卡片</span><span>◫ 图表</span><span>▧ 分隔与装饰</span>
+            </div></div>
+            <div class="ed-col"><div class="ed-col-h">MARKDOWN · 源码</div><div class="ed-code"># 年终复盘：把排版变成一门安静的手艺
+
+<em>## 01 / 少即是多</em>
+
+一篇好文章的版式，不该抢走读者的注意力。它更像纸张的折痕：你不会特意夸它，但少了它，读起来就不顺。
+
+> 落笔有章是结构，排版有格是分寸。
+
+<em>## 02 / 可以删掉的装饰</em>
+
+- 模糊光晕与渐变胶囊
+- 四张一模一样的图标卡片
+- 为了填满留白而存在的边框</div></div>
+            <div class="ed-col"><div class="ed-col-h">预览 · 纸张 420px</div><div class="ed-paper-bg">
+              <div class="ed-paper">
+                <h3>年终复盘：把排版变成一门安静的手艺</h3>
+                <p>一篇好文章的版式，不该抢走读者的注意力。它更像纸张的折痕：你不会特意夸它，但少了它，读起来就不顺。</p>
+                <blockquote>「落笔有章」是结构，「排版有格」是分寸。</blockquote>
+                <p style="color:#8A918A;font:10px var(--mono);letter-spacing:.08em;margin-top:22px">墨格 MOGE · 预览样张</p>
+              </div>
+            </div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 组件规范 -->
+  <section class="sec">
+    <div class="sec-title"><h2>三、组件与落地映射</h2><span>COMPONENTS &amp; FILE MAP</span></div>
+    <div class="comp-grid">
+      <div class="comp"><h3><em>01</em>按钮 / 状态</h3><div class="comp-row">
+        <button class="btn btn-primary">主操作</button><button class="btn btn-outline">次操作</button><button class="btn btn-ghost">文字操作</button><button class="btn btn-primary btn-sm" disabled style="opacity:.5">禁用</button>
+      </div><p class="note" style="margin:10px 0 0;font-size:11px">主色唯一，不再出现渐变、阴影或圆角胶囊；同屏最多一个主按钮。</p></div>
+      <div class="comp"><h3><em>02</em>状态 / 标签</h3><div class="comp-row">
+        <span class="state pub"><i></i>已发布</span><span class="state draft"><i></i>草稿</span><span class="tag">编辑手记</span><span class="tag mono">v1.2.1</span>
+      </div><p class="note" style="margin:10px 0 0;font-size:11px">以「6px 圆点 + 文字」替代原 emerald/amber 50/950 彩色 Badge，降低色块噪声。</p></div>
+      <div class="comp"><h3><em>03</em>输入 / 选中</h3><div class="comp-row">
+        <div class="field" style="min-width:130px">搜索标题</div><button class="chip on">已选分类</button><button class="chip">未选</button>
+      </div><p class="note" style="margin:10px 0 0;font-size:11px">细线边框，聚焦时边框转墨青；不叠加 ring + shadow 双层焦点。</p></div>
+    </div>
+    <table class="plan-table" style="margin-top:14px;border-collapse:separate">
+      <tbody>
+        <tr><td>web/src/index.css</td><td>浅/深主题变量、圆角、字体、预览画布与滚动条</td><td>全站换底色 / 细线 / 圆角，去掉点阵与光晕背景</td></tr>
+        <tr><td>components/ui/{card,button,input,primitives,select,dialog}.tsx</td><td>基础组件样式</td><td>统一去阴影、边框与圆角；状态改点 + 文字</td></tr>
+        <tr><td>components/layout/AppShell.tsx</td><td>侧栏 / 顶栏 / 页面壳</td><td>仅改 token 与激活态（左侧 2px 朱砂竖线），布局不动</td></tr>
+        <tr><td>pages/Dashboard.tsx</td><td>4 张 KPI 卡、趋势图、快捷入口</td><td>改读数条、细柱图、编号列表；删欢迎填充句</td></tr>
+        <tr><td>pages/Login.tsx</td><td>光晕球、细网格、Sparkles 胶囊</td><td>换细网格 + 真实排版样张，删除全部模糊与装饰图标</td></tr>
+        <tr><td>pages/{Articles,Templates,Drawings,Images}.tsx</td><td>表格、模板卡、图片卡</td><td>去 hover:shadow-md；改顶部强调线 + 编号 + 点状态</td></tr>
+        <tr><td>pages/Editor.tsx</td><td>手机壳 <code>rounded-[30px] border-[7px]</code></td><td>改 1px 细线纸张预览，保留手机宽度切换逻辑</td></tr>
+        <tr><td>docs/frontend.md §5.2</td><td>设计系统说明</td><td>同步更新 token、圆角与组件规范</td></tr>
+      </tbody>
+    </table>
+  </section>
+</div>
+<script>
+document.querySelectorAll('[data-screen]').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    document.querySelectorAll('[data-screen]').forEach(function(b){b.classList.remove('on')});
+    document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('on')});
+    btn.classList.add('on');
+    var el=document.getElementById(btn.getAttribute('data-screen'));
+    if(el) el.classList.add('on');
+  });
+});
+document.querySelectorAll('[data-set]').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    document.documentElement.setAttribute('data-theme',btn.getAttribute('data-set'));
+    document.querySelectorAll('[data-set]').forEach(function(b){b.classList.remove('on')});
+    btn.classList.add('on');
+  });
+});
+</script>
+</body>
+</html>

@@ -7,7 +7,13 @@
 - 主体可拖拽分栏（默认 48%，范围 28%-72%，持久化 `moge-editor-split`）：
   - 左侧：CodeMirror 5 Markdown 编辑器（工具栏、组件面板、Markdown 编辑器）
   - 右侧：实时预览区（手机预览宽度可选 320/360/375/390/414/430/480，默认 375，持久化 `moge-mobile-width`；PC 预览铺满）
-- 右侧样式面板（`StylePanel`）：主题、主色、字体/字号、图注、引用、代码块主题、背景、推荐阅读、自定义 CSS 方案等
+- 右侧样式面板（`StylePanel`）：精选风格预设、主题、主色、字体/字号、图注、引用、代码块主题、背景色/背景纹理/背景图、文末作者介绍、推荐阅读、自定义 CSS 方案等
+- 顶栏「发布前检查」：`lib/preflight.ts` 检查图片地址（本地/base64/防盗链图床/不稳定域名）、宽表格、外链与背景图风险，`PreflightDialog` 提供继续复制/导出 HTML/复制外链图片地址清单
+- 顶栏快捷命令面板：`Ctrl/⌘ + Shift + P` 打开 `CommandPalette`，聚合发布前检查、保存、复制、导出、插入模板/图片库/图片画廊/绘图/表格/推荐阅读、切换面板/预览、格式化与样式重置等动作
+- 复制失败兜底：Clipboard 失败时打开 `ManualCopyDialog` 自动选中渲染结果供手动复制
+- 富文本粘贴：`lib/pasteMarkdown.ts` 将飞书/Notion 等 HTML 转为 Markdown（标题、加粗、列表、链接、图片、表格、代码块等），已在 Markdown 纯文本时保持原样
+- 插入图片画廊：`Gallery01` 围栏组件支持左右滑动（`mode: swipe`）与竖排（`mode: vertical`），插入弹窗从当前公众号图片库选择至少两张图片
+- 布局组件（`packages/components/Layout/`，独立「布局」面板大类）：`Spacer01` 空白间隔、`Divider01` 分割线、`Columns01` 左右布局、`ImageText01` 图文混排（配套「插入 → 图文混排」弹窗）、`LayoutBox01` 通用容器、`Callout01` 提示框、`Steps01` 步骤条、`Compare01` 对比卡片、`StatGrid01` 数据指标组、`Cards01` 模块卡片、`Metrics01` 关键指标、`Thesis01` 观点信息卡、`Audience01` 适合人群、`Verdict01` 最终判断、`People01` 核心角色、`Cases01` 案例精选、`Pricing01` 方案组合、`Faq01` 常见问题、`Steps02` 操作步骤卡片、`Chat01` 对话记录、`Profile01` 作者名片、`Cta01` 关注引导、`Alert01` 提示条、`MetricCards01` 数据卡片（一行最多 1-2 个）、`Calendar01` 日历（月份/周起始/语言/高亮/范围/相邻月显示；支持节气 `show_terms`、节日 `show_festivals`、法定节假日休/班 `show_holidays`、自定义 `mark`、底部图例 `legend`，数据由 `scripts/generate-calendar-data.mjs` 生成到 `settings/calendarData.ts`）、`ScrollCard01` 滚动内容卡片（标题/副标题/固定高度滚动正文/标签与 footer 文本，不渲染按钮）；均使用内联样式，复制/导出经 `solveForWeChat` 处理
 
 ## 2. 渲染管线
 
@@ -17,7 +23,7 @@ Markdown (CodeMirror)
        ├─ 主题/CSS：css2json → customCssWithTemplate → buildTheme
        ├─ 代码块：highlight.js（代码主题通过 <link id="hljs"> 切换）
        ├─ Mermaid：只输出 `<pre class="mermaid" data-mermaid-pending>` 占位源码，不在此处调用 Mermaid
-       ├─ 排版组件：packages 中 49 个纯函数 render（Card/Heading/Border/Timeline/Mermaid 等）
+       ├─ 排版组件：packages 中 76 个纯函数 render（Card/Heading/Border/Timeline/Mermaid 等）
        └─ 脚注/附加 <style>
   └─ DOMPurify 净化（允许 style 标签与安全 SVG/MathML，清理脚本/事件/危险样式）
   └─ 包装为 <section data-tools="stylelish-editor">... 写入 store.output
@@ -77,7 +83,7 @@ Markdown (CodeMirror)
 ## 7. 模板与组件
 
 - `ARTICLE_TEMPLATES`（`web/src/lib/articleTemplates.ts`）：6 套场景模板（编辑手记、实战教程、活动预告、人物专访、周报盘点、节日散文），`/templates` 页面可预览与用模板新建
-- `packages/`：按分类组织（Charts/Mermaid 17 种图表配置、Decorates/Cards/Borders/Timelines/Scrolls、Heading/Common/Recommand/Mores）；`packages/registry.ts` 是唯一注册表，`findFenceComponent` 按围栏首个 token 精确匹配已注册的 `FenceComponent`，未知/小写/仅插入片段（`h1`–`h6`、Mermaid 配置）回退为普通代码块不丢内容；`h1`–`h6` 与 Mermaid 配置为 `SnippetComponent`（仅提供 `insert` 片段）；组件 `render(ctx)` 使用显式 `text/style/parseMarkdown/key` 上下文，不依赖 `this` / 全局 `marked` 状态；组件面板支持按中文名/英文图表类型/关键字搜索
+- `packages/`：按分类组织（Charts/Mermaid 17 种图表配置、Decorates/Cards/Borders/Timelines/Scrolls、Heading/Common/Recommand/Mores）；`packages/registry.ts` 是唯一注册表，`findFenceComponent` 按围栏首个 token 精确匹配已注册的 `FenceComponent`，未知/小写/仅插入片段（`h1`–`h6`、Mermaid 配置）回退为普通代码块不丢内容；`h1`–`h6` 与 Mermaid 配置为 `SnippetComponent`（仅提供 `insert` 片段）；组件 `render(ctx)` 使用显式 `text/style/parseMarkdown/key` 上下文，不依赖 `this` / 全局 `marked` 状态；组件面板支持按中文名/英文图表类型/关键字搜索（搜索跨全部分类、高亮关键词、自动展开命中分组），提供「全部 / 收藏 / 最近」视图、收藏星标、最近使用（上限 12）、分类折叠持久化（`componentPanelState.ts` / localStorage `moge-editor-component-panel-v1`）、全部展开/收起与 hover/focus 示例预览浮层（`ComponentPreview.tsx`，复用当前主题样式并经 `renderMarkdown` 净化；Mermaid 实时水合为 SVG 并带 LRU 缓存与串行渲染队列）
 - `web/public/llms.txt` 由 `web/scripts/generate-llms-txt.mjs` 根据注册表生成（`pnpm -C web llms:generate` / `llms:check`）；组件注册、渲染与净化回归测试：`pnpm -C web test:editor`
 - `TemplateModal` 模板快速插入；`ComponentPanel` 组件面板；`TableModal`、`ReadmoreModal`、`CssEditorModal` 等弹窗
 - 模板预览同样通过 `renderMarkdown`（已净化）
@@ -89,3 +95,4 @@ Markdown (CodeMirror)
 - 编辑器状态模块级单例，后续可拆分为多实例会话、补充单元测试
 - `packages` 与 `utils/markdown` 为迁移自旧版 Vue 编辑器的复用代码，存在 `any` 与旧拼写（如 `babckgroundTexture`），改动时保持兼容并逐步类型化
 - 自定义组件扩展机制（围栏分发、注册表、类型契约、marked 全局状态与异步组件协议）的评估与改进方案见 [editor-component-extension-plan.md](./editor-component-extension-plan.md)
+- 竞品借鉴 P0–P2 已落地：发布前检查、文末作者介绍、精选风格预设、图片画廊组件、富文本粘贴、剪贴板手动兜底、快捷命令面板、背景纹理预设；仍未实现：标题样式独立预设、自动轮播 SVG、预览点击定位原稿、行高/段间距细粒度控件、AI 风格 spec

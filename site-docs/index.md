@@ -28,7 +28,7 @@ features:
     link: /guide/editor
   - icon: 🎨
     title: 模板与排版组件
-    details: 6 套场景模板与 49 个排版组件（含 17 种 Mermaid 图表），支持跟随文章主题、代码高亮、数学公式、表格与推荐阅读。
+    details: 6 套场景模板与 76 个排版组件（含 17 种 Mermaid 图表），支持跟随文章主题、代码高亮、数学公式、表格与推荐阅读。
     link: /guide/templates
   - icon: ✏️
     title: Excalidraw 绘图

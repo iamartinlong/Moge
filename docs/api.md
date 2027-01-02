@@ -44,17 +44,24 @@
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | GET | `/api/dashboard` | 当前公众号概览：`total,drafts,published,updated_last_7d,presets,recent,trend`（`presets` 为全局方案数） |
-| GET | `/api/articles?q=&status=&limit=&offset=` | 列表与搜索；`status=draft/published` 可选；`limit` 0 或 >200 时回退 50；返回 `{items,total}` |
+| GET | `/api/articles?q=&status=&group=&limit=&offset=` | 列表与搜索；`status=draft/published` 可选；`group` 可选（省略/`all`=全部，`__ungrouped__`=未分组，其他=分组名）；`limit` 0 或 >200 时回退 50；返回 `{items,total}` |
 | POST | `/api/articles` | `{title,body}` 创建草稿 → 201 Detail |
 | GET | `/api/articles/{id}` | 读取 Detail（含 `body`） |
-| PUT | `/api/articles/{id}` | 保存完整 Detail（`title,summary,author,status,preset_id,style,body`）；状态仅 `draft/published`，非法返回 400 |
+| PUT | `/api/articles/{id}` | 保存完整 Detail（`title,summary,author,status,group,preset_id,style,body`）；状态仅 `draft/published`，非法返回 400 |
 | DELETE | `/api/articles/{id}` | 移入回收站，204 |
+| PUT | `/api/articles/{id}/group` | `{group}` 设置单篇文章分组（空串=未分组，非空必须已存在）→ 200 Detail |
+| GET | `/api/article-groups` | `{items: ArticleGroup[]}`（`id,name,created_at,count`，计数来自 `articles.group_name`） |
+| POST | `/api/article-groups` | `{name}` → 201；重名 409，1-24 字，保留名称 `all`/`__ungrouped__` 不可用 |
+| PUT | `/api/article-groups/{id}` | `{name}` 重命名分组，同步更新组内文章 front matter 与索引 |
+| DELETE | `/api/article-groups/{id}` | 删除分组，组内文章回到未分组，204 |
+
+`ArticleMeta`/`Detail` 字段：`id,title,summary,author,status,group,preset_id,style,word_count,created_at,updated_at`（Detail 另含 `body`）。
 
 搜索规则：
 
 - 查询长度 ≥3 字符：FTS5 trigram，`bm25` 相关性排序
 - 查询 1-2 字符：`LIKE` 回退，匹配标题、摘要、ID 与正文
-- 状态过滤可与搜索组合
+- 状态过滤、分组过滤可与搜索组合
 
 ## 5. 回收站
 

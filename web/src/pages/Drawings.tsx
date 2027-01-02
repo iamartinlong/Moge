@@ -51,7 +51,7 @@ import {
   type DrawingScene,
   type DrawingTrashItem,
 } from '@/lib/api'
-import { cn, formatTime } from '@/lib/utils'
+import { formatTime } from '@/lib/utils'
 
 const PAGE_SIZE = 12
 const MAX_IMPORT_BYTES = 32 * 1024 * 1024
@@ -281,14 +281,10 @@ export function DrawingsPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">绘图</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            当前公众号：
-            <span className="font-medium text-foreground">
-              {activeAccount?.name || '我的公众号'}
-            </span>
-            。
+            {activeAccount?.name || '我的公众号'} ·{' '}
             {view === 'trash'
-              ? `回收站暂存已移入的绘图，共 ${total} 个。`
-              : `管理该公众号的 Excalidraw 绘图，共 ${total} 个。`}
+              ? '回收站暂存已移入的绘图，可恢复或彻底删除'
+              : 'Excalidraw 场景文件为本机真相源，可插入文章或导出 PNG / SVG'}
           </p>
         </div>
         <div className="flex gap-2">
@@ -336,33 +332,6 @@ export function DrawingsPage() {
         </div>
       </div>
 
-      <div className="inline-flex items-center rounded-lg border bg-muted/30 p-1 text-sm">
-        <button
-          type="button"
-          onClick={() => switchView('drawings')}
-          className={cn(
-            'rounded-md px-3 py-1.5 transition-colors',
-            view === 'drawings'
-              ? 'bg-background font-medium text-foreground shadow-xs'
-              : 'text-muted-foreground hover:text-foreground'
-          )}
-        >
-          全部绘图
-        </button>
-        <button
-          type="button"
-          onClick={() => switchView('trash')}
-          className={cn(
-            'rounded-md px-3 py-1.5 transition-colors',
-            view === 'trash'
-              ? 'bg-background font-medium text-foreground shadow-xs'
-              : 'text-muted-foreground hover:text-foreground'
-          )}
-        >
-          回收站
-        </button>
-      </div>
-
       {error && (
         <div className="flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/60 dark:text-red-300">
           <span>{error}</span>
@@ -372,26 +341,40 @@ export function DrawingsPage() {
         </div>
       )}
 
-      <div className="flex flex-col justify-between gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center">
-        <div className="text-sm text-muted-foreground">
-          {keyword ? (
-            <>
-              搜索「<span className="font-medium text-foreground">{keyword}</span>」的结果
-            </>
-          ) : view === 'trash' ? (
-            '按删除时间倒序'
-          ) : (
-            '按最近更新时间排序'
-          )}
+      <div className="moge-draw-toolbar">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => switchView('drawings')}
+            className="moge-chip"
+            data-active={view === 'drawings'}
+          >
+            全部绘图 {view === 'drawings' ? total : ''}
+          </button>
+          <button
+            type="button"
+            onClick={() => switchView('trash')}
+            className="moge-chip"
+            data-active={view === 'trash'}
+          >
+            回收站
+          </button>
+          <span className="ml-2 font-mono text-[10px] text-muted-foreground">
+            {keyword
+              ? `搜索「${keyword}」`
+              : view === 'trash'
+                ? '按删除时间倒序'
+                : '按最近更新时间排序'}
+          </span>
         </div>
-        <div className="relative w-full sm:w-72">
-          <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <div className="relative w-full sm:w-60">
+          <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={keywordInput}
             onChange={(e) => setKeywordInput(e.target.value)}
-            placeholder={view === 'trash' ? '搜索回收站绘图…' : '搜索绘图标题…'}
+            placeholder={view === 'trash' ? '搜索回收站绘图…' : '搜索绘图名称…'}
             aria-label={view === 'trash' ? '搜索回收站绘图' : '搜索绘图'}
-            className="pl-8"
+            className="moge-input pl-8"
           />
         </div>
       </div>
@@ -439,40 +422,28 @@ export function DrawingsPage() {
           </div>
         )
       ) : view === 'trash' ? (
-        <div
-          className={
-            'grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4' +
-            (loading ? ' opacity-60' : '')
-          }
-        >
+        <div className={'moge-draw-grid' + (loading ? ' opacity-60' : '')}>
           {trashItems.map((item) => {
             const restoring = busy === `restore:${item.id}`
             const purging = busy === `purge:${item.id}`
             return (
-              <article
-                key={item.id}
-                className="overflow-hidden rounded-xl border bg-card shadow-xs"
-              >
-                <div className="flex aspect-[16/10] w-full flex-col items-center justify-center gap-2 border-b bg-muted/30 p-2 text-xs text-muted-foreground">
-                  <Shapes className="size-10 opacity-25" strokeWidth={1.5} />
+              <article key={item.id} className="moge-card moge-draw-card border bg-card">
+                <div className="moge-draw-thumb moge-draw-trash-thumb">
+                  <Shapes strokeWidth={1.5} />
                   <span>删除于 {formatTime(item.deleted_at)}</span>
                 </div>
-                <div className="p-3.5">
-                  <div className="truncate font-medium" title={item.title}>
+                <div className="moge-draw-meta">
+                  <div className="moge-draw-name" title={item.title}>
                     {item.title || '未命名绘图'}
                   </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                    <span>{item.element_count} 个元素</span>
-                    <span aria-hidden>·</span>
-                    <span>{formatBytes(item.size_bytes)}</span>
-                    <span aria-hidden>·</span>
-                    <span>版本 {item.version}</span>
+                  <div className="moge-draw-sub">
+                    {item.element_count} 个元素 · {formatBytes(item.size_bytes)} · v{item.version}
                   </div>
-                  <div className="mt-3 flex items-center gap-2">
+                  <div className="mt-2.5 flex items-center gap-1.5">
                     <Button
                       variant="outline"
                       size="sm"
-                      className="flex-1"
+                      className="moge-btn h-8 flex-1 text-xs"
                       disabled={!!busy}
                       onClick={() => void handleRestore(item)}
                     >
@@ -482,7 +453,7 @@ export function DrawingsPage() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="text-destructive hover:text-destructive"
+                      className="moge-btn h-8 px-2 text-xs text-destructive hover:text-destructive"
                       disabled={!!busy}
                       onClick={() => setPurgeTarget(item)}
                     >
@@ -496,20 +467,12 @@ export function DrawingsPage() {
           })}
         </div>
       ) : (
-        <div
-          className={
-            'grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4' +
-            (loading ? ' opacity-60' : '')
-          }
-        >
+        <div className={'moge-draw-grid' + (loading ? ' opacity-60' : '')}>
           {items.map((item) => (
-            <article
-              key={item.id}
-              className="group overflow-hidden rounded-xl border bg-card shadow-xs transition-shadow hover:shadow-md"
-            >
+            <article key={item.id} className="moge-card moge-draw-card border bg-card">
               <button
                 type="button"
-                className="block aspect-[16/10] w-full overflow-hidden border-b bg-muted/30 p-2 text-left"
+                className="moge-draw-thumb block w-full text-left"
                 onClick={() => navigate(`/drawings/${item.id}/edit`)}
                 title={`打开「${item.title}」`}
               >
@@ -518,23 +481,21 @@ export function DrawingsPage() {
                   hasThumbnail={item.has_thumbnail}
                   accountId={accountId || undefined}
                   alt={`${item.title} 缩略图`}
+                  className="moge-draw-placeholder"
                 />
               </button>
-              <div className="flex items-start gap-2 p-3.5">
+              <div className="moge-draw-meta flex items-start gap-1">
                 <button
                   type="button"
                   className="min-w-0 flex-1 text-left"
                   onClick={() => navigate(`/drawings/${item.id}/edit`)}
                 >
-                  <div className="truncate font-medium hover:underline" title={item.title}>
+                  <div className="moge-draw-name hover:underline" title={item.title}>
                     {item.title || '未命名绘图'}
                   </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                    <span>{formatTime(item.updated_at)}</span>
-                    <span aria-hidden>·</span>
-                    <span>{item.element_count} 个元素</span>
-                    <span aria-hidden>·</span>
-                    <span>{formatBytes(item.size_bytes)}</span>
+                  <div className="moge-draw-sub">
+                    {formatTime(item.updated_at)} · {item.element_count} 个元素 ·{' '}
+                    {formatBytes(item.size_bytes)}
                   </div>
                 </button>
                 <DropdownMenu>
@@ -542,7 +503,9 @@ export function DrawingsPage() {
                     <Button
                       variant="ghost"
                       size="icon-sm"
+                      className="moge-btn -mt-0.5 size-7 shrink-0 text-muted-foreground"
                       title="更多操作"
+                      aria-label="更多操作"
                       disabled={busy === item.id || busy === `duplicate:${item.id}`}
                     >
                       {busy === `duplicate:${item.id}` ? (
@@ -583,14 +546,15 @@ export function DrawingsPage() {
       )}
 
       {total > 0 && (
-        <div className="flex flex-col items-center justify-between gap-2 rounded-xl border bg-card px-4 py-3 text-sm text-muted-foreground sm:flex-row">
+        <div className="moge-pagination flex flex-wrap items-center gap-3">
           <span>
             第 {page} / {totalPages} 页，共 {total} 个{view === 'trash' ? '回收站绘图' : '绘图'}
           </span>
-          <div className="flex gap-2">
+          <div className="flex gap-1.5">
             <Button
               variant="outline"
               size="sm"
+              className="moge-btn"
               disabled={page <= 1 || loading}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
             >
@@ -599,6 +563,7 @@ export function DrawingsPage() {
             <Button
               variant="outline"
               size="sm"
+              className="moge-btn"
               disabled={page >= totalPages || loading}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             >

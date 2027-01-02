@@ -2,10 +2,84 @@
 
 > 记录近期已完成事项、验证结果和后续待办；更完整的交接信息见 [handover.md](./handover.md)，历史审计遗留项见 [audit-report.md](./audit-report.md)。
 
-## 2026-12-31
+## 2027-01-02
 
 ### 已完成
 
+- **v1.3.0 发版**
+  - 同步 `VERSION`、`web/package.json`、`site-docs/package.json` 为 `1.3.0`
+  - 版本内容：方案 C「刊物便当」视觉体系与编辑器/文章/模板/绘图页布局对齐、文章库批量选中/移动分组/批量删除、模板市场、概览骨架屏；新增布局组件分类与 26 个信息/布局/日历/滚动卡片组件（50 → 76）；排版组件面板收藏/最近/搜索/预览与 Mermaid hover 实时预览；竞品借鉴 P0–P2（发布前检查、作者介绍、精选风格、图片画廊、富文本粘贴、命令面板、手动复制兜底、背景纹理）；文章标题复制与分组；文档站与设计稿同步
+  - 验证：`go test ./...`、`go vet ./...`、`pnpm -C web typecheck/lint/format:check/test:editor/llms:check/build`、`pnpm -C site-docs docs:build`、`core_mvp.py` 与 `drawings_mvp.py` 通过
+  - 发布流程：`develop` 合并到 `main` 并推送 Tag `v1.3.0`，由 GitHub Release 工作流构建 Windows/Linux 单二进制与校验和
+- **方案 C 视觉体系与页面设计稿落地**
+  - 新增 `web/src/theme-editorial.css` 并接入 `index.css`，按「刊物便当」方案重做 AppShell、登录页、概览与基础 UI 视觉；编辑器预览改为 PC / 手机设备框版式
+  - 对齐编辑器、文章库、模板与绘图页布局；新增 `docs/design/` 视觉设计稿与分析脚本
+  - 文章库新增复选框批量选中、全选本页、顶部选中浮动条、批量移动分组与批量移入回收站（确认弹窗）
+  - 「文章模板」页面更名「模板市场」；概览页 KPI、趋势图、快捷入口与最近文章增加骨架屏占位
+- **新增滚动内容卡片 `ScrollCard01`**
+  - 支持标题/副标题/eyebrow、固定高度滚动正文（Markdown，80–480px）、footer 标签`tags`与说明`footer`，不渲染无功能按钮
+  - 组件总数 75 → 76；`llms.txt` 自动生成；测试覆盖渲染、Markdown、标签/footer、无 `<button>` 与高度上限
+- **日历节气/节日/法定假日标记实施**
+  - 新增离线生成脚本 `web/scripts/generate-calendar-data.mjs` 与 `settings/calendarData.ts`（节气 2024–2035、节日 2024–2035、法定节假日休/班 2024–2027；devDependency `lunar-javascript@1.8.3` MIT）
+  - `Calendar01` 支持 `show_terms`、`show_festivals`、`show_holidays`、`mark`（日期/范围）、`legend`；标签优先级为自定义 mark > 节日 > 节气，休/班以徽标展示
+  - `test:editor` 覆盖标记测试；文档/文档站/研究记录同步
+- **日历节气/假日标记研究**
+  - 输出 `docs/editor-calendar-marks-research.md`：对比运行时库/离线静态数据表/公式方案，建议 P0 自定义标记、P1 节气与农历节日静态表、P2 法定节假日休/班（按年维护）；给出语法、优先级、东八区/布局兼容与测试要点（未实施）
+- **新增日历组件 `Calendar01`**
+  - 纯静态月历生成（UTC 日期计算，无外部库）：支持 `month: YYYY-MM`、`week_start: sunday/monday`、`locale: zh/en`、`highlight`/`range` 日期高亮、`show_adjacent`、`title`、`note`
+  - 固定 42 格（6 行）月视图，显示相邻月日期并可关闭；组件内日期居中圆点、主题主色高亮
+  - 组件总数 74 → 75；`llms.txt` 自动生成；测试覆盖闰年 2 月、周起始、英文月份、隐藏相邻月与非法月份
+  - 修复：自定义 `mark` 优先于自动节日/节气标签显示（如 2027-01-15 腊八节同日自定义标记不再被遮挡），`highlight/range` 与休/班徽标保持独立
+- **新增数据卡片组件 `MetricCards01`**
+  - 参考数据卡片布局新增：顶部指标名 + 趋势胶囊（↗/↘）、大数值、状态说明与补充说明；`columns` 支持 1/2 列并限制一行最多 2 个
+  - 组件总数 73 → 74；`llms.txt` 自动生成；文档、文档站与组件计数同步
+- **新增内容互动布局组件**
+  - 新增 `Steps02` 操作步骤卡片、`Chat01` 对话记录、`Profile01` 作者名片、`Cta01` 关注引导、`Alert01` 提示条（default/info/success/warning/error），归入「布局」分类
+  - 组件总数 68 → 73；`llms.txt` 自动生成；文档与组件计数同步
+- **新增落地页信息布局组件**
+  - 新增 `Verdict01` 最终判断、`People01` 核心角色、`Cases01` 案例精选、`Pricing01` 方案组合、`Faq01` 常见问题，归入「布局」分类
+  - 支持 eyebrow/title/body、姓名/职责/说明/accent、指标胶囊、价格方案、FAQ 列表；`llms.txt` 自动生成；组件总数 63 → 68
+- **新增信息布局组件（参考截图）**
+  - 新增 `Cards01` 模块卡片、`Metrics01` 关键指标、`Thesis01` 观点信息卡、`Audience01` 适合人群，归入「布局」分类
+  - 支持标题/2–3 列卡片网格、标签/标题/说明/强调（accent）字段；`llms.txt` 自动生成 Layout 分节；组件总数 59 → 63
+  - 文档与组件计数同步；`test:editor` 覆盖全部组件示例渲染
+- **编辑器布局组件 P0–P2 实施**
+  - 新增独立「布局」面板大类（`PackagesCategoryEnum.LAYOUT`）与 9 个布局组件：Spacer01、Divider01、Columns01、ImageText01、LayoutBox01、Callout01、Steps01、Compare01、StatGrid01
+  - 新增「插入 → 图文混排」弹窗（`ImageTextInsertDialog`），从当前公众号图片库选图并填写标题/正文/位置/宽度
+  - `llms.txt` 自动生成增加 Layout 分节；组件总数 50 → 59；`test:editor` 校验通过；文档/组件计数同步
+  - 待真机验证：Spacer 高度、Columns/Compare/ImageText 手机端宽度与换行、Callout/Steps 样式
+- **编辑器布局组件研究与规划**
+  - 输出 `docs/editor-layout-components-research.md`：盘点现有组件缺口，提出独立「布局」面板大类与 P0（Spacer01、Divider01、Columns01、ImageText01）/ P1（LayoutBox01、Callout01、Steps01、Compare01）/ P2（StatGrid01、Align01）组件规格、语法、公众号兼容约束与真机验证清单（未实施）
+- **竞品借鉴 P0–P2 落地**
+  - P0：发布前检查（`lib/preflight.ts` + `PreflightDialog`：图片地址审计/宽表格/外链/背景图，支持复制外链地址清单与继续复制/导出）；文末作者介绍（`utils/markdown/authorIntro.ts`，StylePanel 页面页开关与文本，随 style 保存并进入预览/复制/导出）；精选风格预设（`stylePresets.ts`，StylePanel 一键应用 6 套原创风格组合）
+  - P1：图片画廊围栏组件 `Gallery01`（左右滑动/竖排，插入弹窗从图片库多选）与 `llms.txt`/测试计数更新为 50；富文本粘贴转 Markdown（`lib/pasteMarkdown.ts`，MarkdownEditor paste 事件，保留纯 Markdown 粘贴）；复制失败手动复制弹窗（`ManualCopyDialog`）；快捷命令面板（`CommandPalette`，`Ctrl/⌘+Shift+P`）
+  - P2：背景纹理预设（`lib/backgroundPatterns.ts`，网格/点阵/横线/纸纹/暖色/雾蓝渐变，StylePanel 页面页）；文档同步 README/architecture/frontend/editor-design/handover/site-docs 组件计数 49→50 与新功能说明
+  - 测试：`test:editor` 新增 preflight 与富文本粘贴测试；`pnpm -C web typecheck/lint/format:check/test:editor/build` 通过；Playwright 验证发布前检查、快捷命令、精选风格、作者介绍、图片画廊插入
+  - 真机验证：用户确认图片画廊「左右滑动」在微信公众号推文中可正常左右滑动
+- **竞品研究：泽安文译（zean-wenyi）**
+  - 输出 `docs/zean-wenyi-research.md`：梳理 16 套主题/18 种标题样式、多图排布、发布前检查、富文本粘贴、复制兜底、命令面板、源码映射与 AI 排版 Skill；对比墨格现状并给出 P0–P2 借鉴建议（发布前检查、作者签名、精选主题/标题预设、多图画廊、富文本粘贴、剪贴板兜底等）
+  - 明确许可证边界：泽安为 AGPL-3.0，墨格为 MIT，不复制其源码/样式/文案，仅按产品思路独立实现
+- **文章库：标题复制与文章分组**
+  - 文章库标题右侧增加复制图标（`copyText`，成功/失败 toast）；新增「分组」列，点击分组徽标打开设置文章分组弹窗
+  - 文章分组后端：`doc.Article`/`store.Meta` 增加 `group`，`articles` 表增加 `group_name` 及迁移、`article_groups` 表；支持分组列表/新建/重命名/删除与单篇移动；重命名/删除同步改写文章（含回收站文章）front matter；`Reindex()` 从 front matter 自动注册分组；分组名 1-24 字且禁止保留名 `all`/`__ungrouped__`
+  - API：`GET/POST/PUT/DELETE /api/article-groups`、`PUT /api/articles/{id}/group`、`GET /api/articles?group=...`；备份通过文章 front matter 保留分组归属
+  - 前端文章库：状态标签 + 分组筛选 Select + 管理分组弹窗 + 移动分组弹窗；新增 `components/articles/ArticleGroupDialogs.tsx`
+  - 测试：Go store/httpapi 新增分组 CRUD/筛选/重命名/删除/Reindex 测试；Playwright 验证复制标题、新建/重命名/删除分组、按分组筛选、移动分组与编辑器保存保留分组；文档同步 `api.md`、`data-model.md`、`frontend.md`、`site-docs/guide/articles.md`
+- **排版组件面板与 Mermaid 预览专项审计**
+  - 输出 `docs/audit-2026-12-31-editor-panel.md`：功能/安全/性能/可访问性审计与验证记录
+  - 修复：收藏空状态文案方向、星标改用 `text-warning` token 且点击区域扩大到 24px、预览切换 key 重新挂载避免闪帧、窗口 resize 关闭浮层、加载态增加 `role="status"`、同步规划文档旧描述
+  - 验证通过：`go test ./...`/`go vet ./...`、前端 typecheck/lint/format:check/test:editor/build、`site-docs docs:build`、`core_mvp.py`、`drawings_mvp.py` 与面板/Mermaid 专项 Playwright 检查
+- **Mermaid 组件 hover 预览实时渲染**
+  - `ComponentPreview.tsx` 对 Mermaid 占位节点调用 `hydrateComponents` 实时渲染 SVG，增加加载骨架与失败回退源码，Mermaid 浮层宽度 400px
+  - 新增 `lib/mermaidPreviewCache.ts`：按源码 + 主题/主色/字体/字号做 30 条 LRU 缓存；`lib/mermaidRuntime.ts` 增加全局串行渲染队列，避免文章预览/复制导出/hover 预览并发渲染冲突
+  - `test-editor-components.mjs` 增加缓存 key 与 LRU 淘汰测试；Playwright 验证首次渲染约 860ms、缓存命中约 322ms、切换模板与主题重渲染正常
+- **排版组件面板 P0–P2 功能扩展**
+  - `ComponentPanel`：标题栏移除副标题；视图 Tab 改为「全部 / 收藏 / 最近」并显示计数；全部视图保留分类折叠并增加收起/展开全部；搜索跨全部组件、自动展开命中分组、关键词高亮与清除按钮；收藏星标、最近使用（上限 12、清空）与空状态
+  - 新增 `componentPanelState.ts`（localStorage 偏好校验/去重/截断/未知 key 过滤与收藏/最近/折叠纯函数）和 `ComponentPreview.tsx`（hover/focus 延迟按需示例预览，复用当前主题样式，Mermaid 显示占位提示）
+  - `test-editor-components.mjs` 增加偏好校验与收藏/最近/折叠测试；Playwright 验证视图切换、收藏/最近持久化、搜索与预览浮层；`typecheck`/`lint`/`format:check`/`test:editor`/`build` 通过
+  - 同步文档：`docs/editor-component-panel-plan.md`（标记 P0–P2 完成）、`docs/frontend.md`、`docs/editor-design.md`、`site-docs/guide/templates.md`
+- **排版组件面板扩展研究规划**
+  - 新增 `docs/editor-component-panel-plan.md`：分析 Tab 与分类折叠重叠、状态不持久、卡片辨识度等问题，提出「全部/收藏/最近」智能视图 + 分类折叠、收藏/最近使用、localStorage 偏好与 P0–P3 分阶段方案（未实施）
 - **新增编辑器组件开发指南**
   - 新增 `docs/editor-component-guide.md`：梳理围栏组件/Snippet 定义、同分类与新分类登记、测试组件总数、`llms.txt` 生成与校验、异步组件水合、样式/安全约定、文档同步与排查
   - 在 `docs/README.md`、`docs/development.md` 与 `docs/editor-component-extension-plan.md` 中添加入口
@@ -139,10 +213,15 @@
 
 ## 待办
 
+### 发布与上线
+
+- [ ] 发布 v1.3.0：`develop` 当前领先 `main`（组件面板 P0–P2、Mermaid hover 实时预览、面板专项审计修复与文档尚未发布）；按 `docs/release.md` 递增版本、合并 `main`、打 Tag 并确认 Release 产物
+- [ ] 部署环境上线检查：HTTPS 反向代理与 HSTS、`-allow-public`、真实 IP 限流、数据目录权限 0700/0600、生产数据目录初始化、清理开发测试数据、目标浏览器（Chrome/Edge/Safari/Firefox）人工冒烟，详见 `docs/final-audit-2026-12-31.md` 第 5 节
+
 ### 功能待办
 
-- [ ] 文章库：标题增加复制图标
-- [ ] 文章增加分组能力
+- [x] 文章库：标题增加复制图标
+- [x] 文章增加分组能力
 
 ### 编辑器组件扩展机制改进（见 `editor-component-extension-plan.md` 第 5 节）
 
@@ -164,6 +243,7 @@
 
 - [x] 将绘图之外的临时 Playwright 回归脚本整理为仓库内自动化 E2E 用例并接入 CI（`scripts/e2e/core_mvp.py`，CI `e2e` job 同时运行 core 与 drawings）
 - [x] 引入 ESLint / Prettier 检查并接入 CI
+- [ ] 将组件面板（收藏/最近/搜索/预览）与 Mermaid hover 渲染的 Playwright 检查纳入仓库 E2E 与 CI（当前为临时脚本验证）
 - [ ] 进一步适配 Mermaid SVG 粘贴到微信公众号后台的兼容性（当前优先保证预览与导出正确）
 - [x] 拆分图片库大组件 `ImageLibraryModal.tsx` 为 hooks 与独立弹窗组件
 - [x] ~~提供包含图片库、回收站、头像的「完整公众号备份」~~ — 2026-12-31 已确认不需要：回收站/图片库/头像不纳入备份
@@ -172,6 +252,9 @@
 
 - [ ] 清理历史遗留的 per-account `store` 中 `presets/settings` 表与旧方法（当前全局配置以 `app.db` 为准）
 - [ ] 图片库全量列表增加分页或虚拟滚动，优化大图片量体验
-- [ ] 编辑器长文输入性能优化（预览渲染 debounce / CSS 缓存 / Web Worker）
+- [ ] 编辑器长文输入性能优化：评估 Web Worker 渲染或增量 Markdown 解析（120ms 防抖与 CSS 解析缓存已完成）
 - [ ] 低风险安全项整改：静态 `/uploads`、`/avatars` 访问策略、数据文件权限、登录页返回管理员用户名策略，详见 `docs/security.md` 第 9 节
-- [ ] 组件数量/界面变更后重新生成文档站截图
+- [ ] 组件数量/界面变更后重新生成文档站截图（组件面板已改为全部/收藏/最近视图与示例预览）
+- [ ] 组件面板 P3 暂缓项：键盘导航、收藏拖拽排序、使用频率推荐、服务端同步、组件参数表单化（待明确需求）
+- [ ] 组件面板宽度/响应式进一步优化（当前保持 246px 默认，可选）
+- [ ] 其他性能债务：`Store.Reindex()` 增量/延迟重建、绘图历史版本异步归档、备份临时文件磁盘监控

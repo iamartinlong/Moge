@@ -1,60 +1,89 @@
 @import 'tailwindcss';
+@import './theme-editorial.css';
 
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: #f6f8f7;
-  --foreground: #13221f;
+  /* 方案 C · 刊物便当（Editorial Bento）：温纸底 + 墨青主色 + 朱砂标题线 */
+  --background: #f8f7f3;
+  --foreground: #171b18;
   --card: #ffffff;
-  --card-foreground: #13221f;
+  --card-foreground: #171b18;
   --popover: #ffffff;
-  --popover-foreground: #13221f;
-  --primary: #0f766e;
+  --popover-foreground: #171b18;
+  --primary: #0b5f57;
   --primary-foreground: #ffffff;
-  --secondary: #eaf2ef;
-  --secondary-foreground: #133b36;
-  --muted: #eef4f2;
-  --muted-foreground: #5f746e;
-  --accent: #e3f2ee;
+  --secondary: #f5f2ea;
+  --secondary-foreground: #171b18;
+  --muted: #f5f2ea;
+  --muted-foreground: #666e66;
+  --accent: #e6f1ec;
   --accent-foreground: #0b5f57;
-  --destructive: #e5484d;
+  --destructive: #c04435;
   --destructive-foreground: #ffffff;
-  --border: #dfe8e4;
-  --input: #dfe8e4;
-  --ring: #5eada2;
-  --sidebar: #f0f5f3;
-  --sidebar-foreground: #13221f;
-  --sidebar-border: #dbe6e1;
-  --success: #16a34a;
-  --warning: #d98b2b;
-  --radius: 0.625rem;
+  --border: #e5e0d4;
+  --input: #dcd7cc;
+  --ring: #0b5f57;
+  --sidebar: #f0ede5;
+  --sidebar-foreground: #171b18;
+  --sidebar-border: #e5e0d4;
+  --success: #277750;
+  --warning: #b87d2a;
+  --radius: 0.875rem;
+
+  --moge-ink-3: #8d948b;
+  --moge-surface-2: #f5f2ea;
+  --moge-surface-active: #f8f6f1;
+  --moge-vermilion: #c15b3b;
+  --moge-tint-1: #e6f1ec;
+  --moge-tint-1-line: #cfe3db;
+  --moge-tint-2: #fbf0e7;
+  --moge-tint-2-line: #f0dcce;
+  --moge-tint-3: #eff0e6;
+  --moge-tint-3-line: #e0e2d2;
+  --moge-shadow: 0 2px 4px rgba(28, 30, 24, 0.035), 0 12px 28px rgba(28, 30, 24, 0.06);
+  --moge-btn-r: 8px;
+  --moge-font-serif: 'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', Georgia, serif;
+  --moge-font-mono: 'SF Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 .dark {
-  --background: #0b1513;
-  --foreground: #eef7f4;
-  --card: #11201c;
-  --card-foreground: #eef7f4;
-  --popover: #11201c;
-  --popover-foreground: #eef7f4;
-  --primary: #2fc4b2;
-  --primary-foreground: #062521;
-  --secondary: #1a2f2a;
-  --secondary-foreground: #eef7f4;
-  --muted: #182b26;
-  --muted-foreground: #9ab5ad;
-  --accent: #173a33;
-  --accent-foreground: #d9f5ee;
-  --destructive: #f1666a;
+  --background: #141816;
+  --foreground: #eaede8;
+  --card: #1c221e;
+  --card-foreground: #eaede8;
+  --popover: #1c221e;
+  --popover-foreground: #eaede8;
+  --primary: #4fb3a2;
+  --primary-foreground: #0b1d19;
+  --secondary: #222924;
+  --secondary-foreground: #eaede8;
+  --muted: #222924;
+  --muted-foreground: #9aa69d;
+  --accent: #18302b;
+  --accent-foreground: #7cd3c3;
+  --destructive: #e08867;
   --destructive-foreground: #1b0708;
-  --border: #223b34;
-  --input: #223b34;
-  --ring: #3e8f82;
-  --sidebar: #0e1a17;
-  --sidebar-foreground: #eef7f4;
-  --sidebar-border: #1e342e;
-  --success: #3dd68c;
-  --warning: #f0a94a;
+  --border: #2a312c;
+  --input: #343c36;
+  --ring: #4fb3a2;
+  --sidebar: #101412;
+  --sidebar-foreground: #eaede8;
+  --sidebar-border: #2a312c;
+  --success: #63c293;
+  --warning: #d8a354;
+
+  --moge-ink-3: #76837a;
+  --moge-surface-2: #222924;
+  --moge-surface-active: #1a201c;
+  --moge-vermilion: #e08867;
+  --moge-tint-1: #18302b;
+  --moge-tint-1-line: #274941;
+  --moge-tint-2: #30231e;
+  --moge-tint-2-line: #4a342a;
+  --moge-tint-3: #242a20;
+  --moge-tint-3-line: #343b2e;
+  --moge-shadow: 0 2px 5px rgba(0, 0, 0, 0.2), 0 14px 32px rgba(0, 0, 0, 0.28);
 }
 
 @theme inline {
@@ -87,8 +116,10 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --font-sans:
-    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
-    'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    'Inter', 'SF Pro Display', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-serif: var(--moge-font-serif);
+  --font-mono: var(--moge-font-mono);
 }
 
 @layer base {
@@ -266,4 +297,9 @@
 }
 .selection-bar-in {
   animation: selection-bar-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 图片画廊：隐藏桌面预览的横向滚动条，保留触摸/触控板滑动 */
+.moge-gallery-track::-webkit-scrollbar {
+  display: none;
 }

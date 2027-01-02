@@ -17,6 +17,7 @@ type Article struct {
 	Summary  string         `yaml:"summary"`
 	Author   string         `yaml:"author,omitempty"`
 	Status   string         `yaml:"status"`
+	Group    string         `yaml:"group,omitempty"`
 	PresetID string         `yaml:"preset_id,omitempty"`
 	Style    map[string]any `yaml:"style,omitempty"`
 	Body     string         `yaml:"-"`

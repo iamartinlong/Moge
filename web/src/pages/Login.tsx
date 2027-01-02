@@ -105,11 +105,8 @@ export function LoginPage() {
   return (
     <div className="grid min-h-screen bg-background lg:grid-cols-2">
       {/* 左：品牌与 slogan */}
-      <div className="relative hidden flex-col justify-between overflow-hidden bg-[#07231f] p-10 text-white lg:flex">
+      <div className="moge-login-brand relative hidden flex-col justify-between overflow-hidden bg-[#07231f] p-10 text-white lg:flex">
         <div className="brand-grid pointer-events-none absolute inset-0 opacity-70" />
-        <div className="pointer-events-none absolute -left-24 top-1/4 size-[420px] rounded-full bg-[#0f766e]/55 blur-[110px]" />
-        <div className="pointer-events-none absolute -right-16 bottom-0 size-[340px] rounded-full bg-[#e07a5f]/25 blur-[100px]" />
-        <div className="pointer-events-none absolute right-1/4 top-16 size-40 rounded-full bg-[#2fc4b2]/20 blur-[80px]" />
 
         <div className="relative">
           <BrandLockup inverted />
@@ -119,7 +116,7 @@ export function LoginPage() {
           <div className="mb-5 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs text-teal-50/80">
             <Sparkles className="size-3.5 text-[#f2a65a]" /> MOGE · 为公众号创作者而生的排版工作台
           </div>
-          <h1 className="text-[42px] font-semibold leading-[1.25] tracking-tight">
+          <h1 className="moge-login-title font-semibold leading-[1.25] tracking-tight">
             落笔有章，
             <br />
             排版有格。
@@ -168,7 +165,7 @@ export function LoginPage() {
           </div>
 
           <div className="mb-7">
-            <h2 className="text-2xl font-semibold tracking-tight">
+            <h2 className="font-serif text-2xl font-semibold tracking-tight">
               {isSetup ? '首次使用，设置管理员密码' : '登录你的账号'}
             </h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">

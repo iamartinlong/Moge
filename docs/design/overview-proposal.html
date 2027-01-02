@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>概览页改造方案 · 快捷入口 / 最近文章</title>
+<style>
+:root{
+  --sans:"Inter","SF Pro Display",ui-sans-serif,system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  --serif:"Songti SC","Noto Serif SC","Source Han Serif SC",Georgia,serif;
+  --mono:"SF Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+button{cursor:pointer;font:inherit;color:inherit}
+body{font:14px/1.6 var(--sans);background:#EAE7DF;color:#171B18;-webkit-font-smoothing:antialiased;transition:background .25s,color .25s}
+body.dark{background:#0E1210;color:#EAEDE8}
+.wrap{max-width:1360px;margin:0 auto;padding:28px 28px 90px}
+
+/* 文档头 */
+.dh{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:24px}
+.eyebrow{font:600 10px var(--mono);letter-spacing:.2em;color:#C15B3B}
+.dh h1{margin:6px 0 7px;font:600 30px/1.25 var(--serif);letter-spacing:.01em}
+.dh p{margin:0;font-size:12.5px;color:#666E66;max-width:860px}
+body.dark .dh p{color:#95A098}
+.dh-acts{display:flex;gap:8px;flex:none}
+.tb{border:1px solid #D5D0C4;background:#FCFBF8;border-radius:7px;padding:7px 13px;font-size:12px}
+body.dark .tb{background:#1C221E;border-color:#323A34;color:#EAEDE8}
+.tb.on{background:#0B5F57;border-color:#0B5F57;color:#fff}
+body.dark .tb.on{background:#2E8C7E;border-color:#2E8C7E;color:#0B1D19}
+
+/* 章节 */
+.sec{margin-top:34px}
+.sec-h{display:flex;align-items:baseline;gap:12px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #D7D2C6}
+body.dark .sec-h{border-color:#2A312C}
+.sec-h .n{font:600 11px var(--mono);color:#C15B3B;letter-spacing:.1em}
+.sec-h h2{margin:0;font:600 19px/1.3 var(--serif)}
+.sec-h .sub{font-size:12px;color:#666E66;margin-left:auto}
+body.dark .sec-h .sub{color:#95A098}
+
+/* 诊断表 */
+.diag{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.dbox{background:#FCFBF8;border:1px solid #DEDAD0;border-radius:12px;padding:18px 20px;box-shadow:0 2px 4px rgba(28,30,24,.03),0 10px 24px rgba(28,30,24,.05)}
+body.dark .dbox{background:#1C221E;border-color:#2A312C}
+.dbox h3{margin:0 0 8px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.dbox h3 em{font:600 10px var(--mono);font-style:normal;color:#C15B3B;letter-spacing:.1em}
+.dbox ul{margin:0;padding-left:18px;font-size:12.5px;color:#666E66}
+body.dark .dbox ul{color:#9AA69D}
+.dbox li{margin:5px 0}
+.dbox b{color:#171B18;font-weight:600}
+body.dark .dbox b{color:#EAEDE8}
+.dbox .cnt{display:inline-block;margin-top:12px;font:600 11px var(--mono);padding:5px 10px;border-radius:6px;background:#FBF0E7;color:#C15B3B}
+body.dark .dbox .cnt{background:#30231E;color:#E08867}
+
+/* 方案陈列 */
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.case{background:#FCFBF8;border:1px solid #DEDAD0;border-radius:13px;padding:0;overflow:hidden;box-shadow:0 2px 4px rgba(28,30,24,.03),0 10px 24px rgba(28,30,24,.05)}
+body.dark .case{background:#1C221E;border-color:#2A312C}
+.case-h{padding:14px 17px;border-bottom:1px solid #E5E0D4;display:flex;align-items:center;gap:8px}
+body.dark .case-h{border-color:#2A312C}
+.case-h .k{font:600 10px var(--mono);color:#C15B3B;letter-spacing:.1em}
+.case-h .t{font-size:13px;font-weight:600}
+.case-h .rec{margin-left:auto;font:600 10px var(--mono);padding:3px 8px;border-radius:5px;background:#E6F1EC;color:#0B5F57}
+body.dark .case-h .rec{background:#18302B;color:#7CD3C3}
+.case-stage{padding:18px;background:#F3F0E9;display:flex;justify-content:center}
+body.dark .case-stage{background:#141816}
+.case-note{padding:12px 17px 15px;font-size:11.5px;color:#666E66;border-top:1px solid #E5E0D4}
+body.dark .case-note{color:#9AA69D;border-color:#2A312C}
+
+/* 共享设计 token（方案 C 刊物便当） */
+.kit{
+  --bg:#F8F7F3; --side:#F0EDE5; --surface:#FFFFFF; --surface-2:#F5F2EA;
+  --tint-1:#E6F1EC; --tint-1-line:#CFE3DB; --tint-2:#FBF0E7; --tint-2-line:#F0DCCE; --tint-3:#EFF0E6; --tint-3-line:#E0E2D2;
+  --ink:#171B18; --ink-2:#666E66; --ink-3:#8D948B;
+  --accent:#0B5F57; --accent-2:#0F766E; --accent-ink:#fff; --vermilion:#C15B3B; --ok:#277750; --warn:#B87D2A;
+  --line:#E5E0D4; --card-r:14px; --btn-r:8px; --gap:14px;
+  --shadow:0 2px 4px rgba(28,30,24,.035),0 12px 28px rgba(28,30,24,.06);
+  background:var(--bg);color:var(--ink);
+}
+body.dark .kit{
+  --bg:#141816; --side:#101412; --surface:#1C221E; --surface-2:#222924;
+  --tint-1:#18302B; --tint-1-line:#274941; --tint-2:#30231E; --tint-2-line:#4A342A; --tint-3:#242A20; --tint-3-line:#343B2E;
+  --ink:#EAEDE8; --ink-2:#9AA69D; --ink-3:#76837A;
+  --accent:#4FB3A2; --accent-2:#3EC2AE; --accent-ink:#0B1D19; --vermilion:#E08867; --ok:#63C293; --warn:#D8A354;
+  --line:#2A312C; --shadow:0 2px 5px rgba(0,0,0,.2),0 14px 32px rgba(0,0,0,.28);
+}
+.qbox{width:300px;background:var(--surface);border:1px solid var(--line);border-radius:var(--card-r);box-shadow:var(--shadow);overflow:hidden}
+.qhead{display:flex;align-items:center;justify-content:space-between;padding:14px 15px 10px}
+.qhead h4{margin:0;font-size:14px;font-weight:600}
+.qhead .hint{font:10px var(--mono);letter-spacing:.1em;color:var(--ink-3)}
+.qbody{padding:0 12px 12px}
+.ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+/* Q1 主次便当 */
+.q-hero{display:block;text-decoration:none;background:var(--tint-1);border:1px solid var(--tint-1-line);border-radius:10px;padding:13px 14px 12px;color:var(--ink);transition:.18s}
+.q-hero:hover{background:var(--tint-1);border-color:var(--accent)}
+.q-hero-top{display:flex;justify-content:space-between;align-items:center;color:var(--accent);margin-bottom:10px}
+.q-hero-top .go{font-size:14px;transition:transform .18s}
+.q-hero:hover .go{transform:translate(2px,-2px)}
+.q-hero-title{font-size:14px;font-weight:600;color:var(--accent)}
+.q-hero-desc{font-size:11px;color:var(--ink-2);margin-top:2px}
+.q-lines{display:flex;flex-direction:column;gap:5px;margin-top:12px}
+.q-lines i{display:block;height:3px;border-radius:2px;background:var(--accent);opacity:.18}
+.q-lines i:nth-child(2){width:86%}
+.q-lines i:nth-child(3){width:56%;height:2px;opacity:.12}
+.q-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.q-mini{display:flex;flex-direction:column;gap:3px;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:var(--surface);transition:.18s}
+.q-mini:hover{background:var(--surface-2);border-color:var(--accent)}
+.q-mini .ico{color:var(--accent);margin-bottom:3px}
+.q-mini b{font-size:12px;font-weight:600}
+.q-mini small{font-size:10px;color:var(--ink-3);white-space:nowrap}
+.q-foot{display:flex;align-items:center;justify-content:space-between;text-decoration:none;color:var(--ink-2);padding:11px 5px 2px;font-size:12px}
+.q-foot span:last-child{font:600 11px var(--mono);color:var(--accent)}
+.q-foot em{font-style:normal;color:var(--ink-3);margin-left:5px}
+
+/* Q2 2×2 磁贴 */
+.q-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.q-tile{display:flex;flex-direction:column;text-decoration:none;color:var(--ink);border-radius:10px;padding:13px 12px;min-height:106px;border:1px solid transparent;transition:.18s}
+.q-tile:hover{transform:translateY(-1px)}
+.q-tile:nth-child(1){background:var(--tint-1);border-color:var(--tint-1-line)}
+.q-tile:nth-child(2){background:var(--tint-2);border-color:var(--tint-2-line)}
+.q-tile:nth-child(3){background:var(--tint-3);border-color:var(--tint-3-line)}
+.q-tile:nth-child(4){background:var(--surface-2);border-color:var(--line)}
+.q-tile .top{display:flex;justify-content:space-between;align-items:center;color:var(--accent);margin-bottom:auto}
+.q-tile .top span{font-size:12px;color:var(--ink-3)}
+.q-tile b{font-size:12.5px;font-weight:600;margin-top:14px}
+.q-tile small{font-size:10px;color:var(--ink-2);margin-top:2px}
+.q-tile .num{font:600 13px var(--mono);color:var(--accent);margin-top:14px}
+
+/* Q3 去线目录 */
+.q-list{display:flex;flex-direction:column;gap:2px;padding:0 4px}
+.q-row{display:flex;align-items:center;gap:10px;padding:11px 10px;border-radius:8px;text-decoration:none;color:var(--ink);font-size:13px;transition:.15s}
+.q-row:hover{background:var(--surface-2)}
+.q-row .ico{color:var(--accent)}
+.q-row .ar{margin-left:auto;color:var(--ink-3);font-size:13px}
+.q-row.stat{color:var(--ink-2);font-size:12px}
+.q-row.stat b{font:600 11px var(--mono);color:var(--accent);margin-left:auto}
+
+/* 最近文章共用 */
+.rbox{background:var(--surface);border:1px solid var(--line);border-radius:var(--card-r);box-shadow:var(--shadow);overflow:hidden}
+.rhead{display:flex;align-items:center;justify-content:space-between;padding:15px 18px 8px}
+.rhead h4{margin:0;font-size:14px;font-weight:600}
+.rhead .tx{border:0;background:transparent;color:var(--accent);font-size:12px}
+.state{display:inline-flex;align-items:center;gap:6px;font-size:11px;white-space:nowrap;color:var(--ink-2)}
+.state i{width:6px;height:6px;border-radius:50%;background:var(--ok)}
+.state.draft i{background:var(--warn)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--ink-2)}
+
+/* R1 双行条目（推荐） */
+.r1-list{padding:0 6px 10px}
+.r1-item{display:block;text-decoration:none;color:var(--ink);padding:11px 12px;border-radius:9px;transition:.15s}
+.r1-item:hover{background:var(--surface-2)}
+.r1-row1{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+.r1-title{font-size:14px;font-weight:600}
+.r1-act{font-size:11.5px;color:var(--ink-3);white-space:nowrap;flex:none}
+.r1-item:hover .r1-act{color:var(--accent)}
+.r1-row2{display:flex;align-items:center;gap:8px;margin-top:5px;font-size:11px;color:var(--ink-3)}
+.r1-row2 .dot{opacity:.45}
+
+/* R2 去线留白表格 */
+.r2 table{width:100%;border-collapse:collapse}
+.r2 th{text-align:left;font:600 10px var(--mono);letter-spacing:.1em;color:var(--ink-3);padding:8px 18px 6px;white-space:nowrap}
+.r2 td{padding:14px 18px;vertical-align:middle}
+.r2 tbody tr:hover td{background:var(--surface-2)}
+.r2 tbody tr:first-child:hover td:first-child{border-radius:8px 0 0 8px}
+.r2 tbody tr:first-child:hover td:last-child{border-radius:0 8px 8px 0}
+.r2 .ct{font-size:13.5px;font-weight:600}
+.r2 .cs{font-size:11px;color:var(--ink-3);margin-top:2px}
+.r2 .txt{font-size:11.5px;color:var(--ink-3)}
+
+/* R3 三列稿纸卡 */
+.r3-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:4px 16px 16px}
+.r3-card{display:flex;flex-direction:column;text-decoration:none;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;transition:.16s}
+.r3-card:hover{border-color:var(--accent);background:var(--surface-2)}
+.r3-card b{font-size:13px;font-weight:600;line-height:1.45;margin-top:9px}
+.r3-card small{font-size:11px;color:var(--ink-3);margin-top:5px;line-height:1.5}
+.r3-foot{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:12px;font-size:10.5px;color:var(--ink-3)}
+.r3-foot em{font-style:normal;color:var(--accent)}
+
+/* 整页预览 */
+.full-box{border:1px solid #D7D2C6;border-radius:14px;overflow:hidden;box-shadow:0 24px 60px rgba(28,30,24,.14)}
+body.dark .full-box{border-color:#2A312C}
+.stage{display:flex;min-height:650px}
+.sside{width:196px;flex:none;background:var(--side);border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column}
+.sbrand{display:flex;align-items:center;gap:8px;padding:4px 8px 16px;font-weight:600;font-size:13px}
+.smark{width:22px;height:22px;border-radius:5px;background:var(--accent);display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:5px}
+.smark i{background:rgba(255,255,255,.65);border-radius:1px}
+.smark i:last-child{background:#C15B3B}
+.snav{display:flex;flex-direction:column;gap:2px}
+.snav a{padding:7px 9px;border-radius:7px;text-decoration:none;color:var(--ink-2);font-size:12px;display:flex;align-items:center;gap:8px}
+.snav a.on{background:var(--surface);color:var(--accent);font-weight:600;border:1px solid var(--line)}
+.smain{flex:1;min-width:0;padding:22px 24px 28px}
+.phead{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:18px}
+.phead h1{margin:4px 0 3px;font:600 24px/1.25 var(--serif)}
+.phead p{margin:0;font-size:11.5px;color:var(--ink-3)}
+.pacts{display:flex;gap:8px}
+.btn{border-radius:var(--btn-r);padding:7px 13px;font-size:12px;border:1px solid var(--line);background:var(--surface)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.kpis{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:var(--gap);margin-bottom:var(--gap)}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--card-r);padding:15px 17px;box-shadow:var(--shadow)}
+.kpi:first-child{grid-column:span 2;background:var(--tint-1);border-color:var(--tint-1-line)}
+.kpi:nth-child(2){background:var(--tint-2);border-color:var(--tint-2-line)}
+.kpi:nth-child(4){background:var(--tint-3);border-color:var(--tint-3-line)}
+.kpi .k{font-size:11px;color:var(--ink-2)}
+.kpi:first-child .k,.kpi:first-child .v{color:var(--accent)}
+.kpi .v{font:600 27px/1.2 var(--mono);margin:5px 0 3px;letter-spacing:-.03em}
+.kpi:first-child .v{font-size:42px}
+.kpi .m{font-size:10.5px;color:var(--ink-3)}
+.mid{display:grid;grid-template-columns:1fr 300px;gap:var(--gap);margin-bottom:var(--gap)}
+.trend{background:var(--surface);border:1px solid var(--line);border-radius:var(--card-r);box-shadow:var(--shadow);padding:15px 17px 14px}
+.trend-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.trend-h h3{margin:0;font-size:14px;font-weight:600}
+.bars{display:flex;align-items:flex-end;gap:11px;height:130px;border-bottom:1px solid var(--line);padding:0 4px}
+.bars .b{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative}
+.bars .b i{display:block;min-height:4px;border-radius:6px 6px 0 0;background:linear-gradient(180deg,#0F766E,#0B5F57)}
+.bars .b.hi i{background:linear-gradient(180deg,#E07A5F,#C15B3B)}
+.bars .b span{position:absolute;top:-18px;left:0;right:0;text-align:center;font:10px var(--mono);color:var(--ink-3)}
+.days{display:flex;gap:11px;padding:7px 4px 0}
+.days span{flex:1;text-align:center;font:10px var(--mono);color:var(--ink-3)}
+
+/* B 液态玻璃映射（仅整页预览切换） */
+.kit.scheme-b{
+  --bg:#EFF4F7; --side:rgba(255,255,255,.55); --surface:rgba(255,255,255,.86); --surface-2:rgba(255,255,255,.62);
+  --tint-1:rgba(226,247,242,.86); --tint-1-line:rgba(255,255,255,.9); --tint-2:rgba(255,238,226,.86); --tint-2-line:rgba(255,255,255,.9); --tint-3:rgba(236,240,250,.86); --tint-3-line:rgba(255,255,255,.9);
+  --ink:#142029; --ink-2:#5B6C76; --ink-3:#84949D; --accent:#0B5F57; --line:rgba(255,255,255,.8);
+  --card-r:16px; --btn-r:10px; --shadow:0 8px 28px rgba(32,72,88,.09),inset 0 1px 0 rgba(255,255,255,.9);
+  background:radial-gradient(900px 420px at 12% -10%,rgba(154,226,214,.45),transparent 70%),radial-gradient(760px 380px at 95% 10%,rgba(255,206,178,.4),transparent 70%),var(--bg);
+}
+.kit.scheme-b .sside{backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-right:1px solid rgba(255,255,255,.7)}
+body.dark .kit.scheme-b{
+  --bg:#0B1418; --side:rgba(20,32,38,.62); --surface:rgba(28,42,48,.8); --surface-2:rgba(255,255,255,.07);
+  --tint-1:rgba(34,86,80,.55); --tint-2:rgba(92,58,42,.48); --tint-3:rgba(44,60,88,.5);
+  --ink:#EAF3F2; --ink-2:#A3B5B9; --ink-3:#73878C; --accent:#4FD1C0; --line:rgba(255,255,255,.14);
+  --shadow:0 10px 32px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.12);
+  background:radial-gradient(900px 420px at 12% -10%,rgba(46,148,138,.32),transparent 70%),radial-gradient(760px 380px at 95% 10%,rgba(198,112,72,.24),transparent 70%),var(--bg);
+}
+
+/* 规格表 */
+.spec{width:100%;border-collapse:collapse;font-size:12.5px;background:#FCFBF8;border:1px solid #DEDAD0;border-radius:10px;overflow:hidden}
+body.dark .spec{background:#1C221E;border-color:#2A312C}
+.spec th{text-align:left;padding:10px 14px;font:600 10px var(--mono);letter-spacing:.1em;color:#8D948B;border-bottom:1px solid #E5E0D4;background:#F5F2EA}
+body.dark .spec th{border-color:#2A312C;background:#222924}
+.spec td{padding:11px 14px;border-bottom:1px solid #E5E0D4;vertical-align:top;color:#666E66}
+body.dark .spec td{border-color:#2A312C;color:#9AA69D}
+.spec tr:last-child td{border-bottom:0}
+.spec code{font:11px var(--mono);background:#F0EDE5;padding:1px 5px;border-radius:4px;color:#0B5F57}
+body.dark .spec code{background:#29322C;color:#7CD3C3}
+.spec b{color:#171B18}
+body.dark .spec b{color:#EAEDE8}
+@media(max-width:1100px){.cards{grid-template-columns:1fr}.diag{grid-template-columns:1fr}.mid{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.r3-grid{grid-template-columns:1fr}.sside{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="dh">
+    <div>
+      <div class="eyebrow">OVERVIEW · DESIGN PROPOSAL 01</div>
+      <h1>概览页：快捷入口与最近文章</h1>
+      <p>不改动主框架布局，只重做这两块的信息组织与线条策略。以下按方案 C 刊物便当的令牌出候选，并附推荐组合的整页预览与落地规格。</p>
+    </div>
+    <div class="dh-acts">
+      <button class="tb on" id="lightBtn">浅色</button>
+      <button class="tb" id="darkBtn">深色</button>
+    </div>
+  </div>
+
+  <!-- 01 诊断 -->
+  <section class="sec">
+    <div class="sec-h"><span class="n">01</span><h2>问题诊断</h2><span class="sub">为什么「死板」与「分割感重」</span></div>
+    <div class="diag">
+      <div class="dbox">
+        <h3><em>快捷入口</em>等权编号列表，没有主次</h3>
+        <ul>
+          <li><b>结构完全重复</b>：3 条 <code>01 / 02 / 03</code> + 3 个相同右箭头 + 1 条独立统计行，读起来像后台菜单而不是「入口」。</li>
+          <li><b>4 条横线切碎</b>：每条 <code>li</code> 下边框 + 底部 <code>mini-stat</code> 上边框，300px 宽的卡片里塞满水平线。</li>
+          <li><b>与左侧趋势卡等高但信息密度低</b>：大片留白被均分给 3 个短标签，视觉上「空而硬」。</li>
+        </ul>
+        <div class="cnt">4 条横线 · 3 个机械编号 · 4 个等高行</div>
+      </div>
+      <div class="dbox">
+        <h3><em>最近文章</em>表格线叠加，标题被压窄</h3>
+        <ul>
+          <li><b>5 条横线叠在约 240px 内</b>：卡头下 1 条 + 表头下 1 条 + 3 行各 1 条，形成密集网格。</li>
+          <li><b>6 列等权摊开</b>：标题、状态、作者、字数、时间、操作同排，标题被压到不到一半宽度，副标题几乎读不到。</li>
+          <li><b>只有 3 条文章</b>：用完整表格承载 3 条数据，是「为表格而表格」，缺编辑部稿单的呼吸感。</li>
+        </ul>
+        <div class="cnt">5 条横线 · 6 列 · 仅 3 行数据</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 快捷入口 -->
+  <section class="sec">
+    <div class="sec-h"><span class="n">02</span><h2>快捷入口 · 三个候选</h2><span class="sub">真实 300px 卡片宽度，均去掉 01/02/03 编号与逐行横线</span></div>
+    <div class="cards">
+
+      <div class="case">
+        <div class="case-h"><span class="k">Q1</span><span class="t">主次便当卡组</span><span class="rec">推荐</span></div>
+        <div class="case-stage">
+          <div class="kit">
+            <div class="qbox">
+              <div class="qhead"><h4>快捷入口</h4><span class="hint">SHORTCUTS</span></div>
+              <div class="qbody">
+                <a class="q-hero" href="#">
+                  <div class="q-hero-top">
+                    <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg>
+                    <span class="go">↗</span>
+                  </div>
+                  <div class="q-hero-title">浏览文章模板</div>
+                  <div class="q-hero-desc">从写好的骨架开始，省下起手时间</div>
+                  <div class="q-lines"><i></i><i></i><i></i></div>
+                </a>
+                <div class="q-pair">
+                  <a class="q-mini" href="#">
+                    <svg class="ico" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+                    <b>备份与导入</b><small>本地数据归档</small>
+                  </a>
+                  <a class="q-mini" href="#">
+                    <svg class="ico" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8 7.5 11 16M16 7.5 13 16M8.5 6h7"/></svg>
+                    <b>MCP 接入</b><small>外部客户端联动</small>
+                  </a>
+                </div>
+                <a class="q-foot" href="#"><span>样式方案</span><span>12 套 <em>→</em></span></a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="case-note">1 主 + 2 辅 + 1 统计的节奏；主卡用薄荷纸面与微型版式线暗示「模板」，统计并回底部不再单独占横线。最贴合刊物便当的块面层级。</div>
+      </div>
+
+      <div class="case">
+        <div class="case-h"><span class="k">Q2</span><span class="t">2×2 纸面磁贴</span></div>
+        <div class="case-stage">
+          <div class="kit">
+            <div class="qbox">
+              <div class="qhead"><h4>快捷入口</h4><span class="hint">SHORTCUTS</span></div>
+              <div class="qbody">
+                <div class="q-tiles">
+                  <a class="q-tile" href="#">
+                    <div class="top"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg><span>↗</span></div>
+                    <b>文章模板</b><small>从骨架起步</small>
+                  </a>
+                  <a class="q-tile" href="#">
+                    <div class="top"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span>↗</span></div>
+                    <b>备份与导入</b><small>归档与恢复</small>
+                  </a>
+                  <a class="q-tile" href="#">
+                    <div class="top"><svg class="ico" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8 7.5 11 16M16 7.5 13 16"/></svg><span>↗</span></div>
+                    <b>MCP 接入</b><small>工具与令牌</small>
+                  </a>
+                  <a class="q-tile" href="#">
+                    <div class="top"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>↗</span></div>
+                    <b>样式方案</b><div class="num">12 套</div>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="case-note">四块等权、不同纸色区分，完全靠 8px 间隙呼吸。视觉更「应用化」、填满右列，适合 B 液态玻璃；缺点是四件事没有主次。</div>
+      </div>
+
+      <div class="case">
+        <div class="case-h"><span class="k">Q3</span><span class="t">去线文字目录</span></div>
+        <div class="case-stage">
+          <div class="kit">
+            <div class="qbox">
+              <div class="qhead"><h4>快捷入口</h4><span class="hint">SHORTCUTS</span></div>
+              <div class="qbody">
+                <div class="q-list">
+                  <a class="q-row" href="#"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg>浏览文章模板<span class="ar">→</span></a>
+                  <a class="q-row" href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>备份与导入<span class="ar">→</span></a>
+                  <a class="q-row" href="#"><svg class="ico" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8 7.5 11 16M16 7.5 13 16"/></svg>MCP 接入<span class="ar">→</span></a>
+                  <a class="q-row stat" href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>样式方案<b>12 套 →</b></a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="case-note">仅删横线与编号、用线性图标替代数字，hover 才出浅底。改动最小、最稳妥，但仍是纵向列表，死板感只解决一半。</div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- 03 最近文章 -->
+  <section class="sec">
+    <div class="sec-h"><span class="n">03</span><h2>最近文章 · 三个候选</h2><span class="sub">同一份 3 条真实数据，对比线条密度</span></div>
+
+    <div class="case" style="margin-bottom:16px">
+      <div class="case-h"><span class="k">R1</span><span class="t">双行稿单条目</span><span class="rec">推荐</span></div>
+      <div class="case-stage" style="justify-content:stretch">
+        <div class="kit" style="width:100%">
+          <div class="rbox">
+            <div class="rhead"><h4>最近文章</h4><button class="tx">查看全部 →</button></div>
+            <div class="r1-list">
+              <a class="r1-item" href="#">
+                <div class="r1-row1"><span class="r1-title">年终复盘：把排版变成一门安静的手艺</span><span class="r1-act">排版 →</span></div>
+                <div class="r1-row2"><span class="state"><i></i>已发布</span><span class="dot">·</span><span>林深</span><span class="dot">·</span><span class="num">3,420 字</span><span class="dot">·</span><span class="num">12-31 18:20</span></div>
+              </a>
+              <a class="r1-item" href="#">
+                <div class="r1-row1"><span class="r1-title">为什么我不再给文章加渐变背景</span><span class="r1-act">排版 →</span></div>
+                <div class="r1-row2"><span class="state draft"><i></i>草稿</span><span class="dot">·</span><span>林深</span><span class="dot">·</span><span class="num">1,860 字</span><span class="dot">·</span><span class="num">12-30 21:05</span></div>
+              </a>
+              <a class="r1-item" href="#">
+                <div class="r1-row1"><span class="r1-title">一份给编辑部的 Markdown 排版清单</span><span class="r1-act">排版 →</span></div>
+                <div class="r1-row2"><span class="state"><i></i>已发布</span><span class="dot">·</span><span>阿宁</span><span class="dot">·</span><span class="num">2,710 字</span><span class="dot">·</span><span class="num">12-29 09:44</span></div>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="case-note">彻底弃用表格：主行给标题全部宽度，次行用状态点 + 中点串起元信息。零横线、零表头，靠 11px 上下内边距与 hover 浅底分组；标题回归主角，编辑部稿单感最强。</div>
+    </div>
+
+    <div class="case" style="margin-bottom:16px">
+      <div class="case-h"><span class="k">R2</span><span class="t">去线留白表格</span></div>
+      <div class="case-stage" style="justify-content:stretch">
+        <div class="kit" style="width:100%">
+          <div class="rbox r2">
+            <div class="rhead"><h4>最近文章</h4><button class="tx">查看全部 →</button></div>
+            <table>
+              <thead><tr><th>标题</th><th>状态</th><th>作者</th><th>字数</th><th>更新时间</th><th style="text-align:right">操作</th></tr></thead>
+              <tbody>
+                <tr><td><div class="ct">年终复盘：把排版变成一门安静的手艺</div><div class="cs">从一份草稿到公众号成稿，中间到底需要多少个小决定</div></td><td><span class="state"><i></i>已发布</span></td><td class="num">林深</td><td class="num">3,420</td><td class="num">12-31 18:20</td><td style="text-align:right"><span class="txt">排版 →</span></td></tr>
+                <tr><td><div class="ct">为什么我不再给文章加渐变背景</div><div class="cs">关于可读性、公众号编辑器兼容性与克制</div></td><td><span class="state draft"><i></i>草稿</span></td><td class="num">林深</td><td class="num">1,860</td><td class="num">12-30 21:05</td><td style="text-align:right"><span class="txt">排版 →</span></td></tr>
+                <tr><td><div class="ct">一份给编辑部的 Markdown 排版清单</div></td><td><span class="state"><i></i>已发布</span></td><td class="num">阿宁</td><td class="num">2,710</td><td class="num">12-29 09:44</td><td style="text-align:right"><span class="txt">排版 →</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="case-note">保留 6 列对齐与可扫读性，仅删除全部横线、行高由 43px 提到约 56px，hover 才出现圆角浅底。改动量最小（纯 CSS），但列结构仍偏表格。</div>
+    </div>
+
+    <div class="case">
+      <div class="case-h"><span class="k">R3</span><span class="t">三列稿纸卡</span></div>
+      <div class="case-stage" style="justify-content:stretch">
+        <div class="kit" style="width:100%">
+          <div class="rbox">
+            <div class="rhead"><h4>最近文章</h4><button class="tx">查看全部 →</button></div>
+            <div class="r3-grid">
+              <a class="r3-card" href="#"><span class="state"><i></i>已发布</span><b>年终复盘：把排版变成一门安静的手艺</b><small>从一份草稿到公众号成稿，中间到底需要多少个小决定</small><div class="r3-foot"><span>林深 · 3,420 字 · 12-31</span><em>排版 →</em></div></a>
+              <a class="r3-card" href="#"><span class="state draft"><i></i>草稿</span><b>为什么我不再给文章加渐变背景</b><small>关于可读性、公众号编辑器兼容性与克制</small><div class="r3-foot"><span>林深 · 1,860 字 · 12-30</span><em>排版 →</em></div></a>
+              <a class="r3-card" href="#"><span class="state"><i></i>已发布</span><b>一份给编辑部的 Markdown 排版清单</b><small>写给编辑部的成稿前自检项</small><div class="r3-foot"><span>阿宁 · 2,710 字 · 12-29</span><em>排版 →</em></div></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="case-note">用三张纸卡的边界替代表格线，文章少时视觉饱满；但会新增摘要字段且卡片边界比「无横线」更重，与「减少分割」的目标略有张力。</div>
+    </div>
+  </section>
+
+  <!-- 04 推荐组合 -->
+  <section class="sec">
+    <div class="sec-h"><span class="n">04</span><h2>推荐组合 · Q1 + R1 整页预览</h2><span class="sub">仅替换这两块，其余 KPI 与趋势图保持原样</span></div>
+    <div class="dh-acts" style="margin-bottom:12px">
+      <button class="tb on" id="btnC">方案 C · 刊物便当</button>
+      <button class="tb" id="btnB">方案 B · 液态玻璃</button>
+    </div>
+    <div class="full-box">
+      <div class="kit stage" id="fullStage">
+        <aside class="sside">
+          <div class="sbrand"><span class="smark"><i></i><i></i></span>墨格 MOGE</div>
+          <nav class="snav">
+            <a class="on" href="#">概览</a><a href="#">文章库</a><a href="#">文章模板</a><a href="#">图片库</a><a href="#">绘图</a><a href="#">样式方案</a><a href="#">回收站</a><a href="#">导入与备份</a><a href="#">MCP 接入</a><a href="#">设置</a>
+          </nav>
+        </aside>
+        <div class="smain">
+          <div class="phead">
+            <div><div class="eyebrow">01 / OVERVIEW</div><h1>概览</h1><p>墨格编辑部 · 内容生产与排版状态 · 更新于 12-31 21:40</p></div>
+            <div class="pacts"><button class="btn">从模板创建</button><button class="btn pri">新建文章</button></div>
+          </div>
+          <div class="kpis">
+            <div class="kpi"><div class="k">全部文章</div><div class="v">128</div><div class="m">↑ 18 较上月 · 文章库中的全部内容</div></div>
+            <div class="kpi"><div class="k">草稿</div><div class="v">34</div><div class="m">↑ 4 本周 · 仍在打磨中</div></div>
+            <div class="kpi"><div class="k">已发布</div><div class="v">94</div><div class="m">↑ 12 本月 · 已完成发布</div></div>
+            <div class="kpi"><div class="k">近 7 天更新</div><div class="v">12</div><div class="m">峰值 12-28 · 最近一周有改动</div></div>
+          </div>
+          <div class="mid">
+            <div class="trend">
+              <div class="trend-h"><h3>近 7 天更新趋势</h3><span class="hint" style="font:10px var(--mono);letter-spacing:.1em;color:var(--ink-3)">LAST 7 DAYS · 篇</span></div>
+              <div class="bars">
+                <div class="b"><span>2</span><i style="height:34%"></i></div><div class="b"><span>4</span><i style="height:62%"></i></div><div class="b"><span>1</span><i style="height:18%"></i></div><div class="b hi"><span>6</span><i style="height:95%"></i></div><div class="b"><span>3</span><i style="height:48%"></i></div><div class="b"><span>5</span><i style="height:78%"></i></div><div class="b"><span>2</span><i style="height:34%"></i></div>
+              </div>
+              <div class="days"><span>12-25</span><span>12-26</span><span>12-27</span><span>12-28</span><span>12-29</span><span>12-30</span><span>12-31</span></div>
+            </div>
+            <div class="qbox">
+              <div class="qhead"><h4>快捷入口</h4><span class="hint">SHORTCUTS</span></div>
+              <div class="qbody">
+                <a class="q-hero" href="#">
+                  <div class="q-hero-top"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg><span class="go">↗</span></div>
+                  <div class="q-hero-title">浏览文章模板</div>
+                  <div class="q-hero-desc">从写好的骨架开始，省下起手时间</div>
+                  <div class="q-lines"><i></i><i></i><i></i></div>
+                </a>
+                <div class="q-pair">
+                  <a class="q-mini" href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><b>备份与导入</b><small>本地数据归档</small></a>
+                  <a class="q-mini" href="#"><svg class="ico" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8 7.5 11 16M16 7.5 13 16"/></svg><b>MCP 接入</b><small>外部客户端联动</small></a>
+                </div>
+                <a class="q-foot" href="#"><span>样式方案</span><span>12 套 <em>→</em></span></a>
+              </div>
+            </div>
+          </div>
+          <div class="rbox">
+            <div class="rhead"><h4>最近文章</h4><button class="tx">查看全部 →</button></div>
+            <div class="r1-list">
+              <a class="r1-item" href="#"><div class="r1-row1"><span class="r1-title">年终复盘：把排版变成一门安静的手艺</span><span class="r1-act">排版 →</span></div><div class="r1-row2"><span class="state"><i></i>已发布</span><span class="dot">·</span><span>林深</span><span class="dot">·</span><span class="num">3,420 字</span><span class="dot">·</span><span class="num">12-31 18:20</span></div></a>
+              <a class="r1-item" href="#"><div class="r1-row1"><span class="r1-title">为什么我不再给文章加渐变背景</span><span class="r1-act">排版 →</span></div><div class="r1-row2"><span class="state draft"><i></i>草稿</span><span class="dot">·</span><span>林深</span><span class="dot">·</span><span class="num">1,860 字</span><span class="dot">·</span><span class="num">12-30 21:05</span></div></a>
+              <a class="r1-item" href="#"><div class="r1-row1"><span class="r1-title">一份给编辑部的 Markdown 排版清单</span><span class="r1-act">排版 →</span></div><div class="r1-row2"><span class="state"><i></i>已发布</span><span class="dot">·</span><span>阿宁</span><span class="dot">·</span><span class="num">2,710 字</span><span class="dot">·</span><span class="num">12-29 09:44</span></div></a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 落地规格 -->
+  <section class="sec">
+    <div class="sec-h"><span class="n">05</span><h2>落地规格</h2><span class="sub">样式层与结构层改动清单，均不涉及路由与主框架</span></div>
+    <table class="spec">
+      <thead><tr><th style="width:22%">模块</th><th style="width:42%">改法</th><th>令牌 / 交互</th></tr></thead>
+      <tbody>
+        <tr><td><b>快捷入口 · 容器</b></td><td><code>.quick</code> 的 3 条 <code>li</code> 与 <code>.mini-stat</code> 拆成「主卡 + 双辅卡 + 统计行」；删除全部 <code>border-bottom</code> / <code>border-top</code> 与 <code>.no</code> 编号</td><td>C：<code>--tint-1</code> / <code>--tint-1-line</code> 主卡，辅卡 <code>--surface</code> + <code>--line</code>；B：同结构换 <code>rgba(255,255,255,.9)</code> 高光内描边</td></tr>
+        <tr><td><b>快捷入口 · 主卡</b></td><td>16px 线性模板图标 + 标题 + 一句话说明 + 3 条 3px 版式示意条（纯 CSS <code>&lt;i&gt;</code>，无图片）</td><td>hover 主卡描边转 <code>--accent</code>，右上 <code>↗</code> 位移 2px；示意条用 <code>--accent</code> 18% / 12% 透明度</td></tr>
+        <tr><td><b>最近文章 · 去表头</b></td><td>删除 <code>&lt;thead&gt;</code> 与 <code>thead th / tbody td</code> 的全部 <code>border-bottom</code>；<code>panel-h</code> 下边框去掉，改 <code>padding:15px 18px 8px</code></td><td>横线由 5 条降为 0 条（仅保留卡片外框 1px）</td></tr>
+        <tr><td><b>最近文章 · 条目</b></td><td>每行改为双行 <code>&lt;a class="r1-item"&gt;</code>：主行标题 + <code>排版 →</code>，次行状态点 + 作者 · 字数 · 更新时间</td><td>条目 <code>padding:11px 12px; border-radius:9px</code>；hover 才出 <code>--surface-2</code> 浅底，操作文字由 <code>--ink-3</code> 转 <code>--accent</code></td></tr>
+        <tr><td><b>业务代码对应</b></td><td><code>web/src/pages/Dashboard.tsx:167-220</code>（右侧快捷入口 + 样式方案两卡合并改造）、<code>:223-298</code>（最近文章表格改条目列表）</td><td>保持 <code>navigate()</code> 目标与空状态 / loading 分支不变；文章字段仍取 <code>title / status / author / word_count / updated_at</code></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+</div>
+<script>
+const darkBtn=document.getElementById('darkBtn'),lightBtn=document.getElementById('lightBtn');
+darkBtn.onclick=()=>{document.body.classList.add('dark');darkBtn.classList.add('on');lightBtn.classList.remove('on')};
+lightBtn.onclick=()=>{document.body.classList.remove('dark');lightBtn.classList.add('on');darkBtn.classList.remove('on')};
+const btnC=document.getElementById('btnC'),btnB=document.getElementById('btnB'),stage=document.getElementById('fullStage');
+btnC.onclick=()=>{stage.classList.remove('scheme-b');btnC.classList.add('on');btnB.classList.remove('on')};
+btnB.onclick=()=>{stage.classList.add('scheme-b');btnB.classList.add('on');btnC.classList.remove('on')};
+</script>
+</body>
+</html>

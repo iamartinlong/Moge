@@ -21,7 +21,10 @@ export const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDi
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn('rounded-xl border bg-card text-card-foreground shadow-xs', className)}
+      className={cn(
+        'moge-card rounded-xl border bg-card text-card-foreground shadow-xs',
+        className
+      )}
       {...props}
     />
   )
@@ -86,7 +89,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium',
+        'moge-badge inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium',
         badgeVariants[variant],
         className
       )}

@@ -85,6 +85,11 @@ func New(accounts *account.Service, authSvc *auth.Service, version string, opt O
 			r.Get("/articles/{id}", a.getArticle)
 			r.Put("/articles/{id}", a.putArticle)
 			r.Delete("/articles/{id}", a.deleteArticle)
+			r.Put("/articles/{id}/group", a.setArticleGroup)
+			r.Get("/article-groups", a.listArticleGroups)
+			r.Post("/article-groups", a.createArticleGroup)
+			r.Put("/article-groups/{id}", a.renameArticleGroup)
+			r.Delete("/article-groups/{id}", a.deleteArticleGroup)
 			r.Get("/presets", a.listPresets)
 			r.Post("/presets", a.createPreset)
 			r.Put("/presets/{id}", a.putPreset)
@@ -269,9 +274,10 @@ func (a *API) health(w http.ResponseWriter, r *http.Request) {
 func (a *API) listArticles(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query().Get("q")
 	status := r.URL.Query().Get("status")
+	group := strings.TrimSpace(r.URL.Query().Get("group"))
 	limit := atoiOr(r.URL.Query().Get("limit"), 50)
 	offset := atoiOr(r.URL.Query().Get("offset"), 0)
-	items, total, err := a.store(r).ListFiltered(q, status, limit, offset)
+	items, total, err := a.store(r).ListFiltered(q, status, group, limit, offset)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, err)
 		return

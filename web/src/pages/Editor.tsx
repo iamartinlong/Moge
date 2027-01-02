@@ -6,15 +6,19 @@ import {
   CheckCircle2,
   ClipboardCopy,
   Code2,
+  Columns2,
+  Command,
   Download,
   Eye,
   FileCode2,
   FileDown,
   FileText,
+  GalleryHorizontal,
   GripVertical,
   Images,
   Info,
   LayoutTemplate,
+  ListChecks,
   ListPlus,
   Loader2,
   Monitor,
@@ -25,6 +29,7 @@ import {
   RotateCcw,
   Shapes,
   Smartphone,
+  Sparkles,
   Table2,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -62,6 +67,12 @@ import { ReadmoreModal } from '@/components/editor/ReadmoreModal'
 import { CssEditorModal } from '@/components/editor/CssEditorModal'
 import { ImageLibraryModal } from '@/components/editor/ImageLibraryModal'
 import { DrawingPickerModal } from '@/components/editor/DrawingPickerModal'
+import { GalleryInsertDialog } from '@/components/editor/GalleryInsertDialog'
+import { ImageTextInsertDialog } from '@/components/editor/ImageTextInsertDialog'
+import { PreflightDialog } from '@/components/editor/PreflightDialog'
+import { ManualCopyDialog } from '@/components/editor/ManualCopyDialog'
+import { CommandPalette, type CommandAction } from '@/components/editor/CommandPalette'
+import { analyzeArticle, type PreflightResult } from '@/lib/preflight'
 import { useEditorStore, setRouteRewrite, type SaveState } from '@/stores/editor'
 import { useAccountStore } from '@/stores/account'
 import { AccountAvatar } from '@/components/account/AccountAvatar'
@@ -70,7 +81,7 @@ import { ARTICLE_TEMPLATES } from '@/lib/articleTemplates'
 import { apiErrorText } from '@/lib/api'
 import { clampCodePoints, cn } from '@/lib/utils'
 import { hydrateComponents } from '@/lib/componentRuntime'
-import { solveForWeChat } from '@/utils/markdown'
+import { formatDoc, solveForWeChat } from '@/utils/markdown'
 
 const SPLIT_KEY = 'moge-editor-split'
 const MOBILE_WIDTH_KEY = 'moge-mobile-width'
@@ -345,9 +356,20 @@ export function EditorPage() {
   const [tableOpen, setTableOpen] = useState(false)
   const [readmoreOpen, setReadmoreOpen] = useState(false)
   const [imageOpen, setImageOpen] = useState(false)
+  const [galleryOpen, setGalleryOpen] = useState(false)
+  const [imageTextOpen, setImageTextOpen] = useState(false)
   const [drawingPickerOpen, setDrawingPickerOpen] = useState(false)
   const [cssOpen, setCssOpen] = useState(false)
   const [metaOpen, setMetaOpen] = useState(false)
+  const [preflightOpen, setPreflightOpen] = useState(false)
+  const [preflightResult, setPreflightResult] = useState<PreflightResult>({
+    issues: [],
+    images: [],
+    externalImageUrls: [],
+  })
+  const [manualCopyHtml, setManualCopyHtml] = useState('')
+  const [manualCopyOpen, setManualCopyOpen] = useState(false)
+  const [paletteOpen, setPaletteOpen] = useState(false)
   const [copying, setCopying] = useState(false)
   const [split, setSplit] = useState(() => {
     const saved = Number(localStorage.getItem(SPLIT_KEY))
@@ -364,6 +386,17 @@ export function EditorPage() {
   const syncingFromPreviewRef = useRef(false)
   const sourceSyncTimerRef = useRef<number | null>(null)
   const previewSyncTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'p') {
+        event.preventDefault()
+        setPaletteOpen((open) => !open)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   useEffect(() => {
     setRouteRewrite((newId) => {
@@ -610,6 +643,18 @@ ${content}
     toast.success('已导出 HTML')
   }
 
+  const openPreflight = () => {
+    const latest = useEditorStore.getState()
+    const source = cm.getEditor()?.getValue() ?? latest.editorContent ?? ''
+    setPreflightResult(
+      analyzeArticle(source, {
+        backgroundImage: latest.background.backgroundImage,
+        citeStatus: latest.isCiteStatus,
+      })
+    )
+    setPreflightOpen(true)
+  }
+
   const copyHandle = async () => {
     setCopying(true)
     await new Promise((resolve) => setTimeout(resolve, 60))
@@ -636,7 +681,8 @@ ${content}
       const plain = buildPlainText(holder)
       const copied = await writeRichClipboard(holder, html, plain)
       if (!copied) {
-        toast.error('复制失败：浏览器阻止了剪贴板写入，请点击页面后重试')
+        setManualCopyHtml(html)
+        setManualCopyOpen(true)
         return
       }
       toast.success('已复制渲染后的文章，可直接粘贴到公众号后台')
@@ -647,6 +693,129 @@ ${content}
       setCopying(false)
     }
   }
+
+  const paletteActions: CommandAction[] = [
+    {
+      id: 'preflight',
+      label: '发布前检查',
+      hint: '图片 / 表格 / 链接',
+      icon: <ListChecks />,
+      run: openPreflight,
+    },
+    {
+      id: 'save',
+      label: '保存文章',
+      hint: 'Ctrl/⌘ + S',
+      icon: <CheckCircle2 />,
+      run: () => void store.saveNow(),
+    },
+    {
+      id: 'copy',
+      label: '复制到公众号',
+      icon: <ClipboardCopy />,
+      run: () => void copyHandle(),
+    },
+    {
+      id: 'export-md',
+      label: '导出 Markdown',
+      icon: <FileDown />,
+      run: exportMarkdown,
+    },
+    {
+      id: 'export-html',
+      label: '导出 HTML',
+      icon: <FileText />,
+      run: () => void exportHtml(),
+    },
+    {
+      id: 'template',
+      label: '插入文章模板',
+      icon: <LayoutTemplate />,
+      run: () => setTemplateOpen(true),
+    },
+    {
+      id: 'image',
+      label: '插入图片库图片',
+      icon: <Images />,
+      run: () => setImageOpen(true),
+    },
+    {
+      id: 'gallery',
+      label: '插入图片画廊',
+      icon: <GalleryHorizontal />,
+      run: () => setGalleryOpen(true),
+    },
+    {
+      id: 'image-text',
+      label: '插入图文混排',
+      icon: <Columns2 />,
+      run: () => setImageTextOpen(true),
+    },
+    {
+      id: 'drawing',
+      label: '插入绘图',
+      icon: <Shapes />,
+      run: () => setDrawingPickerOpen(true),
+    },
+    {
+      id: 'table',
+      label: '插入表格',
+      icon: <Table2 />,
+      run: () => setTableOpen(true),
+    },
+    {
+      id: 'readmore',
+      label: '插入推荐阅读',
+      icon: <ListPlus />,
+      run: () => setReadmoreOpen(true),
+    },
+    {
+      id: 'toggle-components',
+      label: showComponents ? '隐藏组件面板' : '显示组件面板',
+      icon: <PanelLeft />,
+      run: () => setShowComponents((value) => !value),
+    },
+    {
+      id: 'toggle-style',
+      label: showConfigs ? '隐藏样式面板' : '显示样式面板',
+      icon: <PanelRight />,
+      run: () => setShowConfigs((value) => !value),
+    },
+    {
+      id: 'toggle-view',
+      label: viewType === 'mobile' ? '切换到 PC 预览' : '切换到手机预览',
+      icon: <Monitor />,
+      run: () => setViewType(viewType === 'mobile' ? 'web' : 'mobile'),
+    },
+    {
+      id: 'format',
+      label: '格式化 Markdown 文档',
+      hint: 'Alt + Shift + F',
+      icon: <Sparkles />,
+      run: () => {
+        const editor = cm.getEditor()
+        if (!editor) return
+        void formatDoc(editor.getValue())
+          .then((doc) => editor.setValue(doc))
+          .catch(() => toast.error('格式化失败，请检查 Markdown 语法'))
+      },
+    },
+    {
+      id: 'css',
+      label: '自定义样式 CSS',
+      icon: <Code2 />,
+      run: () => setCssOpen(true),
+    },
+    {
+      id: 'reset-style',
+      label: '重置当前样式',
+      icon: <RotateCcw />,
+      run: () => {
+        store.resetStyle()
+        toast.success('已重置当前样式')
+      },
+    },
+  ]
 
   if (!ready) {
     return (
@@ -732,6 +901,12 @@ ${content}
               <DropdownMenuItem onClick={() => setImageOpen(true)}>
                 <Images /> 图片库
               </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setGalleryOpen(true)}>
+                <GalleryHorizontal /> 图片画廊
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setImageTextOpen(true)}>
+                <Columns2 /> 图文混排
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setDrawingPickerOpen(true)}>
                 <Shapes /> 插入绘图
               </DropdownMenuItem>
@@ -763,6 +938,17 @@ ${content}
           <div className="mx-0.5 hidden h-5 w-px bg-border sm:block" />
 
           <Button
+            variant="ghost"
+            size="icon-sm"
+            className="h-8 w-8"
+            onClick={openPreflight}
+            title="发布前检查"
+            aria-label="发布前检查"
+          >
+            <ListChecks />
+          </Button>
+
+          <Button
             size="sm"
             className="h-8 gap-1.5 px-3 shadow-sm"
             onClick={() => void copyHandle()}
@@ -786,6 +972,11 @@ ${content}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44">
+              <DropdownMenuItem onClick={() => setPaletteOpen(true)}>
+                <Command /> 快捷命令
+                <span className="ml-auto text-[10px] text-muted-foreground">⇧⌘P</span>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => setCssOpen(true)}>
                 <Code2 /> 自定义样式
               </DropdownMenuItem>
@@ -835,12 +1026,12 @@ ${content}
       </header>
 
       {/* 工作区 */}
-      <div className="flex min-h-0 flex-1 gap-3 overflow-hidden bg-[#eef3f1] p-3 dark:bg-background">
+      <div className="editor-workbench flex min-h-0 flex-1 gap-3 overflow-hidden bg-[#eef3f1] p-3 dark:bg-background">
         {showComponents && <ComponentPanel className="hidden xl:flex" />}
 
         <div
           ref={splitRef}
-          className="flex min-w-0 flex-1 overflow-hidden rounded-xl border bg-card shadow-sm"
+          className="editor-center-island flex min-w-0 flex-1 overflow-hidden rounded-xl border bg-card shadow-sm"
         >
           {/* 编辑区 */}
           <div style={{ width: `${split}%` }} className="flex min-w-0 flex-col">
@@ -910,15 +1101,13 @@ ${content}
                   </span>
                 )}
               </div>
-              <div className="flex rounded-lg border bg-muted/40 p-0.5">
+              <div className="moge-view-seg flex">
                 <button
                   type="button"
                   onClick={() => setViewType('mobile')}
                   className={cn(
-                    'flex h-6 items-center gap-1 rounded-md px-2 text-[11px] transition-colors',
-                    viewType === 'mobile'
-                      ? 'bg-background font-medium text-foreground shadow-xs'
-                      : 'text-muted-foreground hover:text-foreground'
+                    'flex h-6 items-center justify-center gap-1 rounded-md px-2 text-[11px] transition-colors',
+                    viewType === 'mobile' ? 'moge-seg-on font-semibold' : 'moge-seg-off'
                   )}
                   title="手机视图"
                 >
@@ -929,10 +1118,8 @@ ${content}
                   type="button"
                   onClick={() => setViewType('web')}
                   className={cn(
-                    'flex h-6 items-center gap-1 rounded-md px-2 text-[11px] transition-colors',
-                    viewType === 'web'
-                      ? 'bg-background font-medium text-foreground shadow-xs'
-                      : 'text-muted-foreground hover:text-foreground'
+                    'flex h-6 items-center justify-center gap-1 rounded-md px-2 text-[11px] transition-colors',
+                    viewType === 'web' ? 'moge-seg-on font-semibold' : 'moge-seg-off'
                   )}
                   title="PC 视图"
                 >
@@ -954,25 +1141,32 @@ ${content}
               {viewType === 'mobile' ? (
                 <div
                   style={{ width: `${mobileWidth + 14}px` }}
-                  className="mx-auto max-w-full overflow-hidden rounded-[30px] border-[7px] border-zinc-900 bg-white shadow-2xl ring-1 ring-black/10 dark:border-zinc-700"
+                  className="moge-phone-frame mx-auto max-w-full"
                 >
-                  <div className="flex justify-center bg-white pt-2.5">
-                    <span className="h-1.5 w-16 rounded-full bg-zinc-200" />
+                  <span className="moge-phone-btn moge-phone-vol-up" />
+                  <span className="moge-phone-btn moge-phone-vol-down" />
+                  <span className="moge-phone-btn moge-phone-power" />
+                  <div className="moge-phone-screen">
+                    <div className="moge-phone-status">
+                      <span>9:41</span>
+                      <i className="moge-phone-island" />
+                      <span className="moge-phone-sig">▮▮▮ 100%</span>
+                    </div>
+                    <div
+                      ref={previewRef}
+                      className="preview-paper min-h-[560px] p-5 pt-4"
+                      style={{ ['--md-primary-color' as string]: store.primaryColor }}
+                      dangerouslySetInnerHTML={{ __html: store.output }}
+                    />
+                    <div className="moge-phone-home">
+                      <i />
+                    </div>
                   </div>
-                  <div
-                    ref={previewRef}
-                    className="preview-paper min-h-[560px] p-5 pt-4"
-                    style={{ ['--md-primary-color' as string]: store.primaryColor }}
-                    dangerouslySetInnerHTML={{ __html: store.output }}
-                  />
                 </div>
               ) : (
-                <div className="mx-auto w-full max-w-[760px] overflow-hidden rounded-2xl border bg-white shadow-md">
-                  <div className="flex h-8 items-center gap-1.5 border-b bg-muted/40 px-3">
-                    <span className="size-2 rounded-full bg-red-400/80" />
-                    <span className="size-2 rounded-full bg-amber-400/80" />
-                    <span className="size-2 rounded-full bg-emerald-400/80" />
-                    <span className="ml-2 text-[10px] text-muted-foreground">文章预览</span>
+                <div className="moge-paper-device mx-auto w-full max-w-[760px] overflow-hidden">
+                  <div className="moge-device-notch">
+                    <span>PC · 桌面预览</span>
                   </div>
                   <div
                     ref={previewRef}
@@ -1041,6 +1235,27 @@ ${content}
 
       <TemplateModal open={templateOpen} onOpenChange={setTemplateOpen} />
       <ImageLibraryModal open={imageOpen} onOpenChange={setImageOpen} />
+      <GalleryInsertDialog open={galleryOpen} onOpenChange={setGalleryOpen} />
+      <ImageTextInsertDialog open={imageTextOpen} onOpenChange={setImageTextOpen} />
+      <PreflightDialog
+        open={preflightOpen}
+        result={preflightResult}
+        onOpenChange={setPreflightOpen}
+        onCopyAnyway={() => {
+          setPreflightOpen(false)
+          void copyHandle()
+        }}
+        onExportHtml={() => {
+          setPreflightOpen(false)
+          void exportHtml()
+        }}
+      />
+      <ManualCopyDialog
+        open={manualCopyOpen}
+        html={manualCopyHtml}
+        onOpenChange={setManualCopyOpen}
+      />
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} actions={paletteActions} />
       <DrawingPickerModal open={drawingPickerOpen} onOpenChange={setDrawingPickerOpen} />
       <TableModal open={tableOpen} onOpenChange={setTableOpen} />
       <ReadmoreModal open={readmoreOpen} onOpenChange={setReadmoreOpen} />

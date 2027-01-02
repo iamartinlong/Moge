@@ -21,11 +21,11 @@ web/src/
 │   ├── layout/AppShell.tsx # 侧边栏、账号切换器、顶栏、Outlet key 重挂载
 │   ├── common/ConfirmDialog.tsx
 │   ├── drawings/           # DrawingThumbnail（Blob URL 缩略图）
-│   └── editor/             # EditorToolbar、MarkdownEditor、StylePanel、ImageLibraryModal（薄封装）、DrawingPickerModal、各类弹窗；image-library/（useImageLibrary + 管理/卡片/预览/编辑/分组弹窗）
+│   └── editor/             # EditorToolbar、MarkdownEditor、StylePanel、ComponentPanel（全部/收藏/最近视图、收藏与最近使用、示例预览）、ComponentPreview（含 Mermaid 实时预览与 LRU 缓存）、componentPanelState（localStorage 偏好校验）、ImageLibraryModal（薄封装）、DrawingPickerModal、各类弹窗；image-library/（useImageLibrary + 管理/卡片/预览/编辑/分组弹窗）
 ├── pages/                  # Login、Dashboard、Articles、Templates、Images、Drawings、Presets、Trash、Backup、McpAccess、Settings、Accounts、Editor、DrawingEditor
 ├── stores/                 # auth.ts、account.ts、editor.ts、theme.ts
 ├── lib/                    # api.ts、markdownEngine.ts、articleTemplates.ts、cm.ts、utils.ts、excalidrawAssets.ts、excalidrawScene.ts、excalidrawSnapshot.ts
-├── packages/               # 49 个排版组件（17 种 Mermaid 图表 + 卡片、边框、标题、装饰等，纯 TS 渲染函数；registry.ts 注册表、helpers.ts 样式/字段/转义工具）
+├── packages/               # 76 个排版组件（17 种 Mermaid 图表 + 卡片、边框、标题、装饰等，纯 TS 渲染函数；registry.ts 注册表、helpers.ts 样式/字段/转义工具）
 ├── settings/markdown/      # theme.ts、style.ts（字体、颜色、代码主题预设）
 ├── settings/drawingTemplates/ # 6 套内置绘图模板静态场景
 └── utils/markdown/         # renderer.ts、MDAlert.ts、MDKatex.js、index.ts（复制/导出/格式化）
@@ -38,7 +38,7 @@ web/src/
 | `/login` | 独立全屏双栏 | 首次初始化管理员密码 / 登录 |
 | `/dashboard` | AppShell | 概览 |
 | `/articles` | AppShell | 文章库 |
-| `/templates` | AppShell | 文章模板 |
+| `/templates` | AppShell | 模板市场 |
 | `/images` | AppShell | 图片库 |
 | `/drawings` | AppShell | 绘图管理：搜索、从模板/空白新建、导入 `.excalidraw`、重命名、复制、移入回收站；「回收站」标签页支持恢复、彻底删除、清空 |
 | `/presets` | AppShell | 全局样式方案 |
@@ -175,7 +175,8 @@ web/src/
 - **McpAccess**：令牌列表展示公众号授权范围（全部公众号 / 名称列表）；创建令牌弹窗支持「全部公众号」或多选具体公众号；展示 5 个 MCP 工具说明
 - **Accounts**：卡片网格展示头像、名称、简介、文章数、创建时间；支持切换、编辑、归档删除（至少保留一个）
 - **Dashboard / Images / Backup / MCP / Editor** 均显示当前公众号上下文
-- **文章库**：搜索防抖 300ms、状态标签页、分页条数 Radix Select（20/50/100）、Markdown 导入、发布状态切换、移入回收站确认
+- **文章库**：搜索防抖 300ms、状态标签页、文章分组筛选（全部/未分组/自定义分组）与分组管理/移动弹窗、分页条数 Radix Select（20/50/100）、Markdown 导入、发布状态切换、移入回收站确认、标题复制图标（`copyText`）
+- **排版工作台新增**：精选风格预设（`settings/markdown/stylePresets.ts`）、文末作者介绍（`utils/markdown/authorIntro.ts`，随文章 style 保存）、背景纹理预设（`lib/backgroundPatterns.ts`）、发布前检查（`lib/preflight.ts` + `PreflightDialog`）、图片画廊组件 `Gallery01` 与插入弹窗（`GalleryInsertDialog`）、布局组件大类 `Layout`（Spacer01/Divider01/Columns01/ImageText01/LayoutBox01/Callout01/Steps01/Compare01/StatGrid01）与图文混排插入弹窗（`ImageTextInsertDialog`）、富文本粘贴转 Markdown（`lib/pasteMarkdown.ts`）、快捷命令面板（`CommandPalette`，`Ctrl/⌘+Shift+P`）、复制失败手动复制弹窗（`ManualCopyDialog`）
 
 ## 8. 构建与分包
 
