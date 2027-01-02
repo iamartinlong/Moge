@@ -51,6 +51,7 @@
 - **样式方案**：全局共享，新建/编辑/删除，内置方案不可删除
 - **备份与导入**：下载/导入当前公众号备份（zip，含文章与绘图场景 `*.excalidraw`），导入前自动安全快照；全局样式方案/设置默认不覆盖，勾选恢复配置时才替换；导出不包含图片库/回收站/令牌/缩略图（缩略图恢复后自动重建）
 - **MCP 接入**：访问令牌（`mg_pat_...`，只存哈希）、多公众号授权（默认仅 `default`，显式 `*` 才全部）、过期时间、吊销；Streamable HTTP MCP 工具：`list_accounts`、`create_article`、`list_articles`、`get_article`、`list_presets`、`list_images`、`list_image_groups`、`upload_image`（base64，≤10MB，PNG/JPG/GIF/WEBP）、`create_image_group`（9 个工具，`image:read` / `image:write` 独立权限）；MCP 接入页面分「访问令牌 / MCP 接入 / Skills / 编辑器组件」标签，内置 `moge-wechat-publisher` Skill，并提供编辑器组件 `llms.txt` 查看、复制与下载
+- **Windows 桌面端（MyGo，develop 待发布）**：`desktop/` + `server/desktopapp`，系统 WebView2 窗口加载同一套墨格服务；单实例、固定 `127.0.0.1:8199`、窗口状态记忆、原生启动错误弹窗、默认数据目录 `%AppData%\墨格 MOGE\data`；CLI 单二进制继续保留；详见 [desktop-shell-mygo-research.md](./desktop-shell-mygo-research.md) 第 9 节
 - **其他**：概览 Dashboard（含加载骨架屏）、浅色/深色主题、方案 C「刊物便当」视觉体系（`web/src/theme-editorial.css`）、shadcn/Radix UI 组件（下拉统一 Radix Select）；视觉设计稿与源码在 `docs/design/`
 
 ## 3. 安全与审计整改摘要

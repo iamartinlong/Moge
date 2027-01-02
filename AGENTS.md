@@ -54,8 +54,10 @@ web/src/
   packages/             49 个排版组件（纯渲染）
   settings/markdown/    主题/样式预设
   utils/markdown/       渲染器、复制/导出、格式化
+desktop/              MyGo 桌面壳（独立 Go module：mygo.config.ts、main.go、resources/icon.png）
 server/
   cmd/moge/          入口与 HTTP Server（超时/优雅退出）
+  desktopapp/        桌面端复用封装：LoadOptions/Start/Stop
   internal/account/     公众号注册表、全局 presets/settings、目录 Store、迁移
   internal/auth/        管理员/JWT/访问令牌（auth.db）
   internal/store/       文章、回收站、图片元数据、绘图场景/元数据、索引
@@ -93,6 +95,9 @@ python scripts/e2e/drawings_mvp.py
 # 2) 复制 web/dist/* 到 server/internal/webapp/dist/（保留 .gitkeep）
 # 3) cd server && go build -trimpath -ldflags "-s -w -X main.version=$(tr -d '\r\n' < ../VERSION)" -o bin/moge.exe ./cmd/moge
 # 或 bash scripts/build.sh（默认读取根目录 VERSION）
+
+# 构建桌面端（MyGo，默认 Windows amd64；需 Go 1.27.3+、Node 22.6+）
+bash scripts/build-desktop.sh windows/amd64
 ```
 
 - 修改前端后如需单二进制运行，必须重新构建并更新 `server/internal/webapp/dist`（仅 `.gitkeep` 入库，构建产物不入库）

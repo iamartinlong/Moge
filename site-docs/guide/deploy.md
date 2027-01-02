@@ -28,13 +28,28 @@ sha256sum moge-linux-amd64
 
 ## 2. 首次启动
 
-### Windows
+### Windows 桌面安装包（推荐日常使用）
+
+下载并运行 `moge-setup-<版本>-amd64.exe` 安装程序：
+
+- 安装到当前用户目录 `%LOCALAPPDATA%\Programs\MOGE`，无需管理员权限
+- 自动创建开始菜单与桌面快捷方式（卸载可在 Windows「设置 → 应用」中操作）
+- 启动后显示独立桌面窗口，不再依赖浏览器，也没有命令行黑框
+- 默认数据目录：`%AppData%\墨格 MOGE\data`，日志：`%AppData%\墨格 MOGE\logs\desktop.log`
+- 支持单实例：重复启动会聚焦已有窗口；默认监听 `127.0.0.1:8199`
+
+> [!NOTE]
+> 桌面端基于系统 WebView2 运行，Windows 11 已内置；Windows 10 如未安装 WebView2 Runtime 需先安装。
+
+### Windows 服务器/便携单二进制
 
 将 `moge-windows-amd64.exe` 重命名为 `moge.exe`，放到一个可写目录（例如 `D:\Moge\`），双击运行或在终端执行：
 
 ```powershell
 .\moge.exe
 ```
+
+适合需要在后台常驻、作为局域网/反代服务或需要 MCP 长期运行时使用；双击会自动打开默认浏览器。
 
 ### Linux
 
@@ -62,9 +77,11 @@ chmod +x moge-linux-amd64
 | `-addr` | `127.0.0.1:8199` | 监听地址与端口；仅监听本机回环地址 |
 | `-data` | 可执行文件同级 `data/` | 数据目录；相对路径按当前工作目录解析 |
 | `-allow-public` | 关闭 | 允许监听非回环地址（局域网/公网部署时必须显式开启） |
-| `-open` | 双击启动为开启，服务/脚本默认关闭 | 启动成功后自动用系统默认浏览器打开页面；可用 `-open=false` 关闭或 `-open=true` 强制开启 |
+| `-open` | 双击启动为开启，服务/脚本默认关闭 | 启动成功后自动用系统默认浏览器打开页面；可用 `-open=false` 关闭或 `-open=true` 强制开启（桌面安装版不使用该参数，直接显示窗口） |
 
 也可以通过环境变量 `MOGE_DATA` 指定数据目录；同时传入 `-data` 时以命令行为准。
+
+桌面安装版与 CLI 单二进制使用同一套参数中的 `-addr` / `-data`：桌面端默认数据目录为 `%AppData%\墨格 MOGE\data`（可用 `-data` 或 `MOGE_DATA` 指向旧数据目录），不支持 `-allow-public`（仅允许本机回环）。
 
 > [!TIP]
 > Windows 下双击运行 `moge.exe` 后会自动打开默认浏览器；如果启动失败（例如 8199 端口被占用），会弹出错误提示框而不是直接闪退。

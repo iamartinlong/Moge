@@ -6,7 +6,13 @@
 
 ### 已完成
 
-- **MyGo 桌面壳接入研究与规划（未实施）**
+- **MyGo 桌面端 MVP（Windows）**
+  - 新增 `server/desktopapp`（`LoadOptions`/`Start`/`Stop`，复用 `account`/`auth`/`httpapi`，同步监听；桌面端拒绝 `-allow-public`）与单测
+  - 新增 `desktop/` MyGo 工程：`mygo.config.ts` 读取根目录 `VERSION`、图标 `resources/icon.png`、单实例锁、固定回环端口、窗口位置记忆 `StateKey`、原生启动错误弹窗、日志 `%AppData%\墨格 MOGE\logs\desktop.log`、退出优雅清理
+  - 新增 `scripts/build-desktop.sh`；`go tool mygo build -platform windows/amd64` 已产出 `MOGE.exe` 与 `moge-setup-1.3.0-amd64.exe`；`server/go.mod` 升至 Go 1.27.3 以匹配 MyGo `v1.0.0-beta.20`
+  - `.github/workflows/release.yml` 增加桌面端构建/收集/校验和/上传（保留现有 CLI 单二进制）；更新 `.gitignore`、README、AGENTS、架构/开发文档及文档站部署说明
+  - 验证：Go 单测/vet、构建 Windows 桌面可执行与 NSIS 安装包通过；Windows 11 + WebView2 实测加载登录页、`/api/health` 正常、无 CSP 错误；复制到公众号/上传下载/Excalidraw/静默安装待人工专项验证
+- **MyGo 桌面壳接入研究与规划**
   - 输出 `docs/desktop-shell-mygo-research.md`：评估 [MyGo](https://github.com/egoist/mygo)（MIT，`v1.0.0-beta.20`，Go 1.27.3+，系统 WebView，无 cgo）作为墨格桌面壳
   - 对比「MyGo 壳 + 进程内墨格 HTTP 服务（固定 127.0.0.1:8199）」「自定义协议承载前端」「子进程启动器」三种方案，推荐方案 A 并保留现有 CLI 单二进制发布
   - 梳理数据目录（MyGo `PathUserData/data` vs CLI `exeDir/data`）、origin/Cookie/localStorage 持久化、单实例锁、端口冲突、CSP 与 MyGo runtime、富文本剪贴板、上传/下载/备份、Excalidraw 性能等风险与分阶段原型验证清单

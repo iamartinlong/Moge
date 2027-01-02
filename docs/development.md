@@ -97,6 +97,29 @@ bash scripts/build.sh
 
 > 注意：`server/internal/webapp/dist` 下的构建产物不入库，仅 `.gitkeep` 入库；修改前端后必须重新构建并内嵌，否则单二进制仍是旧界面。
 
+### 4.1 桌面端（MyGo，Windows）
+
+桌面端是新增分发形态，使用 MyGo 系统 WebView 窗口加载同一套墨格前端/服务，CLI 单二进制继续保留。
+
+- 额外要求：Go 1.27.3+（`server/go.mod` 与 `desktop/go.mod` 已指定，Go 可自动切换 toolchain）、Node.js 22.6+（求值 `desktop/mygo.config.ts`）、Windows WebView2 Runtime（Win11 内置）；构建 Windows 安装包需要 NSIS（Windows 下 `mygo build` 会自动下载，Linux 用 `apt install nsis`）。
+- 代码结构：
+  - `server/desktopapp/`：导出 `LoadOptions`、`Start`、`Stop`，复用 `account`/`auth`/`httpapi`，同步监听本机回环地址；桌面端拒绝 `-allow-public`。
+  - `desktop/`：MyGo 工程（独立 module，`replace` 指向 `../server`），单实例锁、窗口状态记忆、原生错误弹窗、日志与优雅退出；默认数据目录为 MyGo `PathUserData/data`（Windows：`%AppData%\墨格 MOGE\data`），可用 `-data` / `MOGE_DATA` 覆盖，`-addr` 可改端口。
+- 构建：
+  ```bash
+  # 默认 windows/amd64；会先内嵌现有 web/dist 到 server/internal/webapp/dist
+  bash scripts/build-desktop.sh windows/amd64
+  # 仅构建可执行文件、跳过 NSIS 安装包（快速验证）
+  bash scripts/build-desktop.sh windows/amd64 -skip-installer
+
+  # PowerShell 等价手动步骤（前端产物需已复制到 server/internal/webapp/dist）
+  cd desktop
+  go tool mygo build -platform windows/amd64 -version (Get-Content ..\VERSION -Raw).Trim()
+  ```
+  产物在 `desktop/build/windows-amd64/`（`MOGE.exe` 与 `moge-setup-<version>-amd64.exe`）。
+- 本地运行：`cd desktop && go run . -data ../data/dev`（或使用构建后的 `MOGE.exe -data ...`）。
+- 注意：桌面端默认固定 `127.0.0.1:8199`，`localStorage`/Cookie 按 origin 持久化，不要改成随机端口；CLI 的 `-open` 自动打开浏览器逻辑不用于桌面窗口。
+
 ## 5. 数据目录与重置
 
 开发默认使用 `data/dev`。常见操作：

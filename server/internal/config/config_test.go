@@ -128,6 +128,30 @@ func TestURL(t *testing.T) {
 	}
 }
 
+func TestDesktopDefaultDataDir(t *testing.T) {
+	t.Setenv("MOGE_DATA", "")
+	defaultDir := filepath.Join(t.TempDir(), "desktop-data")
+	c, err := parseWithDefaultDataDir(flag.NewFlagSet("moge", flag.ContinueOnError), "test", nil, defaultDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.DataDir != defaultDir {
+		t.Errorf("桌面端默认数据目录 = %q, want %q", c.DataDir, defaultDir)
+	}
+	if info, err := os.Stat(defaultDir); err != nil || !info.IsDir() {
+		t.Errorf("桌面端默认数据目录应提前建好: %v", err)
+	}
+	wd := t.TempDir()
+	t.Chdir(wd)
+	c, err = parseWithDefaultDataDir(flag.NewFlagSet("moge", flag.ContinueOnError), "test", []string{"-data", "custom"}, defaultDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := filepath.Join(wd, "custom"); c.DataDir != want {
+		t.Errorf("-data 应覆盖默认目录，实际 %q，期望 %q", c.DataDir, want)
+	}
+}
+
 func TestRelativeDataDirResolvesToWorkdir(t *testing.T) {
 	wd := t.TempDir()
 	t.Chdir(wd)

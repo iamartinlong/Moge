@@ -24,9 +24,14 @@ type Config struct {
 
 // URL 返回在浏览器中访问当前实例的地址；监听通配地址时回退到本机回环地址。
 func (c Config) URL() string {
-	host, port, err := net.SplitHostPort(c.Addr)
+	return URLForAddr(c.Addr)
+}
+
+// URLForAddr 把监听地址转换为浏览器可访问的本机 URL。
+func URLForAddr(addr string) string {
+	host, port, err := net.SplitHostPort(addr)
 	if err != nil {
-		return "http://" + c.Addr
+		return "http://" + addr
 	}
 	if host == "" || host == "0.0.0.0" || host == "::" {
 		host = "127.0.0.1"
@@ -36,17 +41,33 @@ func (c Config) URL() string {
 
 // Load 解析启动参数（命令行惯例：进程参数来自 os.Args）。
 func Load(version string) (Config, error) {
+	return load(version, os.Args[1:], "")
+}
+
+// LoadDesktop 解析桌面端启动参数；未显式指定 -data / MOGE_DATA 时使用 defaultDataDir。
+func LoadDesktop(version, defaultDataDir string) (Config, error) {
+	if strings.TrimSpace(defaultDataDir) == "" {
+		return Config{}, fmt.Errorf("桌面端默认数据目录不能为空")
+	}
+	return load(version, os.Args[1:], defaultDataDir)
+}
+
+func load(version string, args []string, defaultDataDir string) (Config, error) {
 	fs := flag.NewFlagSet("moge", flag.ContinueOnError)
 	fs.Usage = func() {
 		fmt.Fprintln(os.Stderr, "用法: moge [-addr 127.0.0.1:8199] [-data 目录] [-allow-public] [-open=false]")
 		fs.PrintDefaults()
 	}
-	return parse(fs, version, os.Args[1:])
+	return parseWithDefaultDataDir(fs, version, args, defaultDataDir)
 }
 
 // parse 解析给定参数。未指定 -data 时数据目录落在可执行文件旁边（Windows 双击即用）；
 // 显式给了相对路径时按当前工作目录解析（命令行惯例）。
 func parse(fs *flag.FlagSet, version string, args []string) (Config, error) {
+	return parseWithDefaultDataDir(fs, version, args, "")
+}
+
+func parseWithDefaultDataDir(fs *flag.FlagSet, version string, args []string, defaultDataDir string) (Config, error) {
 	addr := fs.String("addr", "127.0.0.1:8199", "监听地址，默认仅回环（本机单用户）")
 	data := fs.String("data", envOr("MOGE_DATA", ""), "数据目录，默认在可执行文件同级的 data/ 下")
 	allowPublic := fs.Bool("allow-public", false, "允许监听非回环地址；不打开时 -addr 填局域网 IP/0.0.0.0 会拒绝启动")
@@ -76,8 +97,13 @@ func parse(fs *flag.FlagSet, version string, args []string) (Config, error) {
 
 	dir := *data
 	if dir == "" {
-		dir = filepath.Join(exeDir(), "data")
-	} else if !filepath.IsAbs(dir) {
+		if defaultDataDir != "" {
+			dir = defaultDataDir
+		} else {
+			dir = filepath.Join(exeDir(), "data")
+		}
+	}
+	if !filepath.IsAbs(dir) {
 		abs, err := filepath.Abs(dir)
 		if err != nil {
 			return Config{}, err

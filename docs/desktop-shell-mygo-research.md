@@ -1,7 +1,7 @@
 # MyGo 桌面壳接入墨格 MOGE 研究规划
 
 > 日期：2027-01-02
-> 状态：研究方案（未实施）
+> 状态：已实施阶段 0/1（Windows MVP，见第 9 节实施记录；原生保存对话框/剪贴板兜底/托盘/自动更新等后续阶段待做）
 > 参考：[MyGo 仓库](https://github.com/egoist/mygo)、[中文文档](https://mygo.run/zh/docs/getting-started)
 
 ## 1. 结论摘要
@@ -179,8 +179,8 @@ func main() {
 
 ### 5.2 数据目录策略
 
-- 建议桌面端默认使用 MyGo 用户数据目录：
-  - Windows：`%AppData%\MOGE\data`
+- 建议桌面端默认使用 MyGo 用户数据目录（MyGo `PathUserData`，Windows 打包后按应用显示名落到 `%AppData%\墨格 MOGE`）：
+  - Windows：`%AppData%\墨格 MOGE\data`
   - macOS：`~/Library/Application Support/MOGE/data`
   - Linux：`~/.config/MOGE/data`
 - 继续支持 `-data` 与 `MOGE_DATA` 覆盖，便于老用户迁移现有 `data/`。
@@ -309,3 +309,20 @@ func main() {
 - 菜单与托盘：<https://mygo.run/zh/docs/menus>
 - 桌面 API：<https://mygo.run/zh/docs/native>
 - CLI：<https://mygo.run/zh/docs/cli>
+
+## 9. 实施记录（阶段 0/1 Windows MVP）
+
+2027-01-02 已按方案 A 落地基础桌面端：
+
+- `server/desktopapp/`：导出包 `Start(Options)` / `Stop(ctx)` / `Errors()`，复用 `account.Open`、`auth.Open`、`httpapi.New`；`Options` 解析复用 `config.LoadDesktop`（默认数据目录由桌面端传入，`-data` / `MOGE_DATA` 可覆盖），桌面端拒绝 `-allow-public`，固定只监听本机回环地址。
+- `server/go.mod` 升级到 `go 1.27.3`（匹配 MyGo `v1.0.0-beta.20` 要求；本地通过 Go 自动 toolchain 切换）。
+- `desktop/` MyGo 工程（独立 Go module，`replace github.com/iamartinlong/Moge/server => ../server`）：
+  - `mygo.config.ts` 读取根目录 `VERSION` 计算版本，应用名 `MOGE`，标识符 `com.iamartinlong.moge`，Windows 显示名「墨格 MOGE」，图标 `desktop/resources/icon.png`（1024×1024，由 `web/public/favicon.svg` 渲染）。
+  - `main.go`：`RequestSingleInstanceLock` 单实例；默认数据目录 `mygo.App.Path(PathUserData)/data`；`desktopapp.Start` 成功后再创建窗口；窗口 `1440×900`（最小 `1024×700`，`StateKey: "main"`）；通过 `LoadURL(srv.URL())` 加载本机服务；日志写到 `%AppData%\墨格 MOGE\logs\desktop.log`；退出时优雅停止 HTTP 服务/数据库；启动失败用原生 `Dialog.Error` 弹窗。
+  - 端口冲突：`net.Listen` 同步失败，启动错误对话框提示关闭其他实例或使用 `-addr`。
+- 构建：新增 `scripts/build-desktop.sh`；`go tool mygo build -platform windows/amd64 -version <VERSION>` 已产出 `desktop/build/windows-amd64/MOGE.exe`（约 68MB）与 `moge-setup-1.3.0-amd64.exe`（NSIS 安装包，约 22MB）。
+- 发布流程：`.github/workflows/release.yml` 增加安装 NSIS、构建 Windows 桌面端、收集 `moge-desktop-windows-amd64.exe` 与 `moge-setup-*.exe`、写入 `SHA256SUMS.txt` 并随现有单二进制一起发布；CLI 产物保持不变。
+- 验证（Windows 11 + WebView2 148）：
+  - `go test ./desktopapp ./internal/config` 与全量 Go 测试通过；`go vet` 通过。
+  - 运行 `MOGE.exe -addr 127.0.0.1:<随机端口> -data <临时目录>`：`/api/health` 返回 `spa_served: true`、版本 `1.3.0`；通过 WebView2 远程调试（CDP）确认窗口已加载 `http://127.0.0.1:<端口>/login`，标题与页面正常，`typeof window.mygo === "object"`；日志中未出现 CSP 拦截/脚本错误（仅既有 KaTeX `[tex]/ams` 版本提示告警）。
+  - 仍待人工/专项验证：WebView2 下复制到公众号富文本剪贴板、图片上传/备份 zip 导入导出、Excalidraw 绘图与字体、安装包静默安装/卸载、WebView2 缺失场景、Linux 桌面打包。

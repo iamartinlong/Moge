@@ -91,10 +91,22 @@ jobs:
             go build -trimpath -ldflags "-s -w -X main.version=${{ steps.version.outputs.value }}" \
             -o bin/moge-linux-amd64 ./cmd/moge
 
+      - name: Install NSIS for Windows desktop installer
+        run: sudo apt-get update && sudo apt-get install -y nsis
+
+      - name: Build Windows desktop app (MyGo)
+        working-directory: desktop
+        run: go tool mygo build -platform windows/amd64 -version "${{ steps.version.outputs.value }}"
+
+      - name: Collect desktop artifacts
+        run: |
+          cp desktop/build/windows-amd64/MOGE.exe server/bin/moge-desktop-windows-amd64.exe
+          cp desktop/build/windows-amd64/moge-setup-*.exe server/bin/
+
       - name: Generate checksums
         working-directory: server/bin
         run: |
-          sha256sum moge-windows-amd64.exe moge-linux-amd64 > SHA256SUMS.txt
+          sha256sum moge-windows-amd64.exe moge-linux-amd64 moge-desktop-windows-amd64.exe moge-setup-*.exe > SHA256SUMS.txt
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
@@ -103,6 +115,8 @@ jobs:
           path: |
             server/bin/moge-windows-amd64.exe
             server/bin/moge-linux-amd64
+            server/bin/moge-desktop-windows-amd64.exe
+            server/bin/moge-setup-*.exe
             server/bin/SHA256SUMS.txt
           retention-days: 30
 
@@ -114,6 +128,8 @@ jobs:
           gh release create "${GITHUB_REF_NAME}" \
             server/bin/moge-windows-amd64.exe \
             server/bin/moge-linux-amd64 \
+            server/bin/moge-desktop-windows-amd64.exe \
+            server/bin/moge-setup-*.exe \
             server/bin/SHA256SUMS.txt \
             --title "墨格 MOGE ${GITHUB_REF_NAME}" \
             --generate-notes

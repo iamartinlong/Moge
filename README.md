@@ -21,6 +21,7 @@
 - **导入与备份**：按当前公众号下载/导入备份（包含文章与绘图，自动安全快照；全局样式方案与设置默认不覆盖，需显式勾选恢复）、Markdown 导入、搜索索引重建
 - **MCP 接入**：创建/吊销独立访问令牌，可为令牌指定一个或多个公众号（或全部公众号），通过 Streamable HTTP MCP 服务操作对应公众号的文章与图片库（查询/上传配图，`image:read` / `image:write` 独立权限）；未指定公众号时按最小权限仅授权默认公众号；内置 `moge-wechat-publisher` Skill 与编辑器组件 `llms.txt`（可在 MCP 接入页面的「编辑器组件」标签查看）
 - **视觉与主题**：方案 C「刊物便当」视觉体系，默认浅色、支持切换深色；概览页提供加载骨架屏
+- **Windows 桌面端（MyGo）**：使用系统 WebView 窗口加载同一套墨格前端与本地服务，支持单实例、窗口位置记忆、固定回环端口与原生启动错误弹窗；CLI 单二进制继续用于服务器/MCP 场景
 
 ## 技术栈
 
@@ -55,6 +56,9 @@ python scripts/e2e/drawings_mvp.py
 
 # 构建单二进制（前端内嵌到 server/bin/moge.exe）
 make build
+
+# 构建 Windows 桌面端与安装包（MyGo，产物在 desktop/build/windows-amd64/）
+bash scripts/build-desktop.sh windows/amd64
 ```
 
 首次打开 `http://localhost:5174`（或单二进制运行后的 `http://127.0.0.1:8199`）会进入「首次使用，设置管理员密码」页面，创建管理员账号后即可登录。

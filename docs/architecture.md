@@ -38,8 +38,10 @@ Moge/
 │   │   ├── settings/             # 主题、字体、代码主题等预设
 │   │   └── utils/markdown/       # 渲染器、复制/导出后处理、格式化
 │   └── index.html
+├── desktop/                      # MyGo 桌面壳（独立 module，桌面端入口/配置/图标）
 ├── server/                       # Go 后端（module: github.com/iamartinlong/Moge/server）
 │   ├── cmd/moge/              # 入口：参数解析、HTTP Server、优雅退出
+│   ├── desktopapp/               # 桌面端复用封装：LoadOptions/Start/Stop
 │   ├── internal/account/         # 公众号注册表、全局样式方案/设置、账号目录 Store
 │   ├── internal/auth/            # 管理员、JWT、MCP 访问令牌
 │   ├── internal/store/           # 文章/回收站/图片元数据存储
@@ -49,7 +51,7 @@ Moge/
 │   ├── internal/config/          # 启动参数/环境变量
 │   ├── internal/webapp/          # 内嵌前端与 SPA 回落
 │   └── scripts/smoke.sh          # 接口冒烟脚本
-├── scripts/                      # build.sh / dev.sh
+├── scripts/                      # build.sh / dev.sh / build-desktop.sh
 ├── docs/                         # 本目录
 ├── Makefile
 └── AGENTS.md                     # 项目开发规范
@@ -115,6 +117,11 @@ Moge/
 - 默认拒绝非回环监听，除非显式 `-allow-public`
 - HTTP Server 超时：`ReadHeaderTimeout=5s`、`ReadTimeout=5m`、`WriteTimeout=10m`、`IdleTimeout=2m`、`MaxHeaderBytes=1MB`
 - 信号退出时优雅关闭并关闭所有 Store/DB 连接
+
+### 4.8 `desktop/` 与 `internal/console`
+
+- `desktop/` 是 MyGo（系统 WebView）桌面壳：单实例锁优先于监听端口，随后通过 `server/desktopapp` 在本进程启动墨格 HTTP 服务并让窗口加载固定回环地址（默认 `127.0.0.1:8199`），CLI 与服务端部署继续使用 `cmd/moge`。
+- `internal/console` 提供 Windows 双击启动失败时的原生消息框（`ShowError`）与双击判断（`GetConsoleProcessList`），避免控制台一闪而过；非 Windows 为空操作。
 
 ## 5. 请求链路
 
