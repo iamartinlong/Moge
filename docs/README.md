@@ -28,6 +28,7 @@
 | [decisions.md](./decisions.md) | 关键设计决策记录（ADR 摘要） |
 | [handover.md](./handover.md) | 项目交接文档：当前状态、入口、运维、验证与遗留项 |
 | [worklog.md](./worklog.md) | 近期工作日志、发布记录与待办清单 |
+| [design/](./design/) | 方案 C「刊物便当」高保真视觉设计稿、设计变量与生成/校验脚本（HTML/CSS，不属于运行时构建） |
 
 项目开发规范见仓库根目录 [AGENTS.md](../AGENTS.md)。
 

@@ -2,16 +2,26 @@
 
 > 记录近期已完成事项、验证结果和后续待办；更完整的交接信息见 [handover.md](./handover.md)，历史审计遗留项见 [audit-report.md](./audit-report.md)。
 
-## 2026-12-31
+## 2027-01-02
 
 ### 已完成
 
+- **v1.3.0 发版**
+  - 同步 `VERSION`、`web/package.json`、`site-docs/package.json` 为 `1.3.0`
+  - 版本内容：方案 C「刊物便当」视觉体系与编辑器/文章/模板/绘图页布局对齐、文章库批量选中/移动分组/批量删除、模板市场、概览骨架屏；新增布局组件分类与 26 个信息/布局/日历/滚动卡片组件（50 → 76）；排版组件面板收藏/最近/搜索/预览与 Mermaid hover 实时预览；竞品借鉴 P0–P2（发布前检查、作者介绍、精选风格、图片画廊、富文本粘贴、命令面板、手动复制兜底、背景纹理）；文章标题复制与分组；文档站与设计稿同步
+  - 验证：`go test ./...`、`go vet ./...`、`pnpm -C web typecheck/lint/format:check/test:editor/llms:check/build`、`pnpm -C site-docs docs:build`、`core_mvp.py` 与 `drawings_mvp.py` 通过
+  - 发布流程：`develop` 合并到 `main` 并推送 Tag `v1.3.0`，由 GitHub Release 工作流构建 Windows/Linux 单二进制与校验和
+- **方案 C 视觉体系与页面设计稿落地**
+  - 新增 `web/src/theme-editorial.css` 并接入 `index.css`，按「刊物便当」方案重做 AppShell、登录页、概览与基础 UI 视觉；编辑器预览改为 PC / 手机设备框版式
+  - 对齐编辑器、文章库、模板与绘图页布局；新增 `docs/design/` 视觉设计稿与分析脚本
+  - 文章库新增复选框批量选中、全选本页、顶部选中浮动条、批量移动分组与批量移入回收站（确认弹窗）
+  - 「文章模板」页面更名「模板市场」；概览页 KPI、趋势图、快捷入口与最近文章增加骨架屏占位
 - **新增滚动内容卡片 `ScrollCard01`**
   - 支持标题/副标题/eyebrow、固定高度滚动正文（Markdown，80–480px）、footer 标签`tags`与说明`footer`，不渲染无功能按钮
   - 组件总数 75 → 76；`llms.txt` 自动生成；测试覆盖渲染、Markdown、标签/footer、无 `<button>` 与高度上限
 - **日历节气/节日/法定假日标记实施**
   - 新增离线生成脚本 `web/scripts/generate-calendar-data.mjs` 与 `settings/calendarData.ts`（节气 2024–2035、节日 2024–2035、法定节假日休/班 2024–2027；devDependency `lunar-javascript@1.8.3` MIT）
-  - `Calendar01` 支持 `show_terms`、`show_festivals`、`show_holidays`、`mark`（日期/范围）、`legend`；标签优先级为节日 > 节气 > 自定义 mark，休/班以徽标展示
+  - `Calendar01` 支持 `show_terms`、`show_festivals`、`show_holidays`、`mark`（日期/范围）、`legend`；标签优先级为自定义 mark > 节日 > 节气，休/班以徽标展示
   - `test:editor` 覆盖标记测试；文档/文档站/研究记录同步
 - **日历节气/假日标记研究**
   - 输出 `docs/editor-calendar-marks-research.md`：对比运行时库/离线静态数据表/公式方案，建议 P0 自定义标记、P1 节气与农历节日静态表、P2 法定节假日休/班（按年维护）；给出语法、优先级、东八区/布局兼容与测试要点（未实施）
