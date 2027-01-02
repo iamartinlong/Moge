@@ -266,7 +266,7 @@ export function ArticlesPage() {
         </div>
       )}
 
-      <div className="flex flex-col justify-between gap-3 rounded-xl border bg-card p-4 xl:flex-row xl:items-center">
+      <div className="moge-toolbar flex flex-col justify-between gap-3 xl:flex-row xl:items-center">
         <div className="flex flex-wrap items-center gap-2">
           <Tabs
             value={status}
@@ -288,7 +288,10 @@ export function ArticlesPage() {
               setPage(1)
             }}
           >
-            <SelectTrigger className="h-9 w-[156px] rounded-md" aria-label="按分组筛选文章">
+            <SelectTrigger
+              className="moge-chip-ctrl w-[156px] rounded-md"
+              aria-label="按分组筛选文章"
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -304,7 +307,7 @@ export function ArticlesPage() {
           <Button
             variant="outline"
             size="sm"
-            className="h-9"
+            className="moge-chip-ctrl"
             onClick={() => setManageGroupsOpen(true)}
             title="管理文章分组"
           >
@@ -322,24 +325,6 @@ export function ArticlesPage() {
               className="pl-8"
             />
           </div>
-          <Select
-            value={String(pageSize)}
-            onValueChange={(value) => {
-              setPageSize(Number(value))
-              setPage(1)
-            }}
-          >
-            <SelectTrigger className="h-9 w-[96px] rounded-md">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {[20, 50, 100].map((size) => (
-                <SelectItem key={size} value={String(size)}>
-                  {size} 条
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
         </div>
       </div>
 
@@ -409,7 +394,7 @@ export function ArticlesPage() {
                         onClick={() => setGroupTarget(item)}
                         title="设置文章分组"
                         aria-label={`设置文章分组 ${item.title || '未命名文章'}`}
-                        className="inline-flex max-w-[140px] items-center gap-1 rounded-md border border-border/70 bg-background px-2 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                        className="moge-group-tag inline-flex max-w-[140px] items-center gap-1 transition-colors hover:border-primary/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                       >
                         <Folder className="size-3 shrink-0" />
                         <span className="truncate">{item.group || '未分组'}</span>
@@ -417,7 +402,10 @@ export function ArticlesPage() {
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">{item.author || '-'}</td>
                     <td className="px-4 py-3">
-                      <Badge variant={item.status === 'published' ? 'success' : 'secondary'}>
+                      <Badge
+                        variant={item.status === 'published' ? 'success' : 'secondary'}
+                        className={`moge-state ${item.status === 'published' ? 'moge-state-published' : ''}`}
+                      >
                         {item.status === 'published' ? '已发布' : '草稿'}
                       </Badge>
                     </td>
@@ -473,7 +461,28 @@ export function ArticlesPage() {
             </tbody>
           </table>
         </div>
-        <div className="moge-pagination flex flex-col items-center justify-between gap-2 border-t px-4 py-3 text-sm text-muted-foreground sm:flex-row">
+        <div className="moge-pagination flex flex-wrap items-center justify-end gap-3 border-t px-4 py-3 text-sm text-muted-foreground">
+          <Select
+            value={String(pageSize)}
+            onValueChange={(value) => {
+              setPageSize(Number(value))
+              setPage(1)
+            }}
+          >
+            <SelectTrigger
+              className="moge-page-size w-[104px] rounded-md"
+              aria-label="每页显示行数"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {[20, 50, 100].map((size) => (
+                <SelectItem key={size} value={String(size)}>
+                  {size} 条/页
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <span>
             第 {page} / {totalPages} 页 · 共 {total} 条
           </span>

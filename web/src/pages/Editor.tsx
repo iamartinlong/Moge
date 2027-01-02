@@ -1101,15 +1101,13 @@ ${content}
                   </span>
                 )}
               </div>
-              <div className="flex rounded-lg border bg-muted/40 p-0.5">
+              <div className="moge-view-seg flex">
                 <button
                   type="button"
                   onClick={() => setViewType('mobile')}
                   className={cn(
-                    'flex h-6 items-center gap-1 rounded-md px-2 text-[11px] transition-colors',
-                    viewType === 'mobile'
-                      ? 'bg-background font-medium text-foreground shadow-xs'
-                      : 'text-muted-foreground hover:text-foreground'
+                    'flex h-6 items-center justify-center gap-1 rounded-md px-2 text-[11px] transition-colors',
+                    viewType === 'mobile' ? 'moge-seg-on font-semibold' : 'moge-seg-off'
                   )}
                   title="手机视图"
                 >
@@ -1120,10 +1118,8 @@ ${content}
                   type="button"
                   onClick={() => setViewType('web')}
                   className={cn(
-                    'flex h-6 items-center gap-1 rounded-md px-2 text-[11px] transition-colors',
-                    viewType === 'web'
-                      ? 'bg-background font-medium text-foreground shadow-xs'
-                      : 'text-muted-foreground hover:text-foreground'
+                    'flex h-6 items-center justify-center gap-1 rounded-md px-2 text-[11px] transition-colors',
+                    viewType === 'web' ? 'moge-seg-on font-semibold' : 'moge-seg-off'
                   )}
                   title="PC 视图"
                 >
@@ -1144,7 +1140,7 @@ ${content}
             >
               {viewType === 'mobile' ? (
                 <div
-                  style={{ width: `${mobileWidth + 18}px` }}
+                  style={{ width: `${mobileWidth + 14}px` }}
                   className="moge-phone-frame mx-auto max-w-full"
                 >
                   <span className="moge-phone-btn moge-phone-vol-up" />
@@ -1154,7 +1150,7 @@ ${content}
                     <div className="moge-phone-status">
                       <span>9:41</span>
                       <i className="moge-phone-island" />
-                      <span>100%</span>
+                      <span className="moge-phone-sig">▮▮▮ 100%</span>
                     </div>
                     <div
                       ref={previewRef}

@@ -173,7 +173,7 @@ export function StylePanel({
       </div>
 
       <div className="border-b p-2">
-        <div className="flex rounded-lg bg-muted/60 p-0.5">
+        <div className="moge-style-seg flex">
           {[
             { key: 'basic' as const, label: '排版' },
             { key: 'detail' as const, label: '细节' },
@@ -184,10 +184,8 @@ export function StylePanel({
               type="button"
               onClick={() => setTab(item.key)}
               className={cn(
-                'flex-1 rounded-md px-2 py-1 text-xs font-medium transition-colors',
-                tab === item.key
-                  ? 'bg-background text-foreground shadow-xs'
-                  : 'text-muted-foreground hover:text-foreground'
+                'flex-1 rounded-md px-2 py-1 text-xs transition-colors',
+                tab === item.key ? 'moge-seg-on font-semibold' : 'moge-seg-off'
               )}
             >
               {item.label}
